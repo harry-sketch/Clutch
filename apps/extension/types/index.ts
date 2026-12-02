@@ -6,4 +6,6 @@ export interface IStreamContext {
   url: string;
   platform: TPlatform;
   identifier: string;
+  title?: string | null;
+  viewerCount?: number | null;
 }

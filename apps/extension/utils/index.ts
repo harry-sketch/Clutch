@@ -79,3 +79,86 @@ export const extractYouTubeVideoTitle = (): string | null => {
 
   return title;
 };
+
+export const extractYouTubeViewerCount = () => {
+  const label = document
+    .querySelector("#view-count")
+    ?.getAttribute("aria-label");
+
+  if (!label?.includes("watching now")) return null;
+
+  const value = label.replace("watching now", "").replace(/,/g, "").trim();
+
+  if (!value) return null;
+
+  const count = Number(value);
+
+  return Number.isFinite(count) && count >= 0 ? count : null;
+};
+
+export const observeYouTubeViewerCount = (stream: IStreamContext | null) => {
+  if (!stream) return;
+
+  let previousCount = extractYouTubeViewerCount();
+
+  void broadcastStreamContext({
+    ...stream,
+    viewerCount: previousCount,
+  });
+
+  const observer = new MutationObserver(() => {
+    const viewerCount = extractYouTubeViewerCount();
+
+    if (viewerCount === previousCount) return;
+
+    previousCount = viewerCount;
+
+    void broadcastStreamContext({
+      ...stream,
+      viewerCount,
+    });
+  });
+
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["aria-label"],
+  });
+
+  return () => observer.disconnect();
+};
+
+export const handleYouTubeNavigation = (url: string): void => {
+  const stream = getStreamContext(url);
+
+  if (stream?.platform !== "youtube") return;
+
+  const title = extractYouTubeVideoTitle();
+
+  if (title) {
+    observeYouTubeViewerCount({ ...stream, title });
+
+    return;
+  }
+
+  const observer = new MutationObserver(() => {
+    const title = extractYouTubeVideoTitle();
+
+    if (title) {
+      observeYouTubeViewerCount({ ...stream, title });
+      observer.disconnect();
+      clearTimeout(timeoutId);
+    }
+  });
+
+  observer.observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+  });
+
+  const timeoutId = setTimeout(() => {
+    observer.disconnect();
+  }, 10000);
+};

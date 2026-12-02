@@ -49,6 +49,9 @@ function App() {
 
       {streamContext ? (
         <div>
+          <h1>Video Title: {streamContext.title}</h1>
+
+          <h2>Live Views: {streamContext.viewerCount?.toLocaleString()}</h2>
           <p>Platform: {streamContext.platform}</p>
           <p>Identifier: {streamContext.identifier}</p>
           <p>URL: {streamContext.url}</p>
