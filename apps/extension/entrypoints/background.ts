@@ -1,7 +1,11 @@
 import { getStreamContext } from "@/utils";
 
 export default defineBackground(() => {
-  browser.runtime.onInstalled.addListener((details) => {});
+  browser.sidePanel
+    .setPanelBehavior({
+      openPanelOnActionClick: true,
+    })
+    .catch(console.error);
 
   browser.tabs.onActivated.addListener(async (activeInfo) => {
     const [tab] = await browser.tabs.query({

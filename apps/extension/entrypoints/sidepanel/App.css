@@ -1,0 +1,25 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #111111;
+  color: #ffffff;
+}
+
+main {
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+p {
+  font-size: 14px;
+  line-height: 1.5;
+}

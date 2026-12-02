@@ -8,5 +8,8 @@ export default defineConfig({
     name: "Phix",
     description:
       "Real-time livestream insights and simulated prediction markets.",
+    action: {
+      default_title: "Open Phix",
+    },
   },
 });
