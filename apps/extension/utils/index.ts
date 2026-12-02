@@ -22,6 +22,18 @@ export const detectPlatform = (url: string): TPlatform | null => {
   }
 };
 
+export const isYouTubeMetadataReady = (videoId: string): boolean => {
+  const domVideoId = document
+    .querySelector("ytd-watch-metadata")
+    ?.getAttribute("video-id");
+
+  if (domVideoId === videoId) {
+    return true;
+  }
+
+  return false;
+};
+
 export const extractYouTubeVideoId = (url: string): string | null => {
   const parsedUrl = new URL(url);
 
@@ -96,8 +108,42 @@ export const extractYouTubeViewerCount = () => {
   return Number.isFinite(count) && count >= 0 ? count : null;
 };
 
+let activeTitleObserver: MutationObserver | null = null;
+
+let activeTitleTimeout: ReturnType<typeof setTimeout> | null = null;
+
+let viewerCountCleanup: (() => void) | undefined;
+
+const cleanupTitleObserver = (): void => {
+  activeTitleObserver?.disconnect();
+  activeTitleObserver = null;
+
+  if (activeTitleTimeout !== null) {
+    clearTimeout(activeTitleTimeout);
+    activeTitleTimeout = null;
+  }
+};
+
+const cleanupStreamObservers = (): void => {
+  cleanupTitleObserver();
+
+  viewerCountCleanup?.();
+  viewerCountCleanup = undefined;
+};
+
 export const observeYouTubeViewerCount = (stream: IStreamContext | null) => {
   if (!stream) return;
+
+  const isValidStream = (): boolean => {
+    const currentVideoId = extractYouTubeVideoId(window.location.href);
+
+    return (
+      currentVideoId === stream.identifier &&
+      isYouTubeMetadataReady(stream.identifier)
+    );
+  };
+
+  if (!isValidStream()) return;
 
   let previousCount = extractYouTubeViewerCount();
 
@@ -107,6 +153,8 @@ export const observeYouTubeViewerCount = (stream: IStreamContext | null) => {
   });
 
   const observer = new MutationObserver(() => {
+    if (!isValidStream()) return;
+
     const viewerCount = extractYouTubeViewerCount();
 
     if (viewerCount === previousCount) return;
@@ -130,35 +178,66 @@ export const observeYouTubeViewerCount = (stream: IStreamContext | null) => {
 };
 
 export const handleYouTubeNavigation = (url: string): void => {
+  cleanupStreamObservers();
+
   const stream = getStreamContext(url);
 
   if (stream?.platform !== "youtube") return;
 
-  const title = extractYouTubeVideoTitle();
+  const title = isYouTubeMetadataReady(stream?.identifier)
+    ? extractYouTubeVideoTitle()
+    : null;
 
   if (title) {
-    observeYouTubeViewerCount({ ...stream, title });
+    viewerCountCleanup = observeYouTubeViewerCount({
+      ...stream,
+      title,
+    });
 
     return;
   }
 
-  const observer = new MutationObserver(() => {
+  activeTitleObserver = new MutationObserver(() => {
+    if (!isYouTubeMetadataReady(stream.identifier)) return;
+
     const title = extractYouTubeVideoTitle();
 
     if (title) {
-      observeYouTubeViewerCount({ ...stream, title });
-      observer.disconnect();
-      clearTimeout(timeoutId);
+      cleanupTitleObserver();
+
+      viewerCountCleanup = observeYouTubeViewerCount({
+        ...stream,
+        title,
+      });
     }
   });
 
-  observer.observe(document.body, {
+  activeTitleObserver.observe(document.body, {
     subtree: true,
     childList: true,
     characterData: true,
   });
 
-  const timeoutId = setTimeout(() => {
-    observer.disconnect();
+  activeTitleTimeout = setTimeout(() => {
+    cleanupTitleObserver();
   }, 10000);
+};
+
+export const getYouTubeStreamMetadata = (
+  url: string,
+): IStreamContext | null => {
+  const stream = getStreamContext(url);
+
+  if (stream?.platform !== "youtube") return null;
+
+  const isReady = isYouTubeMetadataReady(stream.identifier);
+
+  if (!isReady) return null;
+
+  const title = extractYouTubeVideoTitle();
+  const viewerCount = extractYouTubeViewerCount();
+
+  const obj = { ...stream, title, viewerCount };
+
+  return obj;
 };

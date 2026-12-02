@@ -1,4 +1,4 @@
-import { GET_STREAM_CONTEXT } from "@/types";
+import { GET_STREAM_CONTEXT, GET_STREAM_METADATA } from "@/types";
 import { getStreamContext } from "@/utils";
 
 export default defineBackground(() => {
@@ -34,15 +34,30 @@ export default defineBackground(() => {
           active: true,
           lastFocusedWindow: true,
         })
-        .then(([tab]) => {
-          if (!tab?.url) return sendResponse(null);
+        .then(async ([tab]) => {
+          if (!tab?.url || tab.id === undefined) {
+            return sendResponse(null);
+          }
 
           const stream = getStreamContext(tab.url);
 
-          sendResponse(stream);
+          if (stream?.platform !== "youtube") {
+            return sendResponse(stream);
+          }
+
+          try {
+            const metadata = await browser.tabs.sendMessage(tab.id, {
+              type: GET_STREAM_METADATA,
+            });
+
+            sendResponse(metadata ?? stream);
+          } catch (error) {
+            console.error(error);
+            sendResponse(stream);
+          }
         })
-        .catch((err) => {
-          console.log(err);
+        .catch((error) => {
+          console.error(error);
           sendResponse(null);
         });
 

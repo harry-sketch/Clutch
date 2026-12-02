@@ -1,6 +1,7 @@
 export type TPlatform = "youtube" | "twitch" | "kick";
 
 export const GET_STREAM_CONTEXT = "GET_STREAM_CONTEXT";
+export const GET_STREAM_METADATA = "GET_STREAM_METADATA";
 
 export interface IStreamContext {
   url: string;
