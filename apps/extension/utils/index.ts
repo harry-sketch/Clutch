@@ -1,4 +1,5 @@
-import type { IStreamContext, TPlatform } from "@/types";
+import type { IChatMessage, IStreamContext, TPlatform } from "@/types";
+import { NEW_CHAT_MESSAGE } from "@/types";
 
 export const detectPlatform = (url: string): TPlatform | null => {
   try {
@@ -73,12 +74,20 @@ export const getStreamContext = (url: string): IStreamContext | null => {
 
 export const broadcastStreamContext = async (stream: IStreamContext | null) => {
   try {
+    if (typeof document === "undefined") {
+      const contexts = await browser.runtime.getContexts({
+        contextTypes: ["SIDE_PANEL"],
+      });
+
+      if (contexts.length === 0) return;
+    }
+
     await browser.runtime.sendMessage({
       type: "GET_STREAM_CONTEXT",
       payload: stream,
     });
   } catch (error) {
-    console.log(error);
+    console.error(error);
   }
 };
 
@@ -137,6 +146,91 @@ export const extractYouTubeLiveStatus = (): boolean | null => {
   if (!element) return null;
 
   return element.classList.contains("ytp-live");
+};
+
+export const extractYouTubeChatMessage = (
+  element: Element,
+): IChatMessage | null => {
+  const messageId = element.id;
+  const author = element.querySelector("#author-name")?.textContent.trim();
+  const message = element.querySelector("#message")?.textContent.trim();
+  const timestamp = element.querySelector("#timestamp")?.textContent.trim();
+
+  if (!messageId || !author || !message || !timestamp) return null;
+
+  return {
+    id: messageId,
+    author,
+    message,
+    timestamp,
+  };
+};
+
+export const extractYouTubeChatMessages = (): IChatMessage[] | null => {
+  const chatMessage: IChatMessage[] = [];
+
+  const elements = document.querySelectorAll(
+    "yt-live-chat-text-message-renderer",
+  );
+
+  for (const ele of elements) {
+    const chat = extractYouTubeChatMessage(ele);
+
+    if (!chat) continue;
+
+    chatMessage.push(chat);
+  }
+
+  return chatMessage;
+};
+
+export const observeYouTubeChatMessages = () => {
+  const container = document.querySelector(
+    "yt-live-chat-item-list-renderer #items",
+  );
+
+  if (!container) return;
+
+  const processedIds = new Set<string>();
+
+  const existingMessages = extractYouTubeChatMessages();
+
+  if (!existingMessages) return;
+
+  for (const chat of existingMessages) {
+    processedIds.add(chat.id);
+  }
+
+  const observer = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (!(node instanceof Element)) continue;
+
+        if (!node.matches("yt-live-chat-text-message-renderer")) continue;
+
+        const chat = extractYouTubeChatMessage(node);
+
+        if (!chat || processedIds.has(chat.id)) continue;
+
+        processedIds.add(chat.id);
+
+        browser.runtime.sendMessage({
+          type: NEW_CHAT_MESSAGE,
+          payload: chat,
+        });
+      }
+    }
+  });
+
+  observer.observe(container, {
+    childList: true,
+    subtree: true,
+  });
+
+  return () => {
+    observer.disconnect();
+    processedIds.clear();
+  };
 };
 
 export const extractYouTubeStreamDuration = (): string | null => {
@@ -289,4 +383,15 @@ export const getYouTubeStreamMetadata = (
   };
 
   return obj;
+};
+
+export const processChatBatch = (
+  tabId: number,
+  message: IChatMessage[],
+): void => {
+  console.log("Processing Batch", {
+    tabId,
+    totalLength: message.length,
+    message,
+  });
 };

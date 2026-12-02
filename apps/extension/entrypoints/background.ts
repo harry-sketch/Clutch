@@ -1,7 +1,30 @@
-import { GET_STREAM_CONTEXT, GET_STREAM_METADATA } from "@/types";
-import { getStreamContext } from "@/utils";
+import type { IChatMessage } from "@/types";
+import {
+  CHAT_BATCH_SIZE,
+  CHAT_FLUSH_INTERVAL,
+  GET_STREAM_CONTEXT,
+  GET_STREAM_METADATA,
+  NEW_CHAT_MESSAGE,
+} from "@/types";
+import {
+  broadcastStreamContext,
+  getStreamContext,
+  processChatBatch,
+} from "@/utils";
 
 export default defineBackground(() => {
+  const map = new Map<number, IChatMessage[]>();
+
+  setInterval(() => {
+    for (const [tabId, messages] of map) {
+      if (messages.length === 0) continue;
+
+      const batch = messages.splice(0, messages.length);
+
+      processChatBatch(tabId, batch);
+    }
+  }, CHAT_FLUSH_INTERVAL);
+
   browser.sidePanel
     .setPanelBehavior({
       openPanelOnActionClick: true,
@@ -19,16 +42,45 @@ export default defineBackground(() => {
     await broadcastStreamContext(stream);
   });
 
-  browser.tabs.onUpdated.addListener(async (_, changeInfo, tab) => {
-    if (!changeInfo.url || !tab.active) return null;
+  browser.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+    if (!changeInfo.url) return;
+
+    map.delete(tabId);
+
+    if (!tab.active) return;
 
     const stream = getStreamContext(changeInfo.url);
 
     await broadcastStreamContext(stream);
   });
 
-  browser.runtime.onMessage.addListener((message, _, sendResponse) => {
-    if (message.type === GET_STREAM_CONTEXT) {
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.type === NEW_CHAT_MESSAGE) {
+      if (!sender.tab?.id) return;
+
+      if (!map.has(sender.tab?.id)) {
+        map.set(sender.tab.id, []);
+      }
+
+      const existingChats = map.get(sender.tab.id);
+
+      existingChats?.push(message.payload);
+
+      if (existingChats && existingChats?.length >= CHAT_BATCH_SIZE) {
+        const batch = existingChats?.splice(0, CHAT_BATCH_SIZE);
+
+        processChatBatch(sender?.tab.id, batch);
+      }
+
+      return;
+    }
+
+    if (message.type === GET_STREAM_CONTEXT && "payload" in message) {
+      sendResponse({ received: true });
+      return;
+    }
+
+    if (message.type === GET_STREAM_CONTEXT && !("payload" in message)) {
       browser.tabs
         .query({
           active: true,
@@ -46,9 +98,11 @@ export default defineBackground(() => {
           }
 
           try {
-            const metadata = await browser.tabs.sendMessage(tab.id, {
-              type: GET_STREAM_METADATA,
-            });
+            const metadata = await browser.tabs.sendMessage(
+              tab.id,
+              { type: GET_STREAM_METADATA },
+              { frameId: 0 },
+            );
 
             sendResponse(metadata ?? stream);
           } catch (error) {
@@ -63,5 +117,9 @@ export default defineBackground(() => {
 
       return true;
     }
+  });
+
+  browser.tabs.onRemoved.addListener((tabId) => {
+    map.delete(tabId);
   });
 });
