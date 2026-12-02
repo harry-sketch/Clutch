@@ -1,0 +1,58 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# WXT / Browser Extension
+.wxt/
+.output/
+.web-ext/
+
+# Build output
+dist/
+build/
+*.tgz
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Testing and coverage
+coverage/
+*.lcov
+playwright-report/
+test-results/
+
+# Logs
+logs/
+*.log
+report.*.json
+
+# Caches
+.cache/
+.turbo/
+.eslintcache
+*.tsbuildinfo
+
+# Deployment
+.vercel/
+
+# IDEs
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Local Claude configuration
+.claude/settings.local.json
+
+# Local databases
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
