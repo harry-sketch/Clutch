@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
+
+import { FiClock, FiEye, FiUser } from "react-icons/fi";
+
 import { SiKick, SiTwitch, SiYoutube } from "react-icons/si";
+
 import { GET_STREAM_CONTEXT, type IStreamContext } from "@/types";
 import "./App.css";
 
@@ -16,6 +20,11 @@ function App() {
             type: GET_STREAM_CONTEXT,
           });
 
+        console.log({
+          isLive: streamContext?.isLive,
+          duration: streamContext?.duration,
+        });
+
         setStreamContext(context);
       } catch (error) {
         console.error(error);
@@ -24,7 +33,7 @@ function App() {
     };
 
     void fetchContext();
-  }, []);
+  }, [streamContext]);
 
   useEffect(() => {
     const handleMsg = (message: {
@@ -48,7 +57,7 @@ function App() {
       <header className="flex flex-col gap-2 border-b border-zinc-800 pb-5">
         <div className="flex items-center justify-between">
           <h1 className="text-3xl font-black tracking-tight text-lime-400">
-            phix.
+            phix
           </h1>
         </div>
 
@@ -63,6 +72,16 @@ function App() {
             <h2 className="text-sm font-semibold tracking-wider text-zinc-100">
               CURRENT STREAM
             </h2>
+
+            {streamContext.isLive && (
+              <div className="flex items-center gap-2 rounded-lg bg-green-600 px-2 py-1">
+                <span className="size-1.5 rounded-full bg-zinc-100" />
+
+                <span className="text-[10px] font-semibold text-zinc-100">
+                  LIVE
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-4 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
@@ -99,25 +118,57 @@ function App() {
               {streamContext.title ?? "Title unavailable"}
             </h3>
 
-            {streamContext.viewerCount !== null && (
-              <div className="flex items-center justify-between border-t border-zinc-800 pt-4">
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs text-zinc-400">Watching now</span>
+            <div className="flex flex-col gap-4 border-t border-zinc-800 pt-4">
+              {streamContext.channelName && (
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-zinc-800">
+                    <FiUser className="size-5 text-lime-400" />
+                  </div>
 
-                  <span className="text-3xl font-bold tracking-tight text-lime-400 tabular-nums">
-                    {streamContext.viewerCount?.toLocaleString()}
-                  </span>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-xs text-zinc-200">Channel</span>
+
+                    <span className="text-base font-semibold text-zinc-100">
+                      {streamContext.channelName}
+                    </span>
+                  </div>
                 </div>
+              )}
 
-                <div className="flex items-center gap-2 rounded-lg bg-red-600 px-2 py-1">
-                  <span className="size-1.5 rounded-full bg-zinc-100" />
+              {streamContext.viewerCount != null && (
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-zinc-800">
+                    <FiEye className="size-5 text-lime-400" />
+                  </div>
 
-                  <span className="text-[10px] font-semibold text-zinc-100">
-                    LIVE
-                  </span>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-xs text-zinc-200">Watching now</span>
+
+                    <span className="text-base font-semibold text-lime-400 tabular-nums">
+                      {streamContext.viewerCount.toLocaleString()}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+
+              {streamContext.isLive && streamContext.duration && (
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-zinc-800">
+                    <FiClock className="size-5 text-lime-400" />
+                  </div>
+
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-xs text-zinc-200">
+                      Stream started
+                    </span>
+
+                    <span className="text-sm font-semibold text-zinc-100">
+                      {streamContext.duration} ago
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </section>
       ) : (

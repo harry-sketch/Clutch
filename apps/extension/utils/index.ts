@@ -131,6 +131,32 @@ const cleanupStreamObservers = (): void => {
   viewerCountCleanup = undefined;
 };
 
+export const extractYouTubeLiveStatus = (): boolean | null => {
+  const element = document.querySelector(".ytp-time-display");
+
+  if (!element) return null;
+
+  return element.classList.contains("ytp-live");
+};
+
+export const extractYouTubeStreamDuration = (): string | null => {
+  const text = document
+    .querySelector("ytd-watch-info-text #info")
+    ?.textContent?.trim();
+
+  if (!text?.startsWith("Started streaming")) return null;
+
+  return text.replace("Started streaming", "").replace("ago", "").trim();
+};
+
+export const extractYouTubeChannelName = (): string | null => {
+  const channelName = document
+    .querySelector("ytd-video-owner-renderer #channel-name a")
+    ?.textContent?.trim();
+
+  return channelName || null;
+};
+
 export const observeYouTubeViewerCount = (stream: IStreamContext | null) => {
   if (!stream) return;
 
@@ -189,9 +215,16 @@ export const handleYouTubeNavigation = (url: string): void => {
     : null;
 
   if (title) {
+    const channelName = extractYouTubeChannelName();
+    const isLive = extractYouTubeLiveStatus();
+    const duration = extractYouTubeStreamDuration();
+
     viewerCountCleanup = observeYouTubeViewerCount({
       ...stream,
       title,
+      isLive,
+      channelName,
+      duration,
     });
 
     return;
@@ -204,10 +237,16 @@ export const handleYouTubeNavigation = (url: string): void => {
 
     if (title) {
       cleanupTitleObserver();
+      const channelName = extractYouTubeChannelName();
+      const isLive = extractYouTubeLiveStatus();
+      const duration = extractYouTubeStreamDuration();
 
       viewerCountCleanup = observeYouTubeViewerCount({
         ...stream,
+        isLive,
         title,
+        channelName,
+        duration,
       });
     }
   });
@@ -235,9 +274,19 @@ export const getYouTubeStreamMetadata = (
   if (!isReady) return null;
 
   const title = extractYouTubeVideoTitle();
+  const channelName = extractYouTubeChannelName();
   const viewerCount = extractYouTubeViewerCount();
+  const isLive = extractYouTubeLiveStatus();
+  const duration = extractYouTubeStreamDuration();
 
-  const obj = { ...stream, title, viewerCount };
+  const obj: IStreamContext = {
+    ...stream,
+    title,
+    viewerCount,
+    channelName,
+    isLive,
+    duration,
+  };
 
   return obj;
 };

@@ -9,4 +9,7 @@ export interface IStreamContext {
   identifier: string;
   title?: string | null;
   viewerCount?: number | null;
+  channelName?: string | null;
+  isLive?: boolean | null;
+  duration?: string | null;
 }
