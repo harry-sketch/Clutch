@@ -16,5 +16,10 @@ export default defineConfig({
     action: {
       default_title: "Open Phix",
     },
+    host_permissions: [
+      "*://*.youtube.com/*",
+      "*://*.twitch.tv/*",
+      "*://*.kick.com/*",
+    ],
   },
 });
