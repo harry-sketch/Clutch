@@ -1,3 +1,4 @@
+import { GET_STREAM_CONTEXT } from "@/types";
 import { getStreamContext } from "@/utils";
 
 export default defineBackground(() => {
@@ -27,7 +28,7 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onMessage.addListener((message, _, sendResponse) => {
-    if (message.type === "GET_STREAM_CONTEXT") {
+    if (message.type === GET_STREAM_CONTEXT) {
       browser.tabs
         .query({
           active: true,

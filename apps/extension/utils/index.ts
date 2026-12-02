@@ -69,3 +69,13 @@ export const broadcastStreamContext = async (stream: IStreamContext | null) => {
     console.log(error);
   }
 };
+
+export const extractYouTubeVideoTitle = (): string | null => {
+  const title = document
+    .querySelector("ytd-watch-metadata #title h1 yt-formatted-string")
+    ?.textContent?.trim();
+
+  if (!title) return null;
+
+  return title;
+};

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { IStreamContext } from "@/types";
+import { GET_STREAM_CONTEXT, type IStreamContext } from "@/types";
 import "./App.css";
 
 function App() {
@@ -7,13 +7,12 @@ function App() {
     null,
   );
 
-  // Pull mechanism
   useEffect(() => {
     const fetchContext = async () => {
       try {
         const context: IStreamContext | null =
           await browser.runtime.sendMessage({
-            type: "GET_STREAM_CONTEXT",
+            type: GET_STREAM_CONTEXT,
           });
 
         setStreamContext(context);
@@ -26,13 +25,12 @@ function App() {
     void fetchContext();
   }, []);
 
-  // Push mechanism
   useEffect(() => {
     const handleMsg = (message: {
       type: string;
       payload: IStreamContext | null;
     }) => {
-      if (message.type === "STREAM_CONTEXT_UPDATED") {
+      if (message.type === GET_STREAM_CONTEXT) {
         setStreamContext(message.payload);
       }
     };
