@@ -15,5 +15,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9"
+  },
+  "dependencies": {
+    "superjson": "^2.2.7"
   }
 }

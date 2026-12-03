@@ -1,5 +1,5 @@
 import type { IChatMessage, IStreamContext, TPlatform } from "@phix/shared";
-import { NEW_CHAT_MESSAGE } from "@/types";
+import { GET_STREAM_METADATA, NEW_CHAT_MESSAGE } from "@/types";
 import { client } from "../lib/trpc";
 
 export const detectPlatform = (url: string): TPlatform | null => {
@@ -388,11 +388,40 @@ export const getYouTubeStreamMetadata = (
 
 export const processChatBatch = async (
   stream: IStreamContext,
-  message: IChatMessage[],
+  messages: IChatMessage[],
 ): Promise<void> => {
   console.log("Processing Batch", {
     stream,
-    totalLength: message.length,
-    message,
+    totalLength: messages.length,
+    messages,
   });
+
+  const result = await client.chat.ingest.mutate({
+    identifier: stream.identifier,
+    messages,
+    platform: stream.platform,
+    channelName: stream.channelName,
+    title: stream.title,
+  });
+
+  console.log("Chat ingestion result:", result);
 };
+
+export const getStreamMetadata = async (
+  tabId: number,
+): Promise<IStreamContext | null> => {
+  try {
+    const metadata = await browser.tabs.sendMessage(
+      tabId,
+      { type: GET_STREAM_METADATA },
+      { frameId: 0 },
+    );
+
+    return metadata ?? null;
+  } catch (error) {
+    console.error("Failed to retrieve stream metadata:", error);
+    return null;
+  }
+};
+
+const flushingTabs = new Set<number>();

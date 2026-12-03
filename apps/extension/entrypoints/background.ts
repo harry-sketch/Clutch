@@ -9,19 +9,39 @@ import {
 import {
   broadcastStreamContext,
   getStreamContext,
+  getStreamMetadata,
   processChatBatch,
 } from "@/utils";
 
 export default defineBackground(() => {
   const map = new Map<number, IChatBuffer>();
+  const flushingTabs = new Set<number>();
+
+  const flushChatBuffer = async (tabId: number) => {
+    const buffer = map.get(tabId);
+
+    if (!buffer?.message.length) return;
+
+    if (flushingTabs.has(tabId)) return;
+
+    flushingTabs.add(tabId);
+
+    const batch = buffer.message.slice(0, CHAT_BATCH_SIZE);
+
+    try {
+      await processChatBatch(buffer.stream, batch);
+
+      buffer.message.splice(0, batch.length);
+    } catch (error) {
+      console.error("Batch processing failed:", error);
+    } finally {
+      flushingTabs.delete(tabId);
+    }
+  };
 
   setInterval(() => {
-    for (const [_, chatBuffer] of map) {
-      if (chatBuffer.message.length === 0) continue;
-
-      const batch = chatBuffer.message.splice(0, chatBuffer.message.length);
-
-      processChatBatch(chatBuffer.stream, batch);
+    for (const tabId of map.keys()) {
+      void flushChatBuffer(tabId);
     }
   }, CHAT_FLUSH_INTERVAL);
 
@@ -63,7 +83,28 @@ export default defineBackground(() => {
       if (!stream) return;
 
       if (!map.has(sender.tab?.id)) {
-        map.set(sender.tab.id, { stream, message: [] });
+        const buffer: IChatBuffer = {
+          stream,
+          message: [],
+        };
+
+        map.set(sender.tab.id, buffer);
+
+        const tabId = sender.tab.id;
+
+        void getStreamMetadata(tabId).then((metadata) => {
+          if (!metadata) return;
+
+          if (map.get(tabId) !== buffer) return;
+
+          if (
+            metadata.platform !== buffer.stream.platform ||
+            metadata.identifier !== buffer.stream.identifier
+          )
+            return;
+
+          buffer.stream = metadata;
+        });
       }
 
       const existingChats = map.get(sender.tab.id);
@@ -71,9 +112,7 @@ export default defineBackground(() => {
       existingChats?.message.push(message.payload);
 
       if (existingChats && existingChats?.message.length >= CHAT_BATCH_SIZE) {
-        const batch = existingChats?.message.splice(0, CHAT_BATCH_SIZE);
-
-        processChatBatch(existingChats.stream, batch);
+        void flushChatBuffer(sender.tab.id);
       }
 
       return;

@@ -4,6 +4,9 @@
   "workspaces": {
     "": {
       "name": "clutch",
+      "dependencies": {
+        "superjson": "^2.2.7",
+      },
       "devDependencies": {
         "@biomejs/biome": "2.6.9",
       },
