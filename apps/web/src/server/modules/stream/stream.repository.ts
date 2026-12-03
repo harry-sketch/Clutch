@@ -1,1 +1,63 @@
-export const findStream = async (platfom: string) => {};
+import type { TPlatform } from "@phix/shared";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/server/db/index";
+import { streams } from "@/server/db/schema";
+
+export const findStream = async (platform: TPlatform, identifier: string) => {
+  const existingStreams = await db
+    .select()
+    .from(streams)
+    .where(
+      and(eq(streams.platform, platform), eq(streams.identifier, identifier)),
+    )
+    .limit(1);
+
+  return existingStreams[0] ?? null;
+};
+
+export const createStream = async (
+  platform: TPlatform,
+  identifier: string,
+  title?: string | null,
+  channelName?: string | null,
+) => {
+  const stream = await db
+    .insert(streams)
+    .values({
+      platform,
+      identifier,
+      channelName: channelName ?? null,
+      title: title ?? null,
+    })
+    .onConflictDoNothing()
+    .returning();
+
+  return stream[0] ?? null;
+};
+
+export const findOrCreateStream = async (
+  platform: TPlatform,
+  identifier: string,
+  title?: string | null,
+  channelName?: string | null,
+) => {
+  const existingStreams = await findStream(platform, identifier);
+
+  if (existingStreams) {
+    return existingStreams;
+  }
+
+  const stream = await createStream(platform, identifier, title, channelName);
+
+  if (stream) {
+    return stream;
+  }
+
+  const againTriedStream = await findStream(platform, identifier);
+
+  if (againTriedStream) {
+    return againTriedStream;
+  }
+
+  throw new Error("Error in fetching or creating stream");
+};

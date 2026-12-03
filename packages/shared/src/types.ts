@@ -1,0 +1,19 @@
+export type TPlatform = "youtube" | "twitch" | "kick";
+
+export interface IStreamContext {
+  url: string;
+  platform: TPlatform;
+  identifier: string;
+  title?: string | null;
+  viewerCount?: number | null;
+  channelName?: string | null;
+  isLive?: boolean | null;
+  duration?: string | null;
+}
+
+export interface IChatMessage {
+  id: string;
+  author: string;
+  message: string;
+  timestamp: string;
+}

@@ -14,7 +14,7 @@ export const createChatIngestionSchema = z.object({
   identifier: z.string().min(1),
   channelName: z.string().nullable().optional(),
   title: z.string().nullable().optional(),
-  message: z.array(createChatMessageSchema).min(1).max(50),
+  messages: z.array(createChatMessageSchema).min(1).max(50),
 });
 
 export type TChatIngestion = z.infer<typeof createChatIngestionSchema>;

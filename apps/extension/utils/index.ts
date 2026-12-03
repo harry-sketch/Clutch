@@ -1,4 +1,4 @@
-import type { IChatMessage, IStreamContext, TPlatform } from "@/types";
+import type { IChatMessage, IStreamContext, TPlatform } from "@phix/shared";
 import { NEW_CHAT_MESSAGE } from "@/types";
 
 export const detectPlatform = (url: string): TPlatform | null => {

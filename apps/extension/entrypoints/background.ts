@@ -1,4 +1,4 @@
-import type { IChatMessage } from "@/types";
+import type { IChatMessage } from "@phix/shared";
 import {
   CHAT_BATCH_SIZE,
   CHAT_FLUSH_INTERVAL,

@@ -1,10 +1,8 @@
+import type { IStreamContext } from "@phix/shared";
 import { useEffect, useState } from "react";
-
 import { FiClock, FiEye, FiUser } from "react-icons/fi";
-
 import { SiKick, SiTwitch, SiYoutube } from "react-icons/si";
-
-import { GET_STREAM_CONTEXT, type IStreamContext } from "@/types";
+import { GET_STREAM_CONTEXT } from "@/types";
 import "./App.css";
 
 function App() {
