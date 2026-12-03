@@ -1,5 +1,13 @@
-import { index, pgEnum, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { pgTable, pgTableCreator, unique } from "drizzle-orm/pg-core";
+import {
+  index,
+  pgEnum,
+  pgTable,
+  pgTableCreator,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const createTable = pgTableCreator((name) => `web_${name}`);
 
@@ -53,7 +61,6 @@ export const chatMessages = pgTable(
   },
   (table) => [
     unique("chat_stream_message_unique").on(table.streamId, table.messageId),
-
     index("chat_stream_created_at_idx").on(table.streamId, table.createdAt),
   ],
 );

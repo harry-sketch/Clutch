@@ -42,6 +42,7 @@ export interface IMarket {
   question: string;
   resolutionCriteria: string;
   resolutionSource: string;
+  expiresAt: string;
 }
 
 export interface IInsights {
