@@ -17,3 +17,8 @@ export interface IChatMessage {
   message: string;
   timestamp: string;
 }
+
+export interface IChatBuffer {
+  stream: IStreamContext;
+  message: IChatMessage[];
+}

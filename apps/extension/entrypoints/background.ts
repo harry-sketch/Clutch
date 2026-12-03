@@ -1,4 +1,4 @@
-import type { IChatMessage } from "@phix/shared";
+import type { IChatBuffer } from "@phix/shared";
 import {
   CHAT_BATCH_SIZE,
   CHAT_FLUSH_INTERVAL,
@@ -13,15 +13,15 @@ import {
 } from "@/utils";
 
 export default defineBackground(() => {
-  const map = new Map<number, IChatMessage[]>();
+  const map = new Map<number, IChatBuffer>();
 
   setInterval(() => {
-    for (const [tabId, messages] of map) {
-      if (messages.length === 0) continue;
+    for (const [_, chatBuffer] of map) {
+      if (chatBuffer.message.length === 0) continue;
 
-      const batch = messages.splice(0, messages.length);
+      const batch = chatBuffer.message.splice(0, chatBuffer.message.length);
 
-      processChatBatch(tabId, batch);
+      processChatBatch(chatBuffer.stream, batch);
     }
   }, CHAT_FLUSH_INTERVAL);
 
@@ -56,20 +56,24 @@ export default defineBackground(() => {
 
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === NEW_CHAT_MESSAGE) {
-      if (!sender.tab?.id) return;
+      if (!sender.tab?.id || !sender.tab.url) return;
+
+      const stream = getStreamContext(sender.tab.url);
+
+      if (!stream) return;
 
       if (!map.has(sender.tab?.id)) {
-        map.set(sender.tab.id, []);
+        map.set(sender.tab.id, { stream, message: [] });
       }
 
       const existingChats = map.get(sender.tab.id);
 
-      existingChats?.push(message.payload);
+      existingChats?.message.push(message.payload);
 
-      if (existingChats && existingChats?.length >= CHAT_BATCH_SIZE) {
-        const batch = existingChats?.splice(0, CHAT_BATCH_SIZE);
+      if (existingChats && existingChats?.message.length >= CHAT_BATCH_SIZE) {
+        const batch = existingChats?.message.splice(0, CHAT_BATCH_SIZE);
 
-        processChatBatch(sender?.tab.id, batch);
+        processChatBatch(existingChats.stream, batch);
       }
 
       return;

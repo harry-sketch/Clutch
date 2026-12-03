@@ -1,5 +1,6 @@
 import type { IChatMessage, IStreamContext, TPlatform } from "@phix/shared";
 import { NEW_CHAT_MESSAGE } from "@/types";
+import { client } from "../lib/trpc";
 
 export const detectPlatform = (url: string): TPlatform | null => {
   try {
@@ -385,12 +386,12 @@ export const getYouTubeStreamMetadata = (
   return obj;
 };
 
-export const processChatBatch = (
-  tabId: number,
+export const processChatBatch = async (
+  stream: IStreamContext,
   message: IChatMessage[],
-): void => {
+): Promise<void> => {
   console.log("Processing Batch", {
-    tabId,
+    stream,
     totalLength: message.length,
     message,
   });

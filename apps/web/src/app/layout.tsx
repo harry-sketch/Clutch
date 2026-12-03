@@ -1,9 +1,9 @@
-import "@/styles/globals.css";
+import "@web/styles/globals.css";
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 
-import { TRPCReactProvider } from "@/trpc/react";
-import { HydrateClient } from "@/trpc/server";
+import { TRPCReactProvider } from "@web/trpc/react";
+import { HydrateClient } from "@web/trpc/server";
 
 export const metadata: Metadata = {
   title: "Clutch",

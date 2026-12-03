@@ -1,6 +1,6 @@
 import type { IChatMessage } from "@phix/shared";
-import { db } from "@/server/db";
-import { chatMessages } from "@/server/db/schema";
+import { db } from "@web/server/db";
+import { chatMessages } from "@web/server/db/schema";
 import { findOrCreateStream } from "../stream/stream.repository";
 import type { TChatIngestion } from "./chat.schema";
 

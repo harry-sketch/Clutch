@@ -1,7 +1,7 @@
 import type { TPlatform } from "@phix/shared";
 import { and, eq } from "drizzle-orm";
-import { db } from "@/server/db/index";
-import { streams } from "@/server/db/schema";
+import { db } from "@web/server/db/index";
+import { streams } from "@web/server/db/schema";
 
 export const findStream = async (platform: TPlatform, identifier: string) => {
   const existingStreams = await db
