@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: phix_postgres
+    restart: unless-stopped
+    ports:
+      -  "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: harsh
+      POSTGRES_PASSWORD: phix
+      POSTGRES_DB: phix_postgres
+    volumes:
+      - phix_data:/var/lib/postgresql/data
+
+volumes:
+  phix_data:
+  
