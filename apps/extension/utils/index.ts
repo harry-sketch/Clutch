@@ -423,5 +423,3 @@ export const getStreamMetadata = async (
     return null;
   }
 };
-
-const flushingTabs = new Set<number>();
