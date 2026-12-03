@@ -7,12 +7,18 @@ import type { TPhixState } from "../state";
 export const marketNode = async (state: TPhixState) => {
   const { analysis, stream } = state;
 
-  const response = await model
-    .withStructuredOutput(createMarketSchema)
-    .invoke([
-      new SystemMessage(MARKET_SYSTEM_PROMPT),
-      new HumanMessage(JSON.stringify({ stream, analysis })),
-    ]);
+  const response = await model.withStructuredOutput(createMarketSchema).invoke([
+    new SystemMessage(MARKET_SYSTEM_PROMPT),
+    new HumanMessage(
+      JSON.stringify({
+        stream,
+        analysis,
+        currentDate: new Date().toISOString(),
+      }),
+    ),
+  ]);
+
+  console.log("Generated Markets:", response.markets);
 
   return { markets: response.markets };
 };

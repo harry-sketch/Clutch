@@ -2,12 +2,14 @@ import type { IChatBuffer } from "@phix/shared";
 import {
   CHAT_BATCH_SIZE,
   CHAT_FLUSH_INTERVAL,
+  GENERATE_INSIGHTS,
   GET_STREAM_CONTEXT,
   GET_STREAM_METADATA,
   NEW_CHAT_MESSAGE,
 } from "@/types";
 import {
   broadcastStreamContext,
+  generateInsights,
   getStreamContext,
   getStreamMetadata,
   processChatBatch,
@@ -29,8 +31,9 @@ export default defineBackground(() => {
     const batch = buffer.message.slice(0, CHAT_BATCH_SIZE);
 
     try {
-      await processChatBatch(buffer.stream, batch);
+      const streamId = await processChatBatch(buffer.stream, batch);
 
+      buffer.streamId = streamId;
       buffer.message.splice(0, batch.length);
     } catch (error) {
       console.error("Batch processing failed:", error);
@@ -74,7 +77,30 @@ export default defineBackground(() => {
     await broadcastStreamContext(stream);
   });
 
+  const handleGenerateInsights = async () => {
+    const [tab] = await browser.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+
+    if (tab?.id === undefined) return;
+
+    const buffer = map.get(tab.id);
+
+    if (!buffer?.streamId) return;
+
+    return await generateInsights(buffer.streamId);
+  };
+
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.type === GENERATE_INSIGHTS) {
+      handleGenerateInsights()
+        .then(sendResponse)
+        .catch((err) => sendResponse({ err: err.message }));
+
+      return true;
+    }
+
     if (message.type === NEW_CHAT_MESSAGE) {
       if (!sender.tab?.id || !sender.tab.url) return;
 

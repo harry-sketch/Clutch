@@ -21,6 +21,7 @@ export interface IChatMessage {
 export interface IChatBuffer {
   stream: IStreamContext;
   message: IChatMessage[];
+  streamId?: string;
 }
 
 export type TAiStreamType = {
@@ -29,3 +30,21 @@ export type TAiStreamType = {
   channelName?: string | null;
   platform: TPlatform;
 };
+
+export interface IAnalysis {
+  summary: string;
+  sentiment: "positive" | "negative" | "neutral";
+  trendingTopics: string[];
+  detectedEvents: string[];
+}
+
+export interface IMarket {
+  question: string;
+  resolutionCriteria: string;
+  resolutionSource: string;
+}
+
+export interface IInsights {
+  analysis: IAnalysis;
+  markets: IMarket[];
+}

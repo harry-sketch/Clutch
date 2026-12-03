@@ -196,10 +196,17 @@ export const observeYouTubeChatMessages = () => {
 
   const existingMessages = extractYouTubeChatMessages();
 
-  if (!existingMessages) return;
+  for (const chat of existingMessages ?? []) {
+    if (processedIds.has(chat.id)) continue;
 
-  for (const chat of existingMessages) {
     processedIds.add(chat.id);
+
+    void browser.runtime
+      .sendMessage({
+        type: NEW_CHAT_MESSAGE,
+        payload: chat,
+      })
+      .catch(console.error);
   }
 
   const observer = new MutationObserver((mutations) => {
@@ -215,10 +222,12 @@ export const observeYouTubeChatMessages = () => {
 
         processedIds.add(chat.id);
 
-        browser.runtime.sendMessage({
-          type: NEW_CHAT_MESSAGE,
-          payload: chat,
-        });
+        void browser.runtime
+          .sendMessage({
+            type: NEW_CHAT_MESSAGE,
+            payload: chat,
+          })
+          .catch(console.error);
       }
     }
   });
@@ -389,13 +398,7 @@ export const getYouTubeStreamMetadata = (
 export const processChatBatch = async (
   stream: IStreamContext,
   messages: IChatMessage[],
-): Promise<void> => {
-  console.log("Processing Batch", {
-    stream,
-    totalLength: messages.length,
-    messages,
-  });
-
+): Promise<string> => {
   const result = await client.chat.ingest.mutate({
     identifier: stream.identifier,
     messages,
@@ -404,7 +407,7 @@ export const processChatBatch = async (
     title: stream.title,
   });
 
-  console.log("Chat ingestion result:", result);
+  return result.streamId;
 };
 
 export const getStreamMetadata = async (
@@ -422,4 +425,8 @@ export const getStreamMetadata = async (
     console.error("Failed to retrieve stream metadata:", error);
     return null;
   }
+};
+
+export const generateInsights = async (streamId: string) => {
+  return await client.ai.generateInsights.mutate({ streamId });
 };
