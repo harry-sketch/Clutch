@@ -43,6 +43,7 @@ export interface IMarket {
   resolutionCriteria: string;
   resolutionSource: string;
   expiresAt: string;
+  onChainName: string;
 }
 
 export interface IInsights {

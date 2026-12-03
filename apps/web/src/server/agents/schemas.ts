@@ -17,6 +17,7 @@ export const createMarketSchema = z.object({
         resolutionCriteria: z.string(),
         resolutionSource: z.string(),
         expiresAt: z.string().datetime(),
+        onChainName: z.string(),
       }),
     )
     .max(3),

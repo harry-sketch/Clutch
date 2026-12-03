@@ -63,6 +63,20 @@ Duplicate prevention:
 - Return an empty array if no meaningful and distinct
   prediction opportunity exists.
 
+
+  On-chain market requirements:
+- Every market must include an onChainName field.
+- onChainName must be between 1 and 64 UTF-8 bytes.
+- Prefer concise ASCII text for onChainName.
+- Preserve the essential meaning of the original question.
+- Do not remove important entities, actions, or conditions.
+- Do not blindly truncate the original question.
+- Keep the full question in the question field.
+- Ensure onChainName, question, resolutionCriteria,
+  and expiresAt describe the same prediction.
+- Do not generate a market if its meaning cannot be
+  accurately represented within the on-chain name limit.
+
 Rules:
 - Never fabricate facts, events, or resolution sources.
 - Avoid duplicate, subjective, or ambiguous predictions.

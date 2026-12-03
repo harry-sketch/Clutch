@@ -18,10 +18,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@anchor-lang/core": "^1.2.2",
     "@langchain/core": "^1.5.1",
     "@langchain/langgraph": "^1.7.7",
     "@langchain/openai": "^1.8.6",
     "@phix/shared": "workspace:*",
+    "@pm-amm/sdk": "^0.2.0",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.98.4",
     "@t3-oss/env-nextjs": "^0.12.0",
     "@tanstack/react-query": "^5.69.0",
     "@trpc/client": "^11.0.0",
