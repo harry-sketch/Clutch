@@ -22,3 +22,10 @@ export interface IChatBuffer {
   stream: IStreamContext;
   message: IChatMessage[];
 }
+
+export type TAiStreamType = {
+  id: string;
+  title?: string | null;
+  channelName?: string | null;
+  platform: TPlatform;
+};

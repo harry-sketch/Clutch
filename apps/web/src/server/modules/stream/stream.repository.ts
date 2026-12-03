@@ -1,7 +1,7 @@
-import type { TPlatform } from "@phix/shared";
-import { and, eq } from "drizzle-orm";
+import type { TAiStreamType, TPlatform } from "@phix/shared";
 import { db } from "@web/server/db/index";
 import { streams } from "@web/server/db/schema";
+import { and, eq } from "drizzle-orm";
 
 export const findStream = async (platform: TPlatform, identifier: string) => {
   const existingStreams = await db
@@ -50,4 +50,20 @@ export const updateStreamMetadata = async (
     .returning();
 
   return result[0] ?? null;
+};
+
+export const findStreamById = async (
+  streamId: string,
+): Promise<TAiStreamType | null> => {
+  const stream = await db
+    .select({
+      id: streams.id,
+      platform: streams.platform,
+      title: streams.title,
+      channelName: streams.channelName,
+    })
+    .from(streams)
+    .where(eq(streams.id, streamId));
+
+  return stream[0] ?? null;
 };
