@@ -68,3 +68,19 @@ export interface IPersistedMarket {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export type TVideoGapReason =
+  | "ad"
+  | "paused"
+  | "behind_live_edge"
+  | "not_live"
+  | "not_ready"
+  | "capture_failed"
+  | "buffer_full"
+  | "payload_limit";
+
+export interface IVideoGap {
+  startedAt: string;
+  endedAt: string;
+  reason: TVideoGapReason;
+}

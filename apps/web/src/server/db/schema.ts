@@ -1,5 +1,8 @@
+import type { IVideoGap } from "@phix/shared";
 import {
   index,
+  integer,
+  jsonb,
   pgEnum,
   pgTable,
   pgTableCreator,
@@ -116,5 +119,123 @@ export const markets = pgTable(
   (table) => [
     index("markets_stream_created_at_idx").on(table.streamId, table.createdAt),
     index("markets_status_expires_at_idx").on(table.status, table.expiresAt),
+  ],
+);
+
+export const observationWindowStatusEnum = pgEnum("observation_window_status", [
+  "processing",
+  "analyzed",
+  "failed",
+]);
+
+export const observationStatusEnum = pgEnum("observation_status", [
+  "confirmed",
+  "candidate",
+  "not_observed",
+  "not_assessable",
+]);
+
+export const observationWindows = pgTable(
+  "observation_windows",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+
+    streamId: uuid("stream_id")
+      .notNull()
+      .references(() => streams.id, { onDelete: "cascade" }),
+
+    batchId: text("batch_id").notNull(),
+    sessionId: text("session_id").notNull(),
+
+    windowStart: timestamp("window_start", {
+      withTimezone: true,
+    }).notNull(),
+
+    windowEnd: timestamp("window_end", {
+      withTimezone: true,
+    }).notNull(),
+
+    expectedFrames: integer("expected_frames").notNull(),
+    usableFrames: integer("usable_frames").notNull(),
+
+    gaps: jsonb("gaps").$type<IVideoGap[]>().notNull(),
+
+    status: observationWindowStatusEnum("status")
+      .notNull()
+      .default("processing"),
+
+    model: text("model"),
+    error: text("error"),
+
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+
+    updatedAt: timestamp("updated_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("observation_windows_stream_batch_unique").on(
+      table.streamId,
+      table.batchId,
+    ),
+    index("observation_windows_stream_start_idx").on(
+      table.streamId,
+      table.windowStart,
+    ),
+  ],
+);
+
+export interface IFrameRef {
+  index: number;
+  capturedAt: string;
+}
+
+export const marketObservations = pgTable(
+  "market_observations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+
+    windowId: uuid("window_id")
+      .notNull()
+      .references(() => observationWindows.id, {
+        onDelete: "cascade",
+      }),
+
+    marketId: uuid("market_id")
+      .notNull()
+      .references(() => markets.id, {
+        onDelete: "cascade",
+      }),
+
+    status: observationStatusEnum("status").notNull(),
+
+    eventAt: timestamp("event_at", {
+      withTimezone: true,
+    }),
+
+    frameRefs: jsonb("frame_refs").$type<IFrameRef[]>().notNull(),
+
+    evidence: text("evidence").notNull(),
+    reasoning: text("reasoning").notNull(),
+    uncertainty: text("uncertainty").notNull(),
+
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("market_observations_window_market_unique").on(
+      table.windowId,
+      table.marketId,
+    ),
+    index("market_observations_market_idx").on(table.marketId),
   ],
 );
