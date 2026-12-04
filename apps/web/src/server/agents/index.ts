@@ -1,3 +1,7 @@
+import {
+  getMarketsByStreamId,
+  insertMarket,
+} from "../modules/market/market.repository";
 import { createMarket, prepareMarketParams } from "../solana/market";
 import type { TMarket } from "./schemas";
 import { app } from "./workflow";
@@ -5,14 +9,18 @@ import { app } from "./workflow";
 type TCreatedMarket = TMarket["markets"][number] &
   Awaited<ReturnType<typeof createMarket>>;
 
-const map = new Map<string, TCreatedMarket[]>();
-
 export const generateInsights = async (streamId: string) => {
-  const existingMarkets = map.get(streamId) ?? [];
+  const existingMarkets = await getMarketsByStreamId(streamId);
 
   const result = await app.invoke({
     streamId,
-    existingMarkets,
+    existingMarkets: existingMarkets.map((market) => ({
+      onChainName: market.onChainName,
+      question: market.question,
+      resolutionCriteria: market.resolutionCriteria,
+      resolutionSource: market.resolutionSource,
+      expiresAt: market.expiresAt.toISOString(),
+    })),
   });
 
   const createdMarkets: TCreatedMarket[] = [];
@@ -28,6 +36,20 @@ export const generateInsights = async (streamId: string) => {
         params.depositUsdc,
       );
 
+      const insertedMarket = await insertMarket({
+        streamId: result.streamId,
+        question: market.question,
+        onChainName: market.onChainName,
+        expiresAt: new Date(market.expiresAt),
+        resolutionCriteria: market.resolutionCriteria,
+        resolutionSource: market.resolutionSource,
+        marketId: String(onChainMarket.marketId),
+        marketPda: onChainMarket.marketPda,
+        signature: onChainMarket.signature,
+      });
+
+      if (!insertedMarket) continue;
+
       createdMarkets.push({
         ...market,
         ...onChainMarket,
@@ -36,13 +58,6 @@ export const generateInsights = async (streamId: string) => {
       console.error("Market creation failed:", market.question, error);
     }
   }
-
-  const allMarkets = [...existingMarkets, ...createdMarkets];
-
-  map.set(streamId, allMarkets);
-
-  console.log("AI Generated Markets:", result.markets);
-  console.log("On-chain Created Markets:", createdMarkets);
 
   return {
     analysis: result.analysis,

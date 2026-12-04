@@ -14,5 +14,9 @@ export const contextNode = async (state: TPhixState) => {
     throw new Error("Stream not found");
   }
 
+  if (messages.length === 0) {
+    throw new Error("Not enough chat context to generate insights yet");
+  }
+
   return { messages, stream };
 };

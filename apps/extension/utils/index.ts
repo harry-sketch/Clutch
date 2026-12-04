@@ -1,5 +1,18 @@
-import type { IChatMessage, IStreamContext, TPlatform } from "@phix/shared";
-import { GET_STREAM_METADATA, NEW_CHAT_MESSAGE } from "@/types";
+import type {
+  IChatMessage,
+  IInsights,
+  IStreamContext,
+  TPlatform,
+} from "@phix/shared";
+import {
+  GET_STREAM_CONTEXT,
+  GET_STREAM_METADATA,
+  NEW_CHAT_MESSAGE,
+  PLATFORMS,
+  type TMarketView,
+  type TMessageResponse,
+  type TStreamKey,
+} from "@/types";
 import { client } from "../lib/trpc";
 
 export const detectPlatform = (url: string): TPlatform | null => {
@@ -23,6 +36,21 @@ export const detectPlatform = (url: string): TPlatform | null => {
     return null;
   }
 };
+
+export const isStreamKey = (value: unknown): value is TStreamKey => {
+  if (typeof value !== "object" || value === null) return false;
+
+  const { platform, identifier } = value as Record<string, unknown>;
+
+  return (
+    typeof identifier === "string" &&
+    identifier.length > 0 &&
+    PLATFORMS.includes(platform as TPlatform)
+  );
+};
+
+export const getStreamKey = (stream: TStreamKey | null | undefined) =>
+  stream ? `${stream.platform}:${stream.identifier}` : null;
 
 export const isYouTubeMetadataReady = (videoId: string): boolean => {
   const domVideoId = document
@@ -73,7 +101,15 @@ export const getStreamContext = (url: string): IStreamContext | null => {
   };
 };
 
-export const broadcastStreamContext = async (stream: IStreamContext | null) => {
+export const isSameStream = (
+  a: TStreamKey | null | undefined,
+  b: TStreamKey | null | undefined,
+) => !!a && !!b && a.platform === b.platform && a.identifier === b.identifier;
+
+export const broadcastStreamContext = async (
+  stream: IStreamContext | null,
+  windowId?: number,
+) => {
   try {
     if (typeof document === "undefined") {
       const contexts = await browser.runtime.getContexts({
@@ -84,8 +120,9 @@ export const broadcastStreamContext = async (stream: IStreamContext | null) => {
     }
 
     await browser.runtime.sendMessage({
-      type: "GET_STREAM_CONTEXT",
+      type: GET_STREAM_CONTEXT,
       payload: stream,
+      windowId,
     });
   } catch (error) {
     console.error(error);
@@ -427,6 +464,131 @@ export const getStreamMetadata = async (
   }
 };
 
-export const generateInsights = async (streamId: string) => {
-  return await client.ai.generateInsights.mutate({ streamId });
+export const resolveTabStreamContext = async (
+  tabId: number,
+  url: string,
+): Promise<IStreamContext | null> => {
+  const stream = getStreamContext(url);
+
+  if (stream?.platform !== "youtube") return stream;
+
+  const metadata = await getStreamMetadata(tabId);
+
+  return metadata && isSameStream(metadata, stream) ? metadata : stream;
 };
+
+export const generateInsights = async ({
+  platform,
+  identifier,
+}: TStreamKey) => {
+  const { analysis, markets } = await client.ai.generateInsights.mutate({
+    platform,
+    identifier,
+  });
+
+  return {
+    analysis,
+    markets: markets.map(
+      ({
+        question,
+        resolutionCriteria,
+        resolutionSource,
+        expiresAt,
+        onChainName,
+      }) => ({
+        question,
+        resolutionCriteria,
+        resolutionSource,
+        expiresAt,
+        onChainName,
+      }),
+    ),
+  };
+};
+
+export const getMarketsByStream = async ({
+  platform,
+  identifier,
+}: TStreamKey): Promise<TMarketView[]> => {
+  const markets = await client.market.getByStream.query({
+    platform,
+    identifier,
+  });
+
+  return markets.map((market) => ({
+    ...market,
+    expiresAt: market.expiresAt.toISOString(),
+    resolvedAt: market.resolvedAt?.toISOString() ?? null,
+    createdAt: market.createdAt.toISOString(),
+    updatedAt: market.updatedAt.toISOString(),
+  }));
+};
+
+export const toErrorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+export const sendBackgroundRequest = async <T>(
+  message: Record<string, unknown>,
+): Promise<TMessageResponse<T>> => {
+  try {
+    const response: unknown = await browser.runtime.sendMessage(message);
+
+    if (
+      typeof response === "object" &&
+      response !== null &&
+      "ok" in response &&
+      (response.ok === true ? "data" in response : "error" in response)
+    ) {
+      return response as TMessageResponse<T>;
+    }
+
+    return { ok: false, error: "Invalid response from background" };
+  } catch (error) {
+    return { ok: false, error: toErrorMessage(error) };
+  }
+};
+
+export const getDisplayStatus = ({ status, expiresAt }: TMarketView) =>
+  status === "active" && Date.parse(expiresAt) <= Date.now()
+    ? "expired"
+    : status;
+
+export const mergeStreamContext = (
+  prev: IStreamContext | null,
+  next: IStreamContext | null,
+): IStreamContext | null => {
+  if (!next) return null;
+
+  if (!prev || !isSameStream(prev, next)) return next;
+
+  return {
+    ...next,
+    title: next.title ?? prev.title,
+    channelName: next.channelName ?? prev.channelName,
+    isLive: next.isLive ?? prev.isLive,
+    duration: next.duration ?? prev.duration,
+    viewerCount: next.viewerCount ?? prev.viewerCount,
+  };
+};
+
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+export const isInsights = (value: unknown): value is IInsights =>
+  isRecord(value) &&
+  isRecord(value.analysis) &&
+  typeof value.analysis.summary === "string" &&
+  typeof value.analysis.sentiment === "string" &&
+  Array.isArray(value.analysis.trendingTopics) &&
+  Array.isArray(value.analysis.detectedEvents) &&
+  Array.isArray(value.markets);
+
+export const toMarkets = (value: unknown): TMarketView[] =>
+  Array.isArray(value)
+    ? value.filter(
+        (market): market is TMarketView =>
+          isRecord(market) &&
+          typeof market.id === "string" &&
+          typeof market.question === "string",
+      )
+    : [];

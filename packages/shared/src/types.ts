@@ -50,3 +50,21 @@ export interface IInsights {
   analysis: IAnalysis;
   markets: IMarket[];
 }
+
+export interface IPersistedMarket {
+  id: string;
+  streamId: string;
+  question: string;
+  onChainName: string;
+  resolutionCriteria: string;
+  resolutionSource: string;
+  marketId: string;
+  marketPda: string;
+  signature: string;
+  status: "active" | "expired" | "resolved";
+  outcome: "yes" | "no" | "invalid" | null;
+  expiresAt: Date;
+  resolvedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
