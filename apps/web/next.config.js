@@ -5,11 +5,11 @@ const monorepoRoot = path.resolve(import.meta.dirname, "../..");
 
 /** @type {import("next").NextConfig} */
 const config = {
-  outputFileTracingRoot: monorepoRoot,
+	outputFileTracingRoot: monorepoRoot,
 
-  turbopack: {
-    root: monorepoRoot,
-  },
+	turbopack: {
+		root: monorepoRoot,
+	},
 };
 
 export default config;

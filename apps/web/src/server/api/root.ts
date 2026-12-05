@@ -4,9 +4,9 @@ import { aiRouter } from "./routers/ai";
 import { marketRouter } from "./routers/market";
 
 export const appRouter = createTRPCRouter({
-  chat: chatRouter,
-  ai: aiRouter,
-  market: marketRouter,
+	chat: chatRouter,
+	ai: aiRouter,
+	market: marketRouter,
 });
 
 export type AppRouter = typeof appRouter;

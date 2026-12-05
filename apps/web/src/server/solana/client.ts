@@ -6,11 +6,11 @@ import { MOCK_USDC_MINT, PROGRAM_ID } from "./constants";
 import { wallet } from "./wallet";
 
 const provider = new AnchorProvider(connection, new Wallet(wallet), {
-  commitment: "confirmed",
+	commitment: "confirmed",
 });
 
 export const pmAmmClient = PmAmmClient.fromProvider(
-  provider,
-  PROGRAM_ID,
-  MOCK_USDC_MINT,
+	provider,
+	PROGRAM_ID,
+	MOCK_USDC_MINT,
 );

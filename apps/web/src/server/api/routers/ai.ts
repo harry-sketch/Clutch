@@ -5,19 +5,19 @@ import { findStream } from "../../modules/stream/stream.repository";
 import { streamKeySchema } from "./market";
 
 export const aiRouter = createTRPCRouter({
-  generateInsights: publicProcedure
-    .input(streamKeySchema)
-    .mutation(async ({ input }) => {
-      const stream = await findStream(input.platform, input.identifier);
+	generateInsights: publicProcedure
+		.input(streamKeySchema)
+		.mutation(async ({ input }) => {
+			const stream = await findStream(input.platform, input.identifier);
 
-      if (!stream) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message:
-            "No chat has been captured for this stream yet. Wait for chat activity and try again.",
-        });
-      }
+			if (!stream) {
+				throw new TRPCError({
+					code: "NOT_FOUND",
+					message:
+						"No chat has been captured for this stream yet. Wait for chat activity and try again.",
+				});
+			}
 
-      return generateInsights(stream.id);
-    }),
+			return generateInsights(stream.id);
+		}),
 });

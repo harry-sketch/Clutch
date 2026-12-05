@@ -5,16 +5,16 @@ import { createAnalysisSchema } from "../schemas";
 import type { TPhixState } from "../state";
 
 export const analysisNode = async (state: TPhixState) => {
-  const { stream, messages } = state;
+	const { stream, messages } = state;
 
-  console.log("Total messages for analysis:", messages.length);
+	console.log("Total messages for analysis:", messages.length);
 
-  const response = await model
-    .withStructuredOutput(createAnalysisSchema)
-    .invoke([
-      new SystemMessage(ANALYSIS_SYSTEM_PROMPT),
-      new HumanMessage(JSON.stringify({ stream, messages })),
-    ]);
+	const response = await model
+		.withStructuredOutput(createAnalysisSchema)
+		.invoke([
+			new SystemMessage(ANALYSIS_SYSTEM_PROMPT),
+			new HumanMessage(JSON.stringify({ stream, messages })),
+		]);
 
-  return { analysis: response };
+	return { analysis: response };
 };

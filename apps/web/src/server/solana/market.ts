@@ -5,80 +5,80 @@ import { pmAmmClient } from "./client";
 import { MAX_MARKET_NAME_BYTES, MIN_MARKET_DURATION } from "./constants";
 
 export const createMarket = async (
-  name: string,
-  durationSecs: number,
-  initialPriceBps: number,
-  depositUsdc: number,
+	name: string,
+	durationSecs: number,
+	initialPriceBps: number,
+	depositUsdc: number,
 ) => {
-  const nameBytes = Buffer.byteLength(name, "utf8");
+	const nameBytes = Buffer.byteLength(name, "utf8");
 
-  if (!name.trim() || nameBytes > MAX_MARKET_NAME_BYTES) {
-    throw new Error("Invalid market name");
-  }
+	if (!name.trim() || nameBytes > MAX_MARKET_NAME_BYTES) {
+		throw new Error("Invalid market name");
+	}
 
-  if (!Number.isInteger(durationSecs) || durationSecs < MIN_MARKET_DURATION) {
-    throw new Error("Market duration must be at least 300 seconds");
-  }
+	if (!Number.isInteger(durationSecs) || durationSecs < MIN_MARKET_DURATION) {
+		throw new Error("Market duration must be at least 300 seconds");
+	}
 
-  if (
-    !Number.isInteger(initialPriceBps) ||
-    initialPriceBps < 100 ||
-    initialPriceBps > 9900
-  ) {
-    throw new Error("Initial price must be between 100 and 9900 BPS");
-  }
+	if (
+		!Number.isInteger(initialPriceBps) ||
+		initialPriceBps < 100 ||
+		initialPriceBps > 9900
+	) {
+		throw new Error("Initial price must be between 100 and 9900 BPS");
+	}
 
-  if (!Number.isFinite(depositUsdc) || depositUsdc <= 0) {
-    throw new Error("Invalid initial liquidity");
-  }
+	if (!Number.isFinite(depositUsdc) || depositUsdc <= 0) {
+		throw new Error("Invalid initial liquidity");
+	}
 
-  const response = await pmAmmClient.send.createMarket({
-    name,
-    durationSecs,
-    initialPriceBps,
-    depositUsdc,
-  });
+	const response = await pmAmmClient.send.createMarket({
+		name,
+		durationSecs,
+		initialPriceBps,
+		depositUsdc,
+	});
 
-  return response;
+	return response;
 };
 
 export const getMarket = async (
-  marketPda: string,
+	marketPda: string,
 ): Promise<MarketAccount | null> => {
-  const marketPublicKey = new PublicKey(marketPda);
+	const marketPublicKey = new PublicKey(marketPda);
 
-  const market = await pmAmmClient.fetchMarket(marketPublicKey);
+	const market = await pmAmmClient.fetchMarket(marketPublicKey);
 
-  return market ?? null;
+	return market ?? null;
 };
 
 export const prepareMarketParams = (market: IMarket) => {
-  const expiresAt = Date.parse(market.expiresAt);
-  const now = Date.now();
+	const expiresAt = Date.parse(market.expiresAt);
+	const now = Date.now();
 
-  const durationSecs = Math.floor((expiresAt - now) / 1000);
+	const durationSecs = Math.floor((expiresAt - now) / 1000);
 
-  if (!Number.isFinite(durationSecs)) {
-    throw new Error("Invalid market expiration");
-  }
+	if (!Number.isFinite(durationSecs)) {
+		throw new Error("Invalid market expiration");
+	}
 
-  if (durationSecs < MIN_MARKET_DURATION) {
-    throw new Error(
-      `Market duration must be at least ${MIN_MARKET_DURATION} seconds`,
-    );
-  }
+	if (durationSecs < MIN_MARKET_DURATION) {
+		throw new Error(
+			`Market duration must be at least ${MIN_MARKET_DURATION} seconds`,
+		);
+	}
 
-  const name = market.onChainName.trim();
-  const nameBytes = Buffer.byteLength(name, "utf8");
+	const name = market.onChainName.trim();
+	const nameBytes = Buffer.byteLength(name, "utf8");
 
-  if (!name || nameBytes > MAX_MARKET_NAME_BYTES) {
-    throw new Error("Invalid on-chain market name");
-  }
+	if (!name || nameBytes > MAX_MARKET_NAME_BYTES) {
+		throw new Error("Invalid on-chain market name");
+	}
 
-  return {
-    name,
-    durationSecs,
-    initialPriceBps: 5000,
-    depositUsdc: 10,
-  };
+	return {
+		name,
+		durationSecs,
+		initialPriceBps: 5000,
+		depositUsdc: 10,
+	};
 };
