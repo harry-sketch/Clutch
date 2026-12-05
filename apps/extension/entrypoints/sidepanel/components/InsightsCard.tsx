@@ -16,10 +16,10 @@ export const InsightsCard: React.FC<Props> = ({ currentInsights }) => {
       </div>
 
       <div className="flex flex-col gap-2 border-t border-zinc-800 pt-3">
-        <span className="text-sm text-zinc-400">Trending Topics</span>
+        <span className="text-sm text-zinc-200">Trending Topics</span>
 
         <div className="flex flex-wrap gap-2">
-          {currentInsights?.analysis.trendingTopics.map((topic) => (
+          {currentInsights?.analysis.trendingTopics.slice(0, 2).map((topic) => (
             <span
               className="rounded-md bg-emerald-400/10 px-2 py-1 text-xs text-emerald-400"
               key={topic}
@@ -31,7 +31,7 @@ export const InsightsCard: React.FC<Props> = ({ currentInsights }) => {
       </div>
 
       <div className="flex flex-col gap-2 border-t border-zinc-800 pt-3">
-        <span className="text-sm text-zinc-400">Detected Events</span>
+        <span className="text-sm text-zinc-200">Detected Events</span>
 
         {currentInsights?.analysis.detectedEvents.map((event) => (
           <p className="text-xs text-zinc-200" key={event}>

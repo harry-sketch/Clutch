@@ -5,7 +5,7 @@ interface Props {
 
 const ResolutionDetails = ({ resolutionSource, resolutionCriteria }: Props) => {
 	return (
-		<div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-6">
+		<div className="flex-1 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-6">
 			<h2 className="text-lg font-semibold">Resolution rules</h2>
 
 			<p className="mt-4 text-sm leading-7 text-zinc-400">
