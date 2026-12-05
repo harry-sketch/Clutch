@@ -6,39 +6,38 @@ import ResolutionDetails from "./ResolutionDetails";
 import TradePanel from "./TradePanel";
 
 interface Props {
-  marketPda: string;
+	marketPda: string;
 }
 
 const TradingPage: React.FC<Props> = async ({ marketPda }) => {
-  console.log("TradingPage marketPda:", marketPda);
-  const marketData = await getMarketByPda(marketPda);
+	const marketData = await getMarketByPda(marketPda);
 
-  if (!marketData) notFound();
+	if (!marketData) notFound();
 
-  return (
-    <div className="mx-auto w-full max-w-360 px-4 py-6 text-zinc-100 sm:px-6">
-      <MarketHeader
-        expiresAt={marketData.expiresAt}
-        question={marketData?.question}
-        status={marketData.status}
-      />
+	return (
+		<div className="mx-auto w-full max-w-360 px-4 py-6 text-zinc-100 sm:px-6">
+			<MarketHeader
+				expiresAt={marketData.expiresAt}
+				question={marketData?.question}
+				status={marketData.status}
+			/>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        {/* Left Section */}
-        <section className="min-w-0 space-y-6">
-          <MarketChart />
+			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+				{/* Left Section */}
+				<section className="min-w-0 space-y-6">
+					<MarketChart />
 
-          <ResolutionDetails
-            resolutionCriteria={marketData.resolutionCriteria}
-            resolutionSource={marketData.resolutionSource}
-          />
-        </section>
+					<ResolutionDetails
+						resolutionCriteria={marketData.resolutionCriteria}
+						resolutionSource={marketData.resolutionSource}
+					/>
+				</section>
 
-        {/* Right Trading Panel */}
-        <TradePanel marketPda={marketPda} />
-      </div>
-    </div>
-  );
+				{/* Right Trading Panel */}
+				<TradePanel marketPda={marketPda} />
+			</div>
+		</div>
+	);
 };
 
 export default TradingPage;

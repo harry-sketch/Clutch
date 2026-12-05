@@ -13,7 +13,7 @@ const NotFound = () => (
 			the stream is available.
 		</p>
 
-		<div className="mt-5 rounded-full border border-zinc-800 bg-zinc-900 px-4 py-2 text-xs text-zinc-400">
+		<div className="mt-5 rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-2 text-xs text-zinc-200">
 			Stream unavailable
 		</div>
 	</div>
