@@ -3,7 +3,6 @@ import { useLayoutEffect, useRef } from "react";
 import { FiZap } from "react-icons/fi";
 import { SiKick, SiTwitch, SiYoutube } from "react-icons/si";
 import { getStreamKey } from "@/utils";
-
 import Header from "./components/Header";
 import { InsightsCard } from "./components/InsightsCard";
 import MarketCard from "./components/MarketCard";

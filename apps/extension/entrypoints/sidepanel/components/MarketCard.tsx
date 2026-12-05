@@ -1,4 +1,4 @@
-import type { TMarketView } from "@/types";
+import { BASE_URL, type TMarketView } from "@/types";
 import { getDisplayStatus } from "../../../utils";
 
 interface Props {
@@ -50,19 +50,23 @@ const MarketCard: React.FC<Props> = ({ marketData }) => {
             </p>
 
             <div className="grid grid-cols-2 gap-2">
-              <button
+              <a
                 className="cursor-pointer rounded-lg bg-green-500/10 py-2 text-sm font-medium text-green-400 hover:bg-green-500/20"
-                type="button"
+                href={`${BASE_URL}/markets/${market.marketPda}?side=yes`}
+                rel="noopener noreferrer"
+                target="_blank"
               >
                 YES
-              </button>
+              </a>
 
-              <button
+              <a
                 className="cursor-pointer rounded-lg bg-red-500/10 py-2 text-sm font-medium text-red-400 hover:bg-red-500/20"
-                type="button"
+                href={`${BASE_URL}/markets${market.marketPda}?side="no`}
+                rel="noopener noreferrer"
+                target="_blank"
               >
                 NO
-              </button>
+              </a>
             </div>
 
             <div className="flex flex-col gap-1 border-t border-zinc-800 pt-3">

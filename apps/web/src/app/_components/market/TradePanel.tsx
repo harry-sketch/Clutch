@@ -1,6 +1,7 @@
 "use client";
 
 import { useMarketData } from "@web/app/_hooks/useMarketData";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 interface Props {
@@ -8,7 +9,13 @@ interface Props {
 }
 
 const TradePanel = ({ marketPda }: Props) => {
-	const [selectedSide, setSelectedSide] = useState<"yes" | "no">("yes");
+	const searchParams = useSearchParams();
+
+	const side = searchParams.get("side");
+
+	const [selectedSide, setSelectedSide] = useState<"yes" | "no">(
+		side === "yes" ? "yes" : "no",
+	);
 
 	const [tradeType, setTradeType] = useState<"buy" | "sell">("buy");
 
@@ -95,9 +102,7 @@ const TradePanel = ({ marketPda }: Props) => {
 				<div className="mt-3 flex items-center rounded-xl border border-zinc-800 bg-zinc-950 p-4">
 					<input
 						className="w-full min-w-0 bg-transparent text-3xl font-medium outline-none"
-						defaultValue={10}
 						onChange={(e) => setAmount(e.target.value)}
-						readOnly
 						type="number"
 						value={amount}
 					/>
