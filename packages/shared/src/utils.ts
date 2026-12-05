@@ -14,3 +14,13 @@ export const formatMarketQuestion = (question: string): string => {
     },
   );
 };
+
+export const formatAmount = (amount: number | null) => {
+  if (amount === null || !Number.isFinite(amount)) return "—";
+
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 2,
+  }).format(amount);
+};

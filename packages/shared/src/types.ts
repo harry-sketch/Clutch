@@ -108,3 +108,5 @@ export interface IMarketView {
 }
 
 export type TPeriod = "5M" | "15M" | "1H" | "ALL";
+
+export type TStatus = "active" | "expired" | "resolved";
