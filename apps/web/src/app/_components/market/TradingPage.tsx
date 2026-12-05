@@ -1,26 +1,43 @@
+import { notFound } from "next/navigation";
+import { getMarketByPda } from "../../../server/modules/market/market.repository";
 import { MarketChart } from "./MarketChart";
 import MarketHeader from "./MarketHeader";
 import ResolutionDetails from "./ResolutionDetails";
 import TradePanel from "./TradePanel";
 
-const TradingPage = () => {
-	return (
-		<div className="mx-auto w-full max-w-360 px-4 py-6 text-zinc-100 sm:px-6">
-			<MarketHeader />
+interface Props {
+  marketPda: string;
+}
 
-			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-				{/* Left Section */}
-				<section className="min-w-0 space-y-6">
-					<MarketChart />
+const TradingPage: React.FC<Props> = async ({ marketPda }) => {
+  const marketData = await getMarketByPda(marketPda);
 
-					<ResolutionDetails />
-				</section>
+  if (!marketData) notFound();
 
-				{/* Right Trading Panel */}
-				<TradePanel />
-			</div>
-		</div>
-	);
+  return (
+    <div className="mx-auto w-full max-w-360 px-4 py-6 text-zinc-100 sm:px-6">
+      <MarketHeader
+        expiresAt={marketData.expiresAt}
+        question={marketData?.question}
+        status={marketData.status}
+      />
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        {/* Left Section */}
+        <section className="min-w-0 space-y-6">
+          <MarketChart />
+
+          <ResolutionDetails
+            resolutionCriteria={marketData.resolutionCriteria}
+            resolutionSource={marketData.resolutionSource}
+          />
+        </section>
+
+        {/* Right Trading Panel */}
+        <TradePanel />
+      </div>
+    </div>
+  );
 };
 
 export default TradingPage;
