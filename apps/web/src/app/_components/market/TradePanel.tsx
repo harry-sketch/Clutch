@@ -1,52 +1,94 @@
-const TradePanel = () => {
+"use client";
+
+import { useMarketData } from "@web/app/_hooks/useMarketData";
+import { useState } from "react";
+
+interface Props {
+	marketPda: string;
+}
+
+const TradePanel = ({ marketPda }: Props) => {
+	const [selectedSide, setSelectedSide] = useState<"yes" | "no">("yes");
+
+	const [tradeType, setTradeType] = useState<"buy" | "sell">("buy");
+
+	const [amount, setAmount] = useState("10");
+
+	const { data, isError, isLoading } = useMarketData(marketPda);
+
+	const yesPrice = data?.yesPrice;
+	const noPrice = data?.noPrice;
+
+	const actions = [
+		{
+			side: "yes" as const,
+			label: "Yes",
+			price: yesPrice,
+		},
+		{
+			side: "no" as const,
+			label: "No",
+			price: noPrice,
+		},
+	];
+
+	const selectedPrice = selectedSide === "yes" ? yesPrice : noPrice;
+
 	return (
 		<aside className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 lg:sticky lg:top-20">
-			{/* Buy / Sell */}
 			<div className="flex gap-6 border-b border-zinc-800">
-				<button
-					className="border-b-2 border-emerald-400 pb-4 text-sm font-medium"
-					disabled
-					type="button"
-				>
-					Buy
-				</button>
-
-				<button
-					className="border-b-2 border-transparent pb-4 text-sm font-medium text-zinc-500"
-					disabled
-					type="button"
-				>
-					Sell
-				</button>
+				{(["buy", "sell"] as const).map((type) => (
+					<button
+						className={`border-b-2 pb-4 text-sm font-medium capitalize transition ${
+							tradeType === type
+								? "border-emerald-400 text-zinc-100"
+								: "border-transparent text-zinc-500"
+						}`}
+						key={type}
+						onClick={() => setTradeType(type)}
+						type="button"
+					>
+						{type.toUpperCase()}
+					</button>
+				))}
 			</div>
 
-			{/* YES / NO */}
 			<div className="mt-6 grid grid-cols-2 gap-3">
-				<button
-					className="rounded-xl border border-emerald-500 bg-emerald-500/15 p-4"
-					disabled
-					type="button"
-				>
-					<p className="text-sm font-medium text-emerald-400">YES</p>
+				{actions.map(({ label, price, side }) => (
+					<button
+						aria-pressed={selectedSide === side}
+						className={`rounded-xl border p-4 transition-all ${
+							selectedSide === side
+								? side === "yes"
+									? "border-emerald-500 bg-emerald-500/15"
+									: "border-red-500 bg-red-500/15"
+								: "border-zinc-800 bg-zinc-900"
+						} ${side === "yes" ? "text-emerald-400" : "text-red-400"}`}
+						disabled={
+							isLoading || isError || price == null || !Number.isFinite(price)
+						}
+						key={side}
+						onClick={() => setSelectedSide(side)}
+						type="button"
+					>
+						<p className="text-sm font-medium">{label}</p>
 
-					<p className="mt-1 text-2xl font-semibold text-emerald-400">64¢</p>
-				</button>
-
-				<button
-					className="rounded-xl border border-zinc-800 bg-zinc-900 p-4"
-					disabled
-					type="button"
-				>
-					<p className="text-sm font-medium text-rose-400">NO</p>
-
-					<p className="mt-1 text-2xl font-semibold text-rose-400">36¢</p>
-				</button>
+						<p className="mt-1 text-2xl font-semibold">
+							{isLoading
+								? "..."
+								: isError || price == null || !Number.isFinite(price)
+									? "—"
+									: `${(price * 100).toFixed(2)}¢`}
+						</p>
+					</button>
+				))}
 			</div>
 
-			{/* Amount */}
 			<div className="mt-7">
 				<div className="flex items-center justify-between">
-					<p className="text-sm text-zinc-300">Amount</p>
+					<p className="text-sm text-zinc-300">
+						{tradeType === "buy" ? "Amount" : "Shares to sell"}
+					</p>
 					<p className="text-xs text-zinc-500">Balance: —</p>
 				</div>
 
@@ -54,37 +96,56 @@ const TradePanel = () => {
 					<input
 						className="w-full min-w-0 bg-transparent text-3xl font-medium outline-none"
 						defaultValue={10}
+						onChange={(e) => setAmount(e.target.value)}
 						readOnly
 						type="number"
+						value={amount}
 					/>
 
-					<span className="text-sm text-zinc-500">USDC</span>
+					<span className="text-sm text-zinc-500">
+						{tradeType === "buy" ? "USDC" : "Shares"}
+					</span>
 				</div>
 
 				<div className="mt-3 grid grid-cols-4 gap-2">
-					{[5, 10, 25, 50].map((amount) => (
+					{[5, 10, 25, 50].map((value) => (
 						<button
-							className="rounded-lg border border-zinc-800 py-2 text-xs text-zinc-400"
-							disabled
-							key={amount}
+							className={`rounded-lg border py-2 text-xs transition ${
+								Number(amount) === value
+									? "border-emerald-500 bg-emerald-500/10 text-emerald-400"
+									: "border-zinc-800 text-zinc-400 hover:bg-zinc-800"
+							}`}
+							key={value}
+							onClick={() => setAmount(String(value))}
 							type="button"
 						>
-							${amount}
+							{tradeType === "buy" ? "$" : ""}
+							{value}
 						</button>
 					))}
 				</div>
 			</div>
 
-			{/* Trade Summary */}
 			<div className="mt-7 space-y-4 border-t border-zinc-800 pt-6">
 				<div className="flex justify-between text-sm">
 					<span className="text-zinc-400">Selected side</span>
-					<span className="text-emerald-400">YES</span>
+					<span
+						className={
+							selectedSide === "yes" ? "text-emerald-400" : "text-red-400"
+						}
+					>
+						{selectedSide.toUpperCase()}
+					</span>
 				</div>
 
 				<div className="flex justify-between text-sm">
 					<span className="text-zinc-400">Share price</span>
-					<span>64¢</span>
+
+					<span>
+						{isError || selectedPrice == null || !Number.isFinite(selectedPrice)
+							? "—"
+							: `${(selectedPrice * 100).toFixed(2)}¢`}
+					</span>
 				</div>
 
 				<div className="flex justify-between text-sm">
