@@ -7,6 +7,7 @@ export const GET_MARKETS = "GET_MARKETS";
 export const GENERATE_INSIGHTS = "GENERATE_INSIGHTS";
 export const CHAT_BATCH_SIZE = 50;
 export const CHAT_FLUSH_INTERVAL = 30_000;
+export const BASE_URL = "https://phix.up.railway.app";
 
 export type TStreamKey = Pick<IStreamContext, "platform" | "identifier">;
 

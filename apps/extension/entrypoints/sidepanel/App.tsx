@@ -13,6 +13,7 @@ import StreamCard from "./components/StreamCard";
 import { useActiveStream } from "./hooks/useActiveStream";
 import { useInsights } from "./hooks/useInsights";
 import { useMarkets } from "./hooks/useMarkets";
+import { BASE_URL } from "../../types";
 
 function App() {
   const { activeStream, isPhixPage } = useActiveStream();
@@ -109,7 +110,7 @@ function App() {
           {activeStream && (
             <a
               className="flex w-full items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 py-2.5 text-sm font-medium text-emerald-400 transition hover:bg-emerald-500/20"
-              href={`http://localhost:3000/streams/${activeStream.platform}/${activeStream.identifier}`}
+              href={`${BASE_URL}/streams/${activeStream.platform}/${activeStream.identifier}`}
               rel="noopener noreferrer"
               target="_blank"
             >

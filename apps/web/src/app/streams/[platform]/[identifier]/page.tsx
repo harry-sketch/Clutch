@@ -5,6 +5,7 @@ import StreamInsights from "@web/app/_components/stream/StreamInsights";
 import StreamPlayer from "@web/app/_components/stream/StreamPlayer";
 import { getMarketsByStreamId } from "@web/server/modules/market/market.repository";
 import { findStream } from "@web/server/modules/stream/stream.repository";
+import { notFound } from "next/navigation";
 
 interface Props {
   params: Promise<{ platform: TPlatform; identifier: string }>;
@@ -15,7 +16,7 @@ export default async function StreamPage({ params }: Props) {
 
   const stream = await findStream(platform, identifier);
 
-  if (!stream) return null;
+  if (!stream) notFound();
 
   const markets = await getMarketsByStreamId(stream?.id);
 

@@ -29,6 +29,7 @@ export default defineConfig({
       "*://*.youtube.com/*",
       "*://*.twitch.tv/*",
       "*://*.kick.com/*",
+      "https://phix.up.railway.app/*",
     ],
   },
 });

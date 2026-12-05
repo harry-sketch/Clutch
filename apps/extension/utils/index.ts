@@ -5,6 +5,7 @@ import type {
   TPlatform,
 } from "@phix/shared";
 import {
+  BASE_URL,
   GET_STREAM_CONTEXT,
   GET_STREAM_METADATA,
   NEW_CHAT_MESSAGE,
@@ -108,7 +109,7 @@ export const isSameStream = (
 
 export const isPhixPage = (url: string): boolean => {
   try {
-    return new URL(url).origin === "http://localhost:3000";
+    return new URL(url).origin === BASE_URL;
   } catch {
     return false;
   }
