@@ -6,38 +6,38 @@ import ResolutionDetails from "./ResolutionDetails";
 import TradePanel from "./TradePanel";
 
 interface Props {
-  marketPda: string;
+	marketPda: string;
 }
 
 const TradingPage: React.FC<Props> = async ({ marketPda }) => {
-  const marketData = await getMarketByPda(marketPda);
+	const marketData = await getMarketByPda(marketPda);
 
-  if (!marketData) notFound();
+	if (!marketData) notFound();
 
-  return (
-    <div className="mx-auto flex w-full max-w-360 flex-col px-4 py-4 text-zinc-100 sm:px-6 lg:h-[calc(100dvh-64px)] lg:overflow-hidden">
-      <MarketHeader
-        expiresAt={marketData.expiresAt}
-        question={marketData.question}
-        status={marketData.status}
-      />
+	return (
+		<div className="mx-auto flex w-full max-w-360 flex-col px-4 py-4 text-zinc-100 sm:px-6 lg:h-[calc(100dvh-64px)] lg:overflow-hidden">
+			<MarketHeader
+				expiresAt={marketData.expiresAt}
+				question={marketData.question}
+				status={marketData.status}
+			/>
 
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:overflow-hidden">
-        {/* Left Section */}
-        <section className="flex min-h-0 min-w-0 flex-col gap-4 lg:overflow-y-auto">
-          <MarketChart marketPda={marketPda} />
+			<div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:overflow-hidden">
+				{/* Left Section */}
+				<section className="flex min-h-0 min-w-0 flex-col gap-4 lg:overflow-y-auto">
+					<MarketChart marketPda={marketPda} />
 
-          <ResolutionDetails
-            resolutionCriteria={marketData.resolutionCriteria}
-            resolutionSource={marketData.resolutionSource}
-          />
-        </section>
+					<ResolutionDetails
+						resolutionCriteria={marketData.resolutionCriteria}
+						resolutionSource={marketData.resolutionSource}
+					/>
+				</section>
 
-        {/* Right Trading Panel */}
-        <TradePanel marketPda={marketPda} />
-      </div>
-    </div>
-  );
+				{/* Right Trading Panel */}
+				<TradePanel marketPda={marketPda} />
+			</div>
+		</div>
+	);
 };
 
 export default TradingPage;

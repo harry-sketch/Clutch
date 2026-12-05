@@ -12,6 +12,7 @@ import {
 	unique,
 	uuid,
 } from "drizzle-orm/pg-core";
+import type { TAnalysis } from "../agents/schemas";
 
 export const createTable = pgTableCreator((name) => `web_${name}`);
 
@@ -265,3 +266,22 @@ export const marketPriceHistory = pgTable(
 		),
 	],
 );
+
+export const streamInsights = createTable("stream_insights", {
+	id: uuid("id").defaultRandom().primaryKey(),
+	streamId: uuid("stream_id")
+		.notNull()
+		.unique()
+		.references(() => streams.id, { onDelete: "cascade" }),
+	analysis: jsonb("analysis").$type<TAnalysis>().notNull(),
+	createdAt: timestamp("created_at", {
+		withTimezone: true,
+	})
+		.defaultNow()
+		.notNull(),
+	updatedAt: timestamp("updated_at", {
+		withTimezone: true,
+	})
+		.defaultNow()
+		.notNull(),
+});

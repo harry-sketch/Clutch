@@ -1,3 +1,4 @@
+import { upsertStreamInsights } from "../modules/insights/stream-insights.repository";
 import {
 	getMarketsByStreamId,
 	insertMarket,
@@ -22,6 +23,8 @@ export const generateInsights = async (streamId: string) => {
 			expiresAt: market.expiresAt.toISOString(),
 		})),
 	});
+
+	await upsertStreamInsights({ streamId, analysis: result.analysis });
 
 	const createdMarkets: TCreatedMarket[] = [];
 

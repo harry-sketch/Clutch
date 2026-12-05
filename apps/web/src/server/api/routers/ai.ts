@@ -1,6 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, publicProcedure } from "@web/server/api/trpc";
+import z from "zod";
 import { generateInsights } from "../../agents";
+import { getStreamInsights } from "../../modules/insights/stream-insights.repository";
 import { findStream } from "../../modules/stream/stream.repository";
 import { streamKeySchema } from "./market";
 
@@ -19,5 +21,15 @@ export const aiRouter = createTRPCRouter({
 			}
 
 			return generateInsights(stream.id);
+		}),
+
+	getStreamInsights: publicProcedure
+		.input(
+			z.object({
+				streamId: z.string(),
+			}),
+		)
+		.query(async ({ input }) => {
+			return getStreamInsights({ streamId: input.streamId });
 		}),
 });
