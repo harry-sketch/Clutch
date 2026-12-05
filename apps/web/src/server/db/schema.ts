@@ -1,5 +1,6 @@
 import type { IVideoGap } from "@phix/shared";
 import {
+	doublePrecision,
 	index,
 	integer,
 	jsonb,
@@ -237,5 +238,30 @@ export const marketObservations = pgTable(
 			table.marketId,
 		),
 		index("market_observations_market_idx").on(table.marketId),
+	],
+);
+
+export const marketPriceHistory = pgTable(
+	"market_price_history",
+	{
+		id: uuid("id").defaultRandom().primaryKey(),
+		yesPrice: doublePrecision("yes_price").notNull(),
+		noPrice: doublePrecision("no_price").notNull(),
+		recordedAt: timestamp("recorded_at", {
+			withTimezone: true,
+		})
+			.defaultNow()
+			.notNull(),
+		marketId: uuid("market_id")
+			.notNull()
+			.references(() => markets.id, {
+				onDelete: "cascade",
+			}),
+	},
+	(table) => [
+		unique("market_price_history_market_recorded_idx").on(
+			table.marketId,
+			table.recordedAt,
+		),
 	],
 );

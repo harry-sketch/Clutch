@@ -106,3 +106,5 @@ export interface IMarketView {
   outcome: "yes" | "no" | "invalid" | null;
   expiresAt: Date;
 }
+
+export type TPeriod = "5M" | "15M" | "1H" | "ALL";

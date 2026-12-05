@@ -1,6 +1,41 @@
+"use client";
+
+import type { TPeriod } from "@phix/shared";
+import { useMarketData } from "@web/app/_hooks/useMarketData";
+import { useState } from "react";
+import { useMarketPriceHistory } from "../../_hooks/useMarketPriceHistory";
 import MarketStats from "./MarketStats";
 
-export const MarketChart = () => {
+interface Props {
+  marketPda: string;
+}
+
+export const MarketChart: React.FC<Props> = ({ marketPda }) => {
+  const [period, setPeriod] = useState<TPeriod>("1H");
+
+  const { data: graphData } = useMarketPriceHistory(marketPda, period);
+
+  const history = graphData ?? [];
+
+  const firstTime = history[0]?.recordedAt.getTime() ?? 0;
+
+  const lastTime = history[history.length - 1]?.recordedAt.getTime() ?? 0;
+
+  const timeRange = Math.max(lastTime - firstTime, 1);
+
+  const points = history.map(({ recordedAt, yesPrice }) => ({
+    x: 20 + ((recordedAt.getTime() - firstTime) / timeRange) * 680,
+    y: 270 - yesPrice * 250,
+  }));
+
+  const linePoints = points.map(({ x, y }) => `${x},${y}`).join(" ");
+
+  const lastPoint = points[points.length - 1];
+
+  const { data } = useMarketData(marketPda);
+
+  const probability = data?.probability;
+
   return (
     <div className="shrink-0 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
       <div className="flex items-start justify-between">
@@ -8,9 +43,9 @@ export const MarketChart = () => {
           <p className="text-sm text-zinc-400">YES probability</p>
 
           <div className="mt-2 flex items-center gap-3">
-            <h2 className="text-3xl font-semibold text-emerald-400">64%</h2>
-
-            <span className="text-sm text-emerald-400">+14%</span>
+            <h2 className="text-3xl font-semibold text-emerald-400">
+              {probability?.toFixed(2)}%
+            </h2>
           </div>
         </div>
 
@@ -49,21 +84,18 @@ export const MarketChart = () => {
             </g>
           ))}
 
-          <path
-            d="M20 145 L70 155 L120 130 L170 145 L220 120 L270 135 L320 100 L370 115 L420 95 L470 120 L520 105 L570 125 L620 95 L660 120 L700 110 L700 270 L20 270 Z"
-            fill="url(#chartGradient)"
-          />
-
           <polyline
             fill="none"
-            points="20,145 70,155 120,130 170,145 220,120 270,135 320,100 370,115 420,95 470,120 520,105 570,125 620,95 660,120 700,110"
+            points={linePoints}
             stroke="#34d399"
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth="3"
           />
 
-          <circle cx="700" cy="110" fill="#34d399" r="5" />
+          {lastPoint && (
+            <circle cx={lastPoint.x} cy={lastPoint.y} fill="#34d399" r="5" />
+          )}
         </svg>
 
         <div className="flex justify-between text-xs text-zinc-500">
@@ -74,12 +106,13 @@ export const MarketChart = () => {
 
       {/* Timeframe Filters */}
       <div className="mt-3 flex gap-2">
-        {["5M", "15M", "1H", "ALL"].map((period) => (
+        {(["5M", "15M", "1H", "ALL"] as TPeriod[]).map((item) => (
           <button
             className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
-              period === "1H" ? "bg-zinc-800 text-white" : "text-zinc-500"
+              period === item ? "bg-zinc-800 text-white" : "text-zinc-500"
             }`}
             key={period}
+            onClick={() => setPeriod(item)}
             type="button"
           >
             {period}
