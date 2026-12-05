@@ -51,7 +51,7 @@ const MarketCard: React.FC<Props> = ({ marketData }) => {
 
             <div className="grid grid-cols-2 gap-2">
               <a
-                className="cursor-pointer rounded-lg bg-green-500/10 py-2 text-sm font-medium text-green-400 hover:bg-green-500/20"
+                className="cursor-pointer rounded-lg bg-green-500/10 py-2 text-center text-sm font-medium text-green-400 hover:bg-green-500/20"
                 href={`${BASE_URL}/markets/${market.marketPda}?side=yes`}
                 rel="noopener noreferrer"
                 target="_blank"
@@ -60,8 +60,8 @@ const MarketCard: React.FC<Props> = ({ marketData }) => {
               </a>
 
               <a
-                className="cursor-pointer rounded-lg bg-red-500/10 py-2 text-sm font-medium text-red-400 hover:bg-red-500/20"
-                href={`${BASE_URL}/markets${market.marketPda}?side="no`}
+                className="cursor-pointer rounded-lg bg-red-500/10 py-2 text-center text-sm font-medium text-red-400 hover:bg-red-500/20"
+                href={`${BASE_URL}/markets/${market.marketPda}?side=no`}
                 rel="noopener noreferrer"
                 target="_blank"
               >
