@@ -106,9 +106,18 @@ export const isSameStream = (
   b: TStreamKey | null | undefined,
 ) => !!a && !!b && a.platform === b.platform && a.identifier === b.identifier;
 
+export const isPhixPage = (url: string): boolean => {
+  try {
+    return new URL(url).origin === "http://localhost:3000";
+  } catch {
+    return false;
+  }
+};
+
 export const broadcastStreamContext = async (
   stream: IStreamContext | null,
   windowId?: number,
+  isPhixPage: boolean = false,
 ) => {
   try {
     if (typeof document === "undefined") {
@@ -123,6 +132,7 @@ export const broadcastStreamContext = async (
       type: GET_STREAM_CONTEXT,
       payload: stream,
       windowId,
+      isPhixPage,
     });
   } catch (error) {
     console.error(error);

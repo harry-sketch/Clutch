@@ -93,7 +93,20 @@ function App() {
       )}
 
       {activeStreamMarkets.length > 0 ? (
-        <MarketCard marketData={activeStreamMarkets} />
+        <>
+          <MarketCard marketData={activeStreamMarkets.slice(0, 2)} />
+
+          {activeStream && (
+            <a
+              className="flex w-full items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 py-2.5 text-sm font-medium text-emerald-400 transition hover:bg-emerald-500/20"
+              href={`http://localhost:3000/streams/${activeStream.platform}/${activeStream.identifier}`}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              More Predictions
+            </a>
+          )}
+        </>
       ) : (
         <PredictionMarket />
       )}

@@ -1,12 +1,12 @@
 import "@web/styles/globals.css";
+import { Navbar } from "@web/app/_components/Navbar";
+import { TRPCReactProvider } from "@web/trpc/react";
+import { HydrateClient } from "@web/trpc/server";
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 
-import { TRPCReactProvider } from "@web/trpc/react";
-import { HydrateClient } from "@web/trpc/server";
-
 export const metadata: Metadata = {
-  title: "Clutch",
+  title: "Phix.ai",
   description: "Predict the next moment.",
   icons: [{ rel: "icon", url: "/favicon.ico" }],
 };
@@ -21,10 +21,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html className={`${geist.variable}`} lang="en">
-      <body>
+      <body suppressHydrationWarning>
         <TRPCReactProvider>
           <HydrateClient>
-            <main className="flex min-h-screen flex-col items-center justify-center bg-linear-to-b from-[#2e026d] to-[#15162c] text-white">
+            <main className="flex min-h-screen w-full flex-col items-center justify-center bg-[#09090b] text-white">
+              <Navbar />
+
               {children}
             </main>
           </HydrateClient>
