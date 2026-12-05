@@ -2,9 +2,31 @@
 
 import type { IMarketView } from "@phix/shared";
 import { useEffect, useState } from "react";
+import { FiBarChart2, FiCheckCircle, FiClock } from "react-icons/fi";
 import MarketCard from "./MarketCard";
 
 type TMarketTab = "active" | "expired" | "resolved";
+
+const emptyStates = {
+  active: {
+    icon: FiBarChart2,
+    title: "No active markets",
+    description:
+      "New predictions for this livestream will appear here when available.",
+  },
+  resolved: {
+    icon: FiCheckCircle,
+    title: "No resolved markets",
+    description:
+      "Completed predictions will appear here once their outcomes are confirmed.",
+  },
+  expired: {
+    icon: FiClock,
+    title: "No expired markets",
+    description:
+      "Markets awaiting resolution will appear here after their deadline.",
+  },
+};
 
 interface Props {
   marketView: IMarketView[];
@@ -36,6 +58,8 @@ const PredictionSidebar: React.FC<Props> = ({ marketView }) => {
 
   const flteredMarkets = allMarkets[activeTab];
 
+  const EmptyIcon = emptyStates[activeTab].icon;
+
   useEffect(() => {
     setNow(Date.now());
     const intervalId = setInterval(() => setNow(Date.now()), 1000);
@@ -45,16 +69,9 @@ const PredictionSidebar: React.FC<Props> = ({ marketView }) => {
   return (
     <aside className="flex h-150 min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30 lg:h-auto">
       <div className="shrink-0 border-b border-zinc-800 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">Prediction Markets</h2>
+        <h2 className="text-base font-semibold">Prediction Markets</h2>
 
-          <span className="flex shrink-0 items-center gap-1.5 text-xs text-emerald-400">
-            <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
-            Live
-          </span>
-        </div>
-
-        <p className="mt-1 text-xs text-zinc-500">Predict what happens next.</p>
+        <p className="text-xs text-zinc-400">Predict what happens next.</p>
       </div>
 
       <div className="flex shrink-0 gap-6 border-b border-zinc-800 px-4 pt-3">
@@ -75,9 +92,25 @@ const PredictionSidebar: React.FC<Props> = ({ marketView }) => {
       </div>
 
       <div className="flex min-h-0 flex-1 scrollbar-thin [scrollbar-color:#3f3f46_transparent] flex-col gap-3 overflow-y-auto overscroll-contain p-3">
-        {flteredMarkets.map((market) => (
-          <MarketCard key={market.id} market={market} now={now} />
-        ))}
+        {flteredMarkets.length > 0 ? (
+          flteredMarkets.map((market) => (
+            <MarketCard key={market.id} market={market} now={now} />
+          ))
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+            <div className="flex size-14 items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900">
+              <EmptyIcon className="size-6 text-emerald-400" />
+            </div>
+
+            <h3 className="text-sm font-semibold text-zinc-200">
+              {emptyStates[activeTab].title}
+            </h3>
+
+            <p className="max-w-60 text-xs leading-relaxed text-zinc-400">
+              {emptyStates[activeTab].description}
+            </p>
+          </div>
+        )}
       </div>
     </aside>
   );
