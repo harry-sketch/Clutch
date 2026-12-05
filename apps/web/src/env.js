@@ -22,7 +22,7 @@ export const env = createEnv({
 	 * `NEXT_PUBLIC_`.
 	 */
 	client: {
-		// NEXT_PUBLIC_CLIENTVAR: z.string(),
+		NEXT_PUBLIC_PRIVY_APP_ID: z.string(),
 	},
 
 	/**
@@ -30,6 +30,7 @@ export const env = createEnv({
 	 * middlewares) or client-side so we need to destruct manually.
 	 */
 	runtimeEnv: {
+		NEXT_PUBLIC_PRIVY_APP_ID: process.env.NEXT_PUBLIC_PRIVY_APP_ID,
 		PHIX_ADMIN_API_KEY: process.env.PHIX_ADMIN_API_KEY,
 		SOLANA_PRIVATE_KEY: process.env.SOLANA_PRIVATE_KEY,
 		OPENAI_API_KEY: process.env.OPENAI_API_KEY,

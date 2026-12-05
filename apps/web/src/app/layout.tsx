@@ -4,6 +4,7 @@ import { TRPCReactProvider } from "@web/trpc/react";
 import { HydrateClient } from "@web/trpc/server";
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
+import { PrivyProviderWrapper } from "./_providers/PrivyProvider";
 
 export const metadata: Metadata = {
 	title: "Phix.ai",
@@ -23,13 +24,15 @@ export default function RootLayout({
 		<html className={`${geist.variable}`} lang="en">
 			<body suppressHydrationWarning>
 				<TRPCReactProvider>
-					<HydrateClient>
-						<main className="flex min-h-screen w-full flex-col items-center justify-center bg-[#09090b] text-white">
-							<Navbar />
+					<PrivyProviderWrapper>
+						<HydrateClient>
+							<main className="flex min-h-screen w-full flex-col items-center justify-center bg-[#09090b] text-white">
+								<Navbar />
 
-							{children}
-						</main>
-					</HydrateClient>
+								{children}
+							</main>
+						</HydrateClient>
+					</PrivyProviderWrapper>
 				</TRPCReactProvider>
 			</body>
 		</html>

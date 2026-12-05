@@ -1,15 +1,16 @@
 import { LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { connection } from "./connection";
-import { wallet } from "./wallet";
 
 const MOCK_USDC_MINT = new PublicKey(
 	"3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
 );
 
-export const getWalletBalance = async () => {
+export const getWalletBalance = async (address: string) => {
+	const publicKey = new PublicKey(address);
+
 	const [lamports, tokenAccounts] = await Promise.all([
-		connection.getBalance(wallet.publicKey),
-		connection.getParsedTokenAccountsByOwner(wallet.publicKey, {
+		connection.getBalance(publicKey),
+		connection.getParsedTokenAccountsByOwner(publicKey, {
 			mint: MOCK_USDC_MINT,
 		}),
 	]);
@@ -22,5 +23,3 @@ export const getWalletBalance = async () => {
 
 	return { sol, mockUSDC };
 };
-
-getWalletBalance().then(console.log).catch(console.error);
