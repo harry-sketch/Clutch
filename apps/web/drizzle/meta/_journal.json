@@ -15,6 +15,13 @@
       "when": 1796337373677,
       "tag": "0001_parched_skullbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796461866451,
+      "tag": "0002_tidy_mister_sinister",
+      "breakpoints": true
     }
   ]
 }
