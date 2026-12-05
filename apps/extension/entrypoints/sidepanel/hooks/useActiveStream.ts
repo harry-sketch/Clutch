@@ -9,6 +9,7 @@ import {
 } from "@/utils";
 
 export const useActiveStream = () => {
+  const [isPhixPage, setIsPhixPage] = useState<boolean>(false);
   const windowIdRef = useRef<number | undefined>(undefined);
   const contextRequestId = useRef<number>(0);
 
@@ -26,7 +27,10 @@ export const useActiveStream = () => {
 
       if (nextRequestId !== contextRequestId.current) return;
 
-      const response = await sendBackgroundRequest<IStreamContext | null>({
+      const response = await sendBackgroundRequest<{
+        stream: IStreamContext | null;
+        isPhixPage: boolean;
+      }>({
         type: GET_STREAM_CONTEXT,
         windowId: currentWindow?.id,
       });
@@ -40,7 +44,11 @@ export const useActiveStream = () => {
 
       const context = isStreamKey(response.data) ? response.data : null;
 
-      setActiveStream((prev) => mergeStreamContext(prev, context));
+      setIsPhixPage(response.data.isPhixPage === true);
+
+      setActiveStream((prev) =>
+        mergeStreamContext(prev, context as IStreamContext | null),
+      );
     };
 
     void fetchContext();
@@ -55,6 +63,8 @@ export const useActiveStream = () => {
   useEffect(() => {
     const handleMsg: TMessageListener = (message, sender) => {
       if (!isRecord(message) || message.type !== GET_STREAM_CONTEXT) return;
+
+      console.log("Received stream context:", message);
 
       if (!("payload" in message)) return;
 
@@ -75,6 +85,11 @@ export const useActiveStream = () => {
       }
 
       contextRequestId.current++;
+
+      if (!sender.tab) {
+        setIsPhixPage(message.isPhixPage === true);
+      }
+
       setActiveStream((prev) =>
         mergeStreamContext(prev, payload as IStreamContext | null),
       );
@@ -87,5 +102,5 @@ export const useActiveStream = () => {
     };
   }, []);
 
-  return { activeStream };
+  return { activeStream, isPhixPage };
 };

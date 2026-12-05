@@ -12,6 +12,7 @@ import {
   generateInsights,
   getMarketsByStream,
   getStreamContext,
+  isPhixPage,
   isStreamKey,
   resolveTabStreamContext,
   toErrorMessage,
@@ -101,9 +102,18 @@ export const registerMessageListeners = ({
             : { active: true, lastFocusedWindow: true },
         );
 
-        if (!tab?.url || tab.id === undefined) return null;
+        if (!tab?.url || tab.id === undefined)
+          return {
+            stream: null,
+            isPhixPage: false,
+          };
 
-        return await resolveTabStreamContext(tab.id, tab.url);
+        const stream = await resolveTabStreamContext(tab.id, tab.url);
+
+        return {
+          stream,
+          isPhixPage: isPhixPage(tab.url),
+        };
       }, sendResponse);
     }
   });

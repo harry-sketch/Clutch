@@ -84,3 +84,25 @@ export interface IVideoGap {
   endedAt: string;
   reason: TVideoGapReason;
 }
+
+export interface IStream {
+  id: string;
+  platform: "youtube" | "twitch" | "kick";
+  identifier: string;
+  title: string | null;
+  channelName: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IMarketView {
+  id: string;
+  streamId: string;
+  question: string;
+  marketPda: string;
+  resolutionCriteria: string;
+  resolutionSource: string;
+  status: "active" | "expired" | "resolved";
+  outcome: "yes" | "no" | "invalid" | null;
+  expiresAt: Date;
+}

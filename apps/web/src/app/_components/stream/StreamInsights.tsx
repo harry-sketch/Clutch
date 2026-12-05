@@ -8,10 +8,6 @@ const StreamInsights = () => (
 
         <h2 className="text-sm font-semibold">AI Stream Insights</h2>
       </div>
-
-      <span className="rounded-md bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-400">
-        AI Generated
-      </span>
     </div>
 
     <div className="grid gap-4 sm:gap-5 xl:grid-cols-[500px_minmax(0,1fr)]">

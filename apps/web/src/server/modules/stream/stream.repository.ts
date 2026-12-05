@@ -1,9 +1,12 @@
-import type { TAiStreamType, TPlatform } from "@phix/shared";
+import type { IStream, TAiStreamType, TPlatform } from "@phix/shared";
 import { db } from "@web/server/db/index";
 import { streams } from "@web/server/db/schema";
 import { and, eq } from "drizzle-orm";
 
-export const findStream = async (platform: TPlatform, identifier: string) => {
+export const findStream = async (
+  platform: TPlatform,
+  identifier: string,
+): Promise<IStream | null> => {
   const existingStreams = await db
     .select()
     .from(streams)

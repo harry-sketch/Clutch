@@ -7,6 +7,7 @@ import { getStreamKey } from "@/utils";
 import Header from "./components/Header";
 import { InsightsCard } from "./components/InsightsCard";
 import MarketCard from "./components/MarketCard";
+import PhixPageDetected from "./components/PhixPageDetected";
 import PredictionMarket from "./components/PredictionMarket";
 import StreamCard from "./components/StreamCard";
 import { useActiveStream } from "./hooks/useActiveStream";
@@ -14,7 +15,12 @@ import { useInsights } from "./hooks/useInsights";
 import { useMarkets } from "./hooks/useMarkets";
 
 function App() {
-  const { activeStream } = useActiveStream();
+  const { activeStream, isPhixPage } = useActiveStream();
+
+  console.log("Phix Detection:", {
+    activeStream,
+    isPhixPage,
+  });
 
   const streamKey = getStreamKey(activeStream);
 
@@ -35,6 +41,10 @@ function App() {
     handleGenerateInsights,
     isGenerating,
   } = useInsights(activeStream, streamKeyRef, fetchMarkets);
+
+  if (isPhixPage) {
+    return <PhixPageDetected />;
+  }
 
   return (
     <main className="flex min-h-screen flex-col gap-6 bg-zinc-950 p-4 text-zinc-50">
@@ -94,7 +104,7 @@ function App() {
 
       {activeStreamMarkets.length > 0 ? (
         <>
-          <MarketCard marketData={activeStreamMarkets.slice(0, 2)} />
+          <MarketCard marketData={activeStreamMarkets.slice(0, 1)} />
 
           {activeStream && (
             <a
