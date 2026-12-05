@@ -11,10 +11,18 @@ import {
 } from "../../modules/market/market.repository";
 import { findStream } from "../../modules/stream/stream.repository";
 import { getMarket } from "../../solana/market";
+import { getTradeQuote } from "../../solana/quote";
 
 export const streamKeySchema = z.object({
   platform: z.enum(["youtube", "twitch", "kick"]),
   identifier: z.string().min(1),
+});
+
+export const quoteSchema = z.object({
+  marketPda: z.string().min(1),
+  side: z.enum(["yes", "no"]),
+  tradeType: z.enum(["buy", "sell"]),
+  amount: z.number(),
 });
 
 export const marketRouter = createTRPCRouter({
@@ -142,4 +150,13 @@ export const marketRouter = createTRPCRouter({
 
       return historicalMarketData;
     }),
+
+  getTradeQuote: publicProcedure.input(quoteSchema).query(async ({ input }) => {
+    return await getTradeQuote({
+      amount: input.amount,
+      marketPda: input.marketPda,
+      side: input.side,
+      tradeType: input.tradeType,
+    });
+  }),
 });
