@@ -1,16 +1,8 @@
-/**
- * YOU PROBABLY DON'T NEED TO EDIT THIS FILE, UNLESS:
- * 1. You want to modify request context (see Part 1).
- * 2. You want to create a new middleware or type of procedure (see Part 3).
- *
- * TL;DR - This is where all the tRPC server stuff is created and plugged in. The pieces you will
- * need to use are documented accordingly near the end.
- */
-import { initTRPC } from "@trpc/server";
+import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod";
-
 import { db } from "@web/server/db";
+import { env } from "../../env";
 
 /**
  * 1. CONTEXT
@@ -96,6 +88,19 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
   return result;
 });
 
+export const protectedMiddleware = t.middleware(async ({ next, ctx }) => {
+  const apiKey = ctx.headers.get("x-api-key");
+
+  if (apiKey !== env.PHIX_ADMIN_API_KEY) {
+    throw new TRPCError({
+      message: "Invalid or missing API key",
+      code: "UNAUTHORIZED",
+    });
+  }
+
+  return next();
+});
+
 /**
  * Public (unauthenticated) procedure
  *
@@ -104,3 +109,4 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
  * are logged in.
  */
 export const publicProcedure = t.procedure.use(timingMiddleware);
+export const protectedProcedure = publicProcedure.use(protectedMiddleware);

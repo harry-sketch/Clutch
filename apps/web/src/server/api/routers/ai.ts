@@ -1,11 +1,11 @@
 import { TRPCError } from "@trpc/server";
-import { createTRPCRouter, publicProcedure } from "@web/server/api/trpc";
+import { createTRPCRouter, protectedProcedure } from "@web/server/api/trpc";
 import { generateInsights } from "../../agents";
 import { findStream } from "../../modules/stream/stream.repository";
 import { streamKeySchema } from "./market";
 
 export const aiRouter = createTRPCRouter({
-  generateInsights: publicProcedure
+  generateInsights: protectedProcedure
     .input(streamKeySchema)
     .mutation(async ({ input }) => {
       const stream = await findStream(input.platform, input.identifier);

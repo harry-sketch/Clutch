@@ -7,6 +7,7 @@ export const env = createEnv({
    * isn't built with invalid env vars.
    */
   server: {
+    PHIX_ADMIN_API_KEY: z.string(),
     SOLANA_PRIVATE_KEY: z.string(),
     OPENAI_API_KEY: z.string(),
     DATABASE_URL: z.string().url(),
@@ -29,6 +30,7 @@ export const env = createEnv({
    * middlewares) or client-side so we need to destruct manually.
    */
   runtimeEnv: {
+    PHIX_ADMIN_API_KEY: process.env.PHIX_ADMIN_API_KEY,
     SOLANA_PRIVATE_KEY: process.env.SOLANA_PRIVATE_KEY,
     OPENAI_API_KEY: process.env.OPENAI_API_KEY,
     DATABASE_URL: process.env.DATABASE_URL,
