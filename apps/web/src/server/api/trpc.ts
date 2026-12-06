@@ -2,7 +2,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import { db } from "@web/server/db";
 import superjson from "superjson";
 import { ZodError } from "zod";
-import { env } from "../../env";
+import { privyClient } from "../auth/privy";
 
 /**
  * 1. CONTEXT
@@ -89,16 +89,34 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
 });
 
 export const protectedMiddleware = t.middleware(async ({ next, ctx }) => {
-	const apiKey = ctx.headers.get("x-api-key");
+	const authorization = ctx.headers.get("authorization");
 
-	if (apiKey !== env.PHIX_ADMIN_API_KEY) {
+	if (!authorization?.startsWith("Bearer ")) {
 		throw new TRPCError({
-			message: "Invalid or missing API key",
 			code: "UNAUTHORIZED",
+			message: "Missing access token",
 		});
 	}
 
-	return next();
+	const accessToken = authorization.slice(7).trim();
+
+	const claims = await privyClient
+		.utils()
+		.auth()
+		.verifyAccessToken(accessToken)
+		.catch(() => {
+			throw new TRPCError({
+				code: "UNAUTHORIZED",
+				message: "Invalid or expired access token",
+			});
+		});
+
+	return next({
+		ctx: {
+			...ctx,
+			userId: claims.user_id,
+		},
+	});
 });
 
 /**

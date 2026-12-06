@@ -1,5 +1,6 @@
 "use client";
 
+import { getAccessToken } from "@privy-io/react-auth";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchStreamLink, loggerLink } from "@trpc/client";
 import { createTRPCReact } from "@trpc/react-query";
@@ -51,9 +52,17 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
 				httpBatchStreamLink({
 					transformer: SuperJSON,
 					url: `${getBaseUrl()}/api/trpc`,
-					headers: () => {
+					headers: async () => {
 						const headers = new Headers();
+
 						headers.set("x-trpc-source", "nextjs-react");
+
+						const accessToken = await getAccessToken();
+
+						if (accessToken) {
+							headers.set("Authorization", `Bearer ${accessToken}`);
+						}
+
 						return headers;
 					},
 				}),

@@ -55,6 +55,7 @@ export const useTrade = () => {
 				signature: signatureBase58,
 				blockhash: result.blockhash,
 				lastValidBlockHeight: result.lastValidBlockHeight,
+				walletAddress: address,
 			});
 
 			await Promise.all([

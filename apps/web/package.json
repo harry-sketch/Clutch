@@ -25,6 +25,7 @@
 		"@langchain/openai": "^1.8.6",
 		"@phix/shared": "workspace:*",
 		"@pm-amm/sdk": "^0.2.0",
+		"@privy-io/node": "^0.43.0",
 		"@privy-io/react-auth": "^3.52.2",
 		"@solana-program/memo": "^0.16.0",
 		"@solana-program/system": "^0.16.0",

@@ -1,9 +1,11 @@
 import { BorshInstructionCoder } from "@coral-xyz/anchor";
 import {
-  createAssociatedTokenAccountIdempotentInstruction,
-  getAccount,
-  getAssociatedTokenAddressSync,
-  TokenAccountNotFoundError,
+	ASSOCIATED_TOKEN_PROGRAM_ID,
+	createAssociatedTokenAccountIdempotentInstruction,
+	getAccount,
+	getAssociatedTokenAddressSync,
+	TOKEN_PROGRAM_ID,
+	TokenAccountNotFoundError,
 } from "@solana/spl-token";
 import { ComputeBudgetProgram, PublicKey, Transaction } from "@solana/web3.js";
 
@@ -14,295 +16,511 @@ import { MOCK_USDC_MINT, PROGRAM_ID } from "./constants";
 import { quoteSwap } from "./pm-amm-helpers";
 
 export const prepareTradeTransaction = async ({
-  tradeInput,
+	tradeInput,
 }: {
-  tradeInput: TradeInput;
+	tradeInput: TradeInput;
 }) => {
-  const signer = new PublicKey(tradeInput.walletAddress);
-  const market = new PublicKey(tradeInput.marketPda);
+	const signer = new PublicKey(tradeInput.walletAddress);
+	const market = new PublicKey(tradeInput.marketPda);
 
-  if (!Number.isFinite(tradeInput.amount) || tradeInput.amount <= 0) {
-    throw new Error("Invalid trade amount");
-  }
+	if (!Number.isFinite(tradeInput.amount) || tradeInput.amount <= 0) {
+		throw new Error("Invalid trade amount");
+	}
 
-  const marketAccount = await pmAmmClient.fetchMarket(market);
+	const marketAccount = await pmAmmClient.fetchMarket(market);
 
-  if (!marketAccount) {
-    throw new Error("Market not found");
-  }
+	if (!marketAccount) {
+		throw new Error("Market not found");
+	}
 
-  if (marketAccount.resolved) {
-    throw new Error("Market already resolved");
-  }
+	if (marketAccount.resolved) {
+		throw new Error("Market already resolved");
+	}
 
-  if (marketAccount.endTs.toNumber() <= Math.floor(Date.now() / 1000)) {
-    throw new Error("Market expired");
-  }
+	if (marketAccount.endTs.toNumber() <= Math.floor(Date.now() / 1000)) {
+		throw new Error("Market expired");
+	}
 
-  if (!marketAccount.collateralMint.equals(MOCK_USDC_MINT)) {
-    throw new Error("Invalid collateral mint");
-  }
+	if (!marketAccount.collateralMint.equals(MOCK_USDC_MINT)) {
+		throw new Error("Invalid collateral mint");
+	}
 
-  const amountIn = Math.round(tradeInput.amount * 1_000_000);
+	const amountIn = Math.round(tradeInput.amount * 1_000_000);
 
-  if (!Number.isSafeInteger(amountIn) || amountIn <= 0) {
-    throw new Error("Invalid trade amount");
-  }
+	if (!Number.isSafeInteger(amountIn) || amountIn <= 0) {
+		throw new Error("Invalid trade amount");
+	}
 
-  const yesMint = pmAmmClient.yesMint(market);
-  const noMint = pmAmmClient.noMint(market);
+	const yesMint = pmAmmClient.yesMint(market);
+	const noMint = pmAmmClient.noMint(market);
 
-  const yesAta = getAssociatedTokenAddressSync(yesMint, signer);
-  const noAta = getAssociatedTokenAddressSync(noMint, signer);
+	const yesAta = getAssociatedTokenAddressSync(yesMint, signer);
+	const noAta = getAssociatedTokenAddressSync(noMint, signer);
 
-  const isSell =
-    tradeInput.direction === "yesToUsdc" || tradeInput.direction === "noToUsdc";
+	const isSell =
+		tradeInput.direction === "yesToUsdc" || tradeInput.direction === "noToUsdc";
 
-  if (isSell) {
-    const sourceAta = tradeInput.direction === "yesToUsdc" ? yesAta : noAta;
+	if (isSell) {
+		const sourceAta = tradeInput.direction === "yesToUsdc" ? yesAta : noAta;
 
-    try {
-      const tokenAccount = await getAccount(connection, sourceAta, "confirmed");
+		try {
+			const tokenAccount = await getAccount(connection, sourceAta, "confirmed");
 
-      if (tokenAccount.amount < BigInt(amountIn)) {
-        throw new Error("Insufficient token balance");
-      }
-    } catch (error) {
-      if (error instanceof TokenAccountNotFoundError) {
-        throw new Error("No tokens available to sell");
-      }
+			if (tokenAccount.amount < BigInt(amountIn)) {
+				throw new Error("Insufficient token balance");
+			}
+		} catch (error) {
+			if (error instanceof TokenAccountNotFoundError) {
+				throw new Error("No tokens available to sell");
+			}
 
-      throw error;
-    }
-  }
+			throw error;
+		}
+	}
 
-  const quote = quoteSwap(marketAccount, tradeInput.direction, amountIn);
+	const quote = quoteSwap(marketAccount, tradeInput.direction, amountIn);
 
-  if (quote.out <= 0) {
-    throw new Error("Invalid trade quote");
-  }
+	if (quote.out <= 0) {
+		throw new Error("Invalid trade quote");
+	}
 
-  const minOutput = Math.floor(quote.out * 0.99);
+	const minOutput = Math.floor(quote.out * 0.99);
 
-  if (minOutput <= 0) {
-    throw new Error("Invalid minimum output");
-  }
+	if (minOutput <= 0) {
+		throw new Error("Invalid minimum output");
+	}
 
-  const createYesAtaIx = createAssociatedTokenAccountIdempotentInstruction(
-    signer,
-    yesAta,
-    signer,
-    yesMint,
-  );
+	const createYesAtaIx = createAssociatedTokenAccountIdempotentInstruction(
+		signer,
+		yesAta,
+		signer,
+		yesMint,
+	);
 
-  const createNoAtaIx = createAssociatedTokenAccountIdempotentInstruction(
-    signer,
-    noAta,
-    signer,
-    noMint,
-  );
+	const createNoAtaIx = createAssociatedTokenAccountIdempotentInstruction(
+		signer,
+		noAta,
+		signer,
+		noMint,
+	);
 
-  const swapIx = await pmAmmClient.ix.swap({
-    signer,
-    amountIn,
-    direction: tradeInput.direction,
-    market,
-    minOutput,
-  });
+	const swapIx = await pmAmmClient.ix.swap({
+		signer,
+		amountIn,
+		direction: tradeInput.direction,
+		market,
+		minOutput,
+	});
 
-  const { blockhash, lastValidBlockHeight } =
-    await connection.getLatestBlockhash("confirmed");
+	const { blockhash, lastValidBlockHeight } =
+		await connection.getLatestBlockhash("confirmed");
 
-  const transaction = new Transaction({
-    feePayer: signer,
-    blockhash,
-    lastValidBlockHeight,
-  }).add(
-    ComputeBudgetProgram.setComputeUnitLimit({
-      units: 1_400_000,
-    }),
-    createYesAtaIx,
-    createNoAtaIx,
-    swapIx,
-  );
+	const transaction = new Transaction({
+		feePayer: signer,
+		blockhash,
+		lastValidBlockHeight,
+	}).add(
+		ComputeBudgetProgram.setComputeUnitLimit({
+			units: 1_400_000,
+		}),
+		createYesAtaIx,
+		createNoAtaIx,
+		swapIx,
+	);
 
-  const serializedTransaction = transaction
-    .serialize({
-      requireAllSignatures: false,
-      verifySignatures: false,
-    })
-    .toString("base64");
+	const serializedTransaction = transaction
+		.serialize({
+			requireAllSignatures: false,
+			verifySignatures: false,
+		})
+		.toString("base64");
 
-  return {
-    transaction: serializedTransaction,
-    blockhash,
-    lastValidBlockHeight,
-  };
+	return {
+		transaction: serializedTransaction,
+		blockhash,
+		lastValidBlockHeight,
+	};
 };
 
 export const confirmTradeTransaction = async ({
-  blockhash,
-  lastValidBlockHeight,
-  signature,
+	blockhash,
+	lastValidBlockHeight,
+	signature,
 }: TConfirmTradeInput) => {
-  const confirmation = await connection.confirmTransaction(
-    {
-      blockhash,
-      lastValidBlockHeight,
-      signature,
-    },
-    "confirmed",
-  );
+	const confirmation = await connection.confirmTransaction(
+		{
+			blockhash,
+			lastValidBlockHeight,
+			signature,
+		},
+		"confirmed",
+	);
 
-  if (confirmation.value.err) {
-    throw new Error(
-      `Transaction failed: ${JSON.stringify(confirmation.value.err)}`,
-    );
-  }
+	if (confirmation.value.err) {
+		throw new Error(
+			`Transaction failed: ${JSON.stringify(confirmation.value.err)}`,
+		);
+	}
 
-  return {
-    signature,
-    confirmed: true,
-  };
+	return {
+		signature,
+		confirmed: true,
+	};
 };
 
 const getTradeDirection = (
-  direction: unknown,
+	direction: unknown,
 ): {
-  side: "YES" | "NO";
-  type: "BUY" | "SELL";
+	side: "YES" | "NO";
+	type: "BUY" | "SELL";
 } => {
-  if (!direction || typeof direction !== "object") {
-    throw new Error("Invalid swap direction");
-  }
+	if (!direction || typeof direction !== "object") {
+		throw new Error("Invalid swap direction");
+	}
 
-  if ("usdcToYes" in direction) {
-    return { side: "YES", type: "BUY" };
-  }
+	if ("usdcToYes" in direction) {
+		return { side: "YES", type: "BUY" };
+	}
 
-  if ("usdcToNo" in direction) {
-    return { side: "NO", type: "BUY" };
-  }
+	if ("usdcToNo" in direction) {
+		return { side: "NO", type: "BUY" };
+	}
 
-  if ("yesToUsdc" in direction) {
-    return { side: "YES", type: "SELL" };
-  }
+	if ("yesToUsdc" in direction) {
+		return { side: "YES", type: "SELL" };
+	}
 
-  if ("noToUsdc" in direction) {
-    return { side: "NO", type: "SELL" };
-  }
+	if ("noToUsdc" in direction) {
+		return { side: "NO", type: "SELL" };
+	}
 
-  throw new Error("Unsupported swap direction");
+	throw new Error("Unsupported swap direction");
 };
 
 export const getExecutedTradeDetails = async (
-  signature: string,
-  walletAddress: string,
+	signature: string,
+	walletAddress: string,
 ) => {
-  const txns = await connection.getParsedTransaction(signature, {
-    commitment: "confirmed",
-    maxSupportedTransactionVersion: 0,
-  });
+	const txns = await connection.getParsedTransaction(signature, {
+		commitment: "confirmed",
+		maxSupportedTransactionVersion: 0,
+	});
 
-  if (!txns) {
-    throw new Error("Transaction not found");
-  }
+	if (!txns) {
+		throw new Error("Transaction not found");
+	}
 
-  if (!txns.meta) {
-    throw new Error("Transaction metadata not found");
-  }
+	const meta = txns.meta;
 
-  if (txns.meta.err) {
-    throw new Error(`Transaction failed: ${JSON.stringify(txns.meta.err)}`);
-  }
+	if (!meta) {
+		throw new Error("Transaction metadata not found");
+	}
 
-  const { accountKeys, instructions } = txns.transaction.message;
+	if (meta.err) {
+		throw new Error(`Transaction failed: ${JSON.stringify(meta.err)}`);
+	}
 
-  const isValidSigner = accountKeys.some(
-    (account) => account.pubkey.toBase58() === walletAddress && account.signer,
-  );
+	const { accountKeys, instructions } = txns.transaction.message;
 
-  if (!isValidSigner) {
-    throw new Error("Invalid transaction signer");
-  }
+	// 1. Verify transaction signer
 
-  const instructionCoder = new BorshInstructionCoder(pmAmmClient.program.idl);
+	const isValidSigner = accountKeys.some(
+		(account) => account.pubkey.toBase58() === walletAddress && account.signer,
+	);
 
-  const pmAmmInstructions = instructions.filter(
-    (instruction) => instruction.programId.toBase58() === PROGRAM_ID.toString(),
-  );
+	if (!isValidSigner) {
+		throw new Error("Invalid transaction signer");
+	}
 
-  if (pmAmmInstructions.length === 0) {
-    throw new Error("Invalid pm-AMM transaction");
-  }
+	// 2. Decode pm-AMM swap instruction
 
-  const swapInstructions = pmAmmInstructions.flatMap((instruction) => {
-    if (!("data" in instruction)) return [];
+	const instructionCoder = new BorshInstructionCoder(pmAmmClient.program.idl);
 
-    const decoded = instructionCoder.decode(instruction.data, "base58");
+	const pmAmmInstructions = instructions.filter(
+		(instruction) => instruction.programId.toBase58() === PROGRAM_ID.toString(),
+	);
 
-    return decoded?.name === "swap" ? [{ instruction, decoded }] : [];
-  });
+	if (pmAmmInstructions.length === 0) {
+		throw new Error("Invalid pm-AMM transaction");
+	}
 
-  if (swapInstructions.length === 0) {
-    throw new Error("Swap instruction not found");
-  }
+	const swapInstructions = pmAmmInstructions.flatMap((instruction) => {
+		if (!("data" in instruction)) return [];
 
-  if (swapInstructions.length > 1) {
-    throw new Error("Multiple swaps are not supported");
-  }
+		const decoded = instructionCoder.decode(instruction.data, "base58");
 
-  const swap = swapInstructions[0];
+		return decoded?.name === "swap" ? [{ instruction, decoded }] : [];
+	});
 
-  if (!swap) {
-    throw new Error("Invalid swap instruction");
-  }
+	if (swapInstructions.length === 0) {
+		throw new Error("Swap instruction not found");
+	}
 
-  const data = swap.decoded.data;
+	if (swapInstructions.length !== 1 || pmAmmInstructions.length !== 1) {
+		throw new Error("Multiple pm-AMM instructions are not supported");
+	}
 
-  if (
-    !data ||
-    typeof data !== "object" ||
-    !("direction" in data) ||
-    !("amountIn" in data)
-  ) {
-    throw new Error("Invalid swap instruction data");
-  }
+	const swap = swapInstructions[0];
 
-  const { side, type } = getTradeDirection(data.direction);
+	if (!swap) {
+		throw new Error("Invalid swap instruction");
+	}
 
-  const amountIn = BigInt(String(data.amountIn));
+	// Reject unrelated instructions that could affect balances
 
-  if (amountIn <= 0n) {
-    throw new Error("Invalid executed trade input amount");
-  }
+	for (const instruction of instructions) {
+		const programId = instruction.programId;
 
-  const swapIdl = pmAmmClient.program.idl.instructions.find(
-    (instruction) => instruction.name === "swap",
-  );
+		if (
+			programId.toBase58() === PROGRAM_ID.toString() ||
+			programId.equals(ComputeBudgetProgram.programId)
+		) {
+			continue;
+		}
 
-  if (!swapIdl) {
-    throw new Error("Swap instruction definition not found");
-  }
+		if (
+			programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID) &&
+			"parsed" in instruction
+		) {
+			const parsed: unknown = instruction.parsed;
 
-  const swapAccountNames = swapIdl.accounts.map((account) => account.name);
+			if (
+				parsed &&
+				typeof parsed === "object" &&
+				"type" in parsed &&
+				(parsed.type === "create" || parsed.type === "createIdempotent")
+			) {
+				continue;
+			}
+		}
 
-  const swapAccounts = swap.instruction.accounts.map((account) =>
-    account.toBase58(),
-  );
+		throw new Error("Unsupported transaction instruction");
+	}
 
-  console.dir(
-    {
-      signature,
-      walletAddress,
-      side,
-      type,
-      amountIn: amountIn.toString(),
-      swapAccountNames,
-      swapAccounts,
-    },
-    { depth: null },
-  );
+	// 3. Extract trade direction and input amount
 
-  return txns;
+	const data = swap.decoded.data;
+
+	if (
+		!data ||
+		typeof data !== "object" ||
+		!("direction" in data) ||
+		!("amountIn" in data)
+	) {
+		throw new Error("Invalid swap instruction data");
+	}
+
+	const { side, type } = getTradeDirection(data.direction);
+
+	const amountIn = BigInt(String(data.amountIn));
+
+	if (amountIn <= 0n) {
+		throw new Error("Invalid executed trade input amount");
+	}
+
+	// 4. Extract accounts using SDK IDL
+
+	const swapIdl = pmAmmClient.program.idl.instructions.find(
+		(instruction) => instruction.name === "swap",
+	);
+
+	if (!swapIdl) {
+		throw new Error("Swap instruction definition not found");
+	}
+
+	const swapAccountNames = swapIdl.accounts.map((account) => account.name);
+
+	if (swapAccountNames.length !== swap.instruction.accounts.length) {
+		throw new Error("Invalid swap accounts");
+	}
+
+	const getSwapAccount = (name: (typeof swapAccountNames)[number]) => {
+		const index = swapAccountNames.indexOf(name);
+		const account = swap.instruction.accounts[index];
+
+		if (!account) {
+			throw new Error(`Swap account not found: ${name}`);
+		}
+
+		return account;
+	};
+
+	const signer = getSwapAccount("signer");
+	const market = getSwapAccount("market");
+
+	const collateralMint = getSwapAccount("collateralMint");
+	const yesMint = getSwapAccount("yesMint");
+	const noMint = getSwapAccount("noMint");
+
+	const userCollateral = getSwapAccount("userCollateral");
+	const userYes = getSwapAccount("userYes");
+	const userNo = getSwapAccount("userNo");
+
+	const daoUsdc = getSwapAccount("daoUsdc");
+	const creatorUsdc = getSwapAccount("creatorUsdc");
+
+	const tokenProgram = getSwapAccount("tokenProgram");
+
+	// 5. Verify swap signer and market
+
+	if (signer.toBase58() !== walletAddress) {
+		throw new Error("Invalid swap signer");
+	}
+
+	if (!tokenProgram.equals(TOKEN_PROGRAM_ID)) {
+		throw new Error("Invalid token program");
+	}
+
+	if (!collateralMint.equals(MOCK_USDC_MINT)) {
+		throw new Error("Invalid collateral mint");
+	}
+
+	const marketAccount = await pmAmmClient.fetchMarket(market);
+
+	if (!marketAccount) {
+		throw new Error("Market not found");
+	}
+
+	if (!marketAccount.collateralMint.equals(collateralMint)) {
+		throw new Error("Market collateral mint mismatch");
+	}
+
+	if (
+		!yesMint.equals(pmAmmClient.yesMint(market)) ||
+		!noMint.equals(pmAmmClient.noMint(market))
+	) {
+		throw new Error("Invalid outcome token mints");
+	}
+
+	// Verify user associated token accounts
+
+	if (
+		!userCollateral.equals(
+			getAssociatedTokenAddressSync(collateralMint, signer),
+		) ||
+		!userYes.equals(getAssociatedTokenAddressSync(yesMint, signer)) ||
+		!userNo.equals(getAssociatedTokenAddressSync(noMint, signer))
+	) {
+		throw new Error("Invalid user token accounts");
+	}
+
+	// 6. Helper to calculate actual token balance changes
+
+	const preTokenBalances = meta.preTokenBalances;
+	const postTokenBalances = meta.postTokenBalances;
+
+	if (!preTokenBalances || !postTokenBalances) {
+		throw new Error("Token balance metadata not found");
+	}
+
+	const getTokenBalanceChange = (
+		address: PublicKey,
+		expectedMint: PublicKey,
+	) => {
+		const accountIndex = accountKeys.findIndex((account) =>
+			account.pubkey.equals(address),
+		);
+
+		if (accountIndex === -1) {
+			throw new Error("Token account index not found");
+		}
+
+		const pre = preTokenBalances.find(
+			(balance) => balance.accountIndex === accountIndex,
+		);
+
+		const post = postTokenBalances.find(
+			(balance) => balance.accountIndex === accountIndex,
+		);
+
+		if (!post) {
+			throw new Error("Post transaction token balance not found");
+		}
+
+		const mint = expectedMint.toBase58();
+
+		if (post.mint !== mint || (pre && pre.mint !== mint)) {
+			throw new Error("Token balance mint mismatch");
+		}
+
+		const preAmount = BigInt(pre?.uiTokenAmount.amount ?? "0");
+
+		const postAmount = BigInt(post.uiTokenAmount.amount);
+
+		return postAmount - preAmount;
+	};
+
+	// 7. Calculate actual executed amounts
+
+	const collateralChange = getTokenBalanceChange(
+		userCollateral,
+		collateralMint,
+	);
+
+	const outcomeChange = getTokenBalanceChange(
+		side === "YES" ? userYes : userNo,
+		side === "YES" ? yesMint : noMint,
+	);
+
+	const actualAmountIn = type === "BUY" ? -collateralChange : -outcomeChange;
+
+	const amountOut = type === "BUY" ? outcomeChange : collateralChange;
+
+	if (actualAmountIn !== amountIn) {
+		throw new Error("Executed input amount mismatch");
+	}
+
+	if (amountOut <= 0n) {
+		throw new Error("Invalid executed output amount");
+	}
+
+	// 8. Calculate actual trading fee
+	// DAO fee + creator fee
+
+	const feeAccounts = new Map<string, PublicKey>();
+
+	for (const account of [daoUsdc, creatorUsdc]) {
+		if (
+			account.equals(userCollateral) ||
+			account.equals(getSwapAccount("vault"))
+		) {
+			throw new Error("Unsupported overlapping fee account");
+		}
+
+		feeAccounts.set(account.toBase58(), account);
+	}
+
+	let fee = 0n;
+
+	for (const account of feeAccounts.values()) {
+		const balanceChange = getTokenBalanceChange(account, collateralMint);
+
+		if (balanceChange < 0n) {
+			throw new Error("Invalid fee account balance change");
+		}
+
+		fee += balanceChange;
+	}
+
+	// 9. Extract transaction execution timestamp
+
+	if (txns.blockTime == null) {
+		throw new Error("Transaction execution time not found");
+	}
+
+	const executedAt = new Date(txns.blockTime * 1000);
+
+	// 10. Return verified trade details
+
+	return {
+		signature,
+		walletAddress: signer.toBase58(),
+		marketPda: market.toBase58(),
+		side,
+		type,
+		amountIn,
+		amountOut,
+		fee,
+		executedAt,
+	};
 };
