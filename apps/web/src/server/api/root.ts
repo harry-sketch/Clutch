@@ -2,6 +2,7 @@ import { chatRouter } from "@web/server/api/routers/chat";
 import { createCallerFactory, createTRPCRouter } from "@web/server/api/trpc";
 import { aiRouter } from "./routers/ai";
 import { marketRouter } from "./routers/market";
+import { tradeRouter } from "./routers/trade";
 import { walletRouter } from "./routers/wallet";
 
 export const appRouter = createTRPCRouter({
@@ -9,6 +10,7 @@ export const appRouter = createTRPCRouter({
 	ai: aiRouter,
 	market: marketRouter,
 	wallet: walletRouter,
+	trade: tradeRouter,
 });
 
 export type AppRouter = typeof appRouter;

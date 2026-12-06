@@ -75,10 +75,6 @@ export const Navbar = () => {
 
 				<nav className="flex items-center gap-3 sm:gap-6">
 					<span className="hidden cursor-pointer text-sm text-zinc-200 transition hover:text-white md:block">
-						Explore
-					</span>
-
-					<span className="hidden cursor-pointer text-sm text-zinc-200 transition hover:text-white md:block">
 						Portfolio
 					</span>
 
