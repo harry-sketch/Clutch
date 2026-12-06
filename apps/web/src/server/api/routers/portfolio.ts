@@ -8,7 +8,10 @@ import {
 	getUnrealizedPnL,
 	getUnsettledInvestment,
 } from "../../modules/portfolio/portfolio.service";
-import { getTotalInvestedByWalletAddress } from "../../modules/trades/trade.repository";
+import {
+	getPaginatedTradesByWalletAddress,
+	getTotalInvestedByWalletAddress,
+} from "../../modules/trades/trade.repository";
 
 export const portfolioRouter = createTRPCRouter({
 	getTotalInvested: protectedProcedure
@@ -132,5 +135,51 @@ export const portfolioRouter = createTRPCRouter({
 						}
 					: null,
 			}));
+		}),
+
+	getTransactionHistory: protectedProcedure
+		.input(
+			z.object({
+				walletAddress: z.string().min(1),
+				limit: z.number().int().min(1).max(50).default(10),
+				cursor: z
+					.object({
+						executedAt: z.date(),
+						id: z.string().uuid(),
+					})
+					.nullish(),
+			}),
+		)
+		.query(async ({ input, ctx }) => {
+			await verifyWalletOwnership(ctx.userId, input.walletAddress);
+
+			const { items, nextCursor } = await getPaginatedTradesByWalletAddress({
+				walletAddress: input.walletAddress,
+				limit: input.limit,
+				cursor: input.cursor ?? null,
+			});
+
+			return {
+				items: items.map((trade) => {
+					const isBuy = trade.type === "BUY";
+
+					const shares =
+						Number(isBuy ? trade.amountOut : trade.amountIn) / 1_000_000;
+
+					const amount =
+						Number(isBuy ? trade.amountIn : trade.amountOut) / 1_000_000;
+
+					return {
+						...trade,
+						amountIn: Number(trade.amountIn) / 1_000_000,
+						amountOut: Number(trade.amountOut) / 1_000_000,
+						fee: Number(trade.fee) / 1_000_000,
+						shares,
+						amount,
+						averagePrice: shares > 0 ? amount / shares : null,
+					};
+				}),
+				nextCursor,
+			};
 		}),
 });

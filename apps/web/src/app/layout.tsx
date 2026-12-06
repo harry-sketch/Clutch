@@ -21,16 +21,16 @@ export default function RootLayout({
 	children,
 }: Readonly<{ children: React.ReactNode }>) {
 	return (
-		<html className={`${geist.variable}`} lang="en">
+		<html className={geist.variable} lang="en">
 			<body suppressHydrationWarning>
 				<TRPCReactProvider>
 					<PrivyProviderWrapper>
 						<HydrateClient>
-							<main className="flex min-h-screen w-full flex-col items-center justify-center bg-[#09090b] text-white">
+							<div className="flex min-h-screen w-full flex-col bg-[#09090b] text-white">
 								<Navbar />
 
-								{children}
-							</main>
+								<div className="flex w-full flex-1 flex-col">{children}</div>
+							</div>
 						</HydrateClient>
 					</PrivyProviderWrapper>
 				</TRPCReactProvider>
