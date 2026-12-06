@@ -1,79 +1,79 @@
 "use client";
 
 import { useSignAndSendTransaction } from "@privy-io/react-auth/solana";
+import { getBase58Decoder } from "@solana/kit";
 import { useState } from "react";
 import type { TradeInput } from "../../server/api/routers/trade";
 import { api } from "../../trpc/react";
 import { usePhixWallet } from "./usePhixWallet";
-import { getBase58Decoder } from "@solana/kit";
 
 export type ClientTradeInput = Omit<TradeInput, "walletAddress">;
 
 export const useTrade = () => {
-  const utils = api.useUtils();
+	const utils = api.useUtils();
 
-  const [isPending, setIsPending] = useState<boolean>(false);
+	const [isPending, setIsPending] = useState<boolean>(false);
 
-  const { address, wallet } = usePhixWallet();
+	const { address, wallet } = usePhixWallet();
 
-  const { signAndSendTransaction } = useSignAndSendTransaction();
+	const { signAndSendTransaction } = useSignAndSendTransaction();
 
-  const { mutateAsync: prepareTrade } = api.trade.prepareTrade.useMutation();
+	const { mutateAsync: prepareTrade } = api.trade.prepareTrade.useMutation();
 
-  const { mutateAsync: confirmTrade } = api.trade.confirmTrade.useMutation();
+	const { mutateAsync: confirmTrade } = api.trade.confirmTrade.useMutation();
 
-  const executeTrade = async (data: ClientTradeInput) => {
-    const { amount, direction, marketPda } = data;
+	const executeTrade = async (data: ClientTradeInput) => {
+		const { amount, direction, marketPda } = data;
 
-    if (!wallet || !address) {
-      throw new Error("Wallet not connected");
-    }
+		if (!wallet || !address) {
+			throw new Error("Wallet not connected");
+		}
 
-    setIsPending(true);
+		setIsPending(true);
 
-    try {
-      const result = await prepareTrade({
-        amount,
-        direction,
-        marketPda,
-        walletAddress: address,
-      });
+		try {
+			const result = await prepareTrade({
+				amount,
+				direction,
+				marketPda,
+				walletAddress: address,
+			});
 
-      const transaction = Uint8Array.from(atob(result.transaction), (char) =>
-        char.charCodeAt(0),
-      );
+			const transaction = Uint8Array.from(atob(result.transaction), (char) =>
+				char.charCodeAt(0),
+			);
 
-      const { signature } = await signAndSendTransaction({
-        transaction,
-        wallet,
-        chain: "solana:devnet",
-      });
+			const { signature } = await signAndSendTransaction({
+				transaction,
+				wallet,
+				chain: "solana:devnet",
+			});
 
-      const signatureBase58 = getBase58Decoder().decode(signature);
+			const signatureBase58 = getBase58Decoder().decode(signature);
 
-      await confirmTrade({
-        signature: signatureBase58,
-        blockhash: result.blockhash,
-        lastValidBlockHeight: result.lastValidBlockHeight,
-      });
+			await confirmTrade({
+				signature: signatureBase58,
+				blockhash: result.blockhash,
+				lastValidBlockHeight: result.lastValidBlockHeight,
+			});
 
-      await Promise.all([
-        utils.wallet.getBalance.invalidate({ address }),
+			await Promise.all([
+				utils.wallet.getBalance.invalidate({ address }),
 
-        utils.wallet.getMarketTokenBalances.invalidate({
-          walletAddress: address,
-          marketPda,
-        }),
-      ]);
+				utils.wallet.getMarketTokenBalances.invalidate({
+					walletAddress: address,
+					marketPda,
+				}),
+			]);
 
-      return { signature: signatureBase58, confirmed: true };
-    } finally {
-      setIsPending(false);
-    }
-  };
+			return { signature: signatureBase58, confirmed: true };
+		} finally {
+			setIsPending(false);
+		}
+	};
 
-  return {
-    isPending,
-    executeTrade,
-  };
+	return {
+		isPending,
+		executeTrade,
+	};
 };

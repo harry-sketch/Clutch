@@ -74,9 +74,12 @@ export const Navbar = () => {
 				</Link>
 
 				<nav className="flex items-center gap-3 sm:gap-6">
-					<span className="hidden cursor-pointer text-sm text-zinc-200 transition hover:text-white md:block">
+					<Link
+						className="hidden cursor-pointer text-sm text-zinc-200 transition hover:text-white md:block"
+						href="/portfolio"
+					>
 						Portfolio
-					</span>
+					</Link>
 
 					{isConnected && (
 						<div className="hidden rounded-lg border border-emerald-400 bg-zinc-900/50 px-3 py-1.5 sm:flex">
@@ -87,11 +90,10 @@ export const Navbar = () => {
 						</div>
 					)}
 
-					{/* Wallet */}
 					<div className="relative">
 						{!isConnected ? (
 							<button
-								className="flex cursor-pointer items-center gap-2 rounded-lg bg-emerald-400 px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60 sm:px-4 sm:py-2.5 sm:text-sm"
+								className="flex cursor-pointer items-center gap-2 rounded-lg bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60 sm:px-4 sm:text-sm"
 								disabled={!ready || authenticated}
 								onClick={login}
 								type="button"
@@ -108,7 +110,7 @@ export const Navbar = () => {
 							<>
 								<button
 									aria-expanded={isOpen}
-									className="flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-400 transition hover:bg-emerald-400/15 sm:px-4 sm:py-2.5 sm:text-sm"
+									className="flex cursor-pointer items-center gap-2 rounded-lg border-2 border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-400 transition hover:bg-emerald-400/15 sm:px-4 sm:text-sm"
 									onClick={() => setIsOpen((prev) => !prev)}
 									type="button"
 								>

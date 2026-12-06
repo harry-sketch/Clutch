@@ -3,7 +3,7 @@
 import type { IMarketView } from "@phix/shared";
 import { useMarketData } from "@web/app/_hooks/useMarketData";
 import Link from "next/link";
-import { FiClock } from "react-icons/fi";
+import { FiArrowRight, FiClock } from "react-icons/fi";
 
 interface Props {
 	market: IMarketView;
@@ -42,27 +42,7 @@ const MarketCard: React.FC<Props> = ({ market, now }) => {
 		typeof noPrice === "number" &&
 		Number.isFinite(noPrice);
 
-	const canTrade =
-		status === "active" && now !== null && hasPrice && !isLoading && !isError;
-
 	const showPrice = status === "active" && hasPrice && !isError;
-
-	const actions = [
-		{
-			side: "yes",
-			label: "Yes",
-			price: yesPrice,
-			className:
-				"border-emerald-500/20 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20",
-		},
-		{
-			side: "no",
-			label: "No",
-			price: noPrice,
-			className:
-				"border-red-500/20 bg-red-500/10 text-red-400 hover:bg-red-500/20",
-		},
-	];
 
 	return (
 		<article className="flex shrink-0 flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 transition hover:border-zinc-700 sm:p-4">
@@ -121,41 +101,13 @@ const MarketCard: React.FC<Props> = ({ market, now }) => {
 			)}
 
 			{status === "active" && (
-				<div className="grid grid-cols-2 gap-2">
-					{actions.map(({ side, label, price, className }) => {
-						const buttonClassName = `flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm font-medium transition ${className}`;
-
-						const formattedPrice =
-							showPrice && typeof price === "number"
-								? `${(price * 100).toFixed(2)}¢`
-								: "—";
-
-						if (!canTrade) {
-							return (
-								<button
-									className={`${buttonClassName} cursor-not-allowed opacity-50`}
-									disabled
-									key={side}
-									type="button"
-								>
-									<span>{label}</span>
-									<span>{formattedPrice}</span>
-								</button>
-							);
-						}
-
-						return (
-							<Link
-								className={buttonClassName}
-								href={`/markets/${market.marketPda}?side=${side}`}
-								key={side}
-							>
-								<span>{label}</span>
-								<span>{formattedPrice}</span>
-							</Link>
-						);
-					})}
-				</div>
+				<Link
+					className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-emerald-400"
+					href={`/markets/${market.marketPda}`}
+				>
+					Trade Market
+					<FiArrowRight className="size-4" />
+				</Link>
 			)}
 		</article>
 	);
