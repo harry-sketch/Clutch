@@ -2,6 +2,7 @@ import { createTRPCRouter, protectedProcedure } from "@web/server/api/trpc";
 import z from "zod";
 import { verifyWalletOwnership } from "../../auth/verify-wallet";
 import {
+	getMarketWisePositions,
 	getPortfolioPositions,
 	getPositionsOverview,
 	getUnrealizedPnL,
@@ -93,5 +94,43 @@ export const portfolioRouter = createTRPCRouter({
 			await verifyWalletOwnership(ctx.userId, input.walletAddress);
 
 			return await getPositionsOverview(input.walletAddress);
+		}),
+
+	getMarketWisePositions: protectedProcedure
+		.input(
+			z.object({
+				walletAddress: z.string().min(1),
+			}),
+		)
+		.query(async ({ input, ctx }) => {
+			await verifyWalletOwnership(ctx.userId, input.walletAddress);
+
+			const positions = await getMarketWisePositions(input.walletAddress);
+
+			return positions.map((position) => ({
+				...position,
+
+				totalShares: Number(position.totalShares) / 1_000_000,
+				totalInvested: Number(position.totalInvested) / 1_000_000,
+				totalReceived: Number(position.totalReceived) / 1_000_000,
+				realizedPnL: Number(position.realizedPnL) / 1_000_000,
+				remainingCost: Number(position.remainingCost) / 1_000_000,
+
+				yes: position.yes
+					? {
+							shares: Number(position.yes.shares) / 1_000_000,
+							investedCost: Number(position.yes.investedCost) / 1_000_000,
+							realizedPnL: Number(position.yes.realizedPnL) / 1_000_000,
+						}
+					: null,
+
+				no: position.no
+					? {
+							shares: Number(position.no.shares) / 1_000_000,
+							investedCost: Number(position.no.investedCost) / 1_000_000,
+							realizedPnL: Number(position.no.realizedPnL) / 1_000_000,
+						}
+					: null,
+			}));
 		}),
 });

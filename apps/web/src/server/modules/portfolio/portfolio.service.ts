@@ -10,7 +10,16 @@ interface IPortfolioPosition {
 	shares: bigint;
 	investedCost: bigint;
 	realizedPnL: bigint;
+	totalInvested: bigint;
+	totalReceived: bigint;
 }
+
+interface IMarketWisePosition {
+	marketId: string;
+	yes: IPortfolioPosition | null;
+	no: IPortfolioPosition | null;
+}
+
 export const getPortfolioPositions = async (walletAddress: string) => {
 	const allTrades = await getTradesByWalletAddress(walletAddress);
 
@@ -30,21 +39,28 @@ export const getPortfolioPositions = async (walletAddress: string) => {
 	for (const trade of sortedTrades) {
 		const key = `${trade.marketId}:${trade.side}`;
 
-		const position = positions.get(key) ?? {
+		if (trade.amountIn <= 0n || trade.amountOut <= 0n) {
+			throw new Error(`Invalid trade amounts: ${trade.signature}`);
+		}
+
+		const position: IPortfolioPosition = positions.get(key) ?? {
 			marketId: trade.marketId,
 			side: trade.side,
 			shares: 0n,
 			investedCost: 0n,
 			realizedPnL: 0n,
+			totalInvested: 0n,
+			totalReceived: 0n,
 		};
 
 		if (trade.type === "BUY") {
 			position.shares += trade.amountOut;
 			position.investedCost += trade.amountIn;
+			position.totalInvested += trade.amountIn;
 		}
 
 		if (trade.type === "SELL") {
-			if (trade.amountIn <= 0n || trade.amountIn > position.shares) {
+			if (trade.amountIn > position.shares) {
 				throw new Error(
 					`Incomplete or invalid trade history for position: ${key}`,
 				);
@@ -58,6 +74,7 @@ export const getPortfolioPositions = async (walletAddress: string) => {
 			position.realizedPnL += realizedPnL;
 			position.investedCost -= soldCost;
 			position.shares -= trade.amountIn;
+			position.totalReceived += trade.amountOut;
 
 			totalRealizedPnL += realizedPnL;
 
@@ -65,10 +82,6 @@ export const getPortfolioPositions = async (walletAddress: string) => {
 				timestamp: trade.executedAt,
 				pnl: totalRealizedPnL,
 			});
-
-			position.realizedPnL += trade.amountOut - soldCost;
-			position.investedCost -= soldCost;
-			position.shares -= trade.amountIn;
 		}
 
 		positions.set(key, position);
@@ -85,7 +98,7 @@ export const getUnsettledInvestment = async (walletAddress: string) => {
 	const { positions } = await getPortfolioPositions(walletAddress);
 
 	return positions
-		.filter(({ shares }) => shares > 0n)
+		.filter((position) => position.shares > 0n)
 		.reduce((total, position) => total + position.investedCost, 0n);
 };
 
@@ -149,28 +162,42 @@ export const getUnrealizedPnL = async (walletAddress: string) => {
 	return totalUnrealizedPnL;
 };
 
-export const getPositionsOverview = async (walletAddress: string) => {
+export const getMarketWisePositions = async (walletAddress: string) => {
 	const { positions } = await getPortfolioPositions(walletAddress);
 
-	let active = 0;
-	let awaitingResolution = 0;
-	let closed = 0;
+	const marketPositions = new Map<string, IMarketWisePosition>();
 
-	const openPositions = positions.filter((position) => position.shares > 0n);
+	for (const position of positions) {
+		const marketPosition: IMarketWisePosition = marketPositions.get(
+			position.marketId,
+		) ?? {
+			marketId: position.marketId,
+			yes: null,
+			no: null,
+		};
 
-	closed = positions.filter((position) => position.shares === 0n).length;
+		if (position.side === "YES") {
+			marketPosition.yes = position;
+		} else {
+			marketPosition.no = position;
+		}
 
-	if (openPositions.length === 0) {
-		return { active, awaitingResolution, closed };
+		marketPositions.set(position.marketId, marketPosition);
 	}
 
-	const marketIds = [
-		...new Set(openPositions.map((position) => position.marketId)),
-	];
+	const groupedPositions = Array.from(marketPositions.values());
+
+	if (groupedPositions.length === 0) {
+		return [];
+	}
+
+	const marketIds = groupedPositions.map((position) => position.marketId);
 
 	const marketRecords = await db
 		.select({
 			id: markets.id,
+			marketPda: markets.marketPda,
+			question: markets.question,
 			status: markets.status,
 			expiresAt: markets.expiresAt,
 		})
@@ -181,17 +208,89 @@ export const getPositionsOverview = async (walletAddress: string) => {
 
 	const now = Date.now();
 
-	for (const position of openPositions) {
+	return groupedPositions.map((position) => {
 		const market = marketMap.get(position.marketId);
 
 		if (!market) {
 			throw new Error("Position market not found");
 		}
 
-		if (market.status === "active" && market.expiresAt.getTime() > now) {
-			active++;
-		} else {
-			awaitingResolution++;
+		const totalShares =
+			(position.yes?.shares ?? 0n) + (position.no?.shares ?? 0n);
+
+		const totalInvested =
+			(position.yes?.totalInvested ?? 0n) + (position.no?.totalInvested ?? 0n);
+
+		const totalReceived =
+			(position.yes?.totalReceived ?? 0n) + (position.no?.totalReceived ?? 0n);
+
+		const realizedPnL =
+			(position.yes?.realizedPnL ?? 0n) + (position.no?.realizedPnL ?? 0n);
+
+		const remainingCost =
+			(position.yes?.investedCost ?? 0n) + (position.no?.investedCost ?? 0n);
+
+		const status =
+			totalShares === 0n
+				? ("closed" as const)
+				: market.status === "resolved"
+					? ("resolved" as const)
+					: market.status === "active" && market.expiresAt.getTime() > now
+						? ("active" as const)
+						: ("awaitingResolution" as const);
+
+		const yesAverageEntry =
+			position.yes && position.yes.shares > 0n
+				? Number(position.yes.investedCost) / Number(position.yes.shares)
+				: null;
+
+		const noAverageEntry =
+			position.no && position.no.shares > 0n
+				? Number(position.no.investedCost) / Number(position.no.shares)
+				: null;
+
+		const realizedReturnPercentage =
+			status === "closed" && totalInvested > 0n
+				? (Number(realizedPnL) / Number(totalInvested)) * 100
+				: null;
+
+		return {
+			...position,
+			market,
+			totalShares,
+			totalInvested,
+			totalReceived,
+			realizedPnL,
+			remainingCost,
+			status,
+			yesAverageEntry,
+			noAverageEntry,
+			realizedReturnPercentage,
+		};
+	});
+};
+
+export const getPositionsOverview = async (walletAddress: string) => {
+	const positions = await getMarketWisePositions(walletAddress);
+
+	let active = 0;
+	let awaitingResolution = 0;
+	let closed = 0;
+
+	for (const position of positions) {
+		switch (position.status) {
+			case "active":
+				active++;
+				break;
+
+			case "closed":
+				closed++;
+				break;
+
+			case "awaitingResolution":
+			case "resolved":
+				awaitingResolution++;
+				break;
 		}
 	}
 

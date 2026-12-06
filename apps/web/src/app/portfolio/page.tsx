@@ -5,27 +5,27 @@ import PortfolioPositions from "../_components/portfolio/PortfolioPositions";
 import PortfolioTradeHistory from "../_components/portfolio/PortfolioTradeHistory";
 
 const PortfolioPage = () => {
-  return (
-    <main className="mx-auto w-full max-w-7xl px-5 py-8 lg:px-8">
-      <PortfolioHeading />
+	return (
+		<main className="mx-auto w-full max-w-7xl px-5 py-8 lg:px-8">
+			<PortfolioHeading />
 
-      <PortfolioOverview />
+			<PortfolioOverview />
 
-      <PortfolioFlow />
+			<PortfolioFlow />
 
-      <PortfolioPositions />
+			<PortfolioPositions />
 
-      <PortfolioTradeHistory />
+			<PortfolioTradeHistory />
 
-      <footer className="mt-10 border-t border-zinc-800 py-6 text-center">
-        <p className="text-xs text-zinc-600">Powered by Phix.ai</p>
+			<footer className="mt-10 border-t border-zinc-800 py-6 text-center">
+				<p className="text-xs text-zinc-600">Powered by Phix.ai</p>
 
-        <p className="mt-2 text-xs text-zinc-600">
-          Preview data · P&L excludes network fees
-        </p>
-      </footer>
-    </main>
-  );
+				<p className="mt-2 text-xs text-zinc-600">
+					Preview data · P&L excludes network fees
+				</p>
+			</footer>
+		</main>
+	);
 };
 
 export default PortfolioPage;

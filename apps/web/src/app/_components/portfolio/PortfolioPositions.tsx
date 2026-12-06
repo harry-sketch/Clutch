@@ -1,161 +1,327 @@
+"use client";
+
+import { usePortfolioPositions } from "../../_hooks/usePortfolioPositions";
+
+const STATUS_CONFIG = {
+	active: {
+		label: "Active",
+		className: "bg-emerald-500/10 text-emerald-400",
+	},
+	awaitingResolution: {
+		label: "Awaiting resolution",
+		className: "bg-amber-500/10 text-amber-400",
+	},
+	resolved: {
+		label: "Resolved",
+		className: "bg-blue-500/10 text-blue-400",
+	},
+	closed: {
+		label: "Position closed",
+		className: "bg-zinc-800 text-zinc-300",
+	},
+} as const;
+
+const formatCurrency = (amount: number) => `$${amount.toFixed(2)}`;
+
+const formatPnL = (amount: number, decimals = 2) =>
+	`${amount < 0 ? "-" : amount > 0 ? "+" : ""}$${Math.abs(amount).toFixed(decimals)}`;
+
+const getPnLColor = (amount: number) =>
+	amount === 0
+		? "text-zinc-400"
+		: amount > 0
+			? "text-emerald-400"
+			: "text-red-400";
+
 const PortfolioPositions = () => {
-  return (
-    <section className="mt-10">
-      <div className="mb-5 flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-white">Your positions</h2>
+	const {
+		positions,
+		totalPositions,
+		isLoading,
+		isError,
+		isConnected,
+		refetch,
+	} = usePortfolioPositions();
 
-          <p className="mt-1 text-sm text-zinc-500">
-            Monitor your market holdings.
-          </p>
-        </div>
+	return (
+		<section className="mt-10">
+			<div className="mb-5 flex items-center justify-between gap-3">
+				<div>
+					<h2 className="text-xl font-semibold text-white">Your positions</h2>
 
-        <span className="rounded-lg border border-zinc-800 px-3 py-2 text-xs text-zinc-400">
-          2 positions
-        </span>
-      </div>
+					<p className="mt-1 text-sm text-zinc-500">
+						Monitor your market holdings.
+					</p>
+				</div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-medium text-zinc-500">
-              YOUTUBE · LIVESTREAM
-            </span>
+				<span className="shrink-0 rounded-lg border border-zinc-800 px-3 py-2 text-xs text-zinc-400">
+					{isLoading || isError || !isConnected
+						? "—"
+						: `${totalPositions} ${totalPositions === 1 ? "position" : "positions"}`}
+				</span>
+			</div>
 
-            <span className="rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-400">
-              Awaiting resolution
-            </span>
-          </div>
+			{isLoading ? (
+				<div className="grid gap-5 lg:grid-cols-2">
+					{["first", "second"].map((key) => (
+						<div
+							className="h-80 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900"
+							key={key}
+						/>
+					))}
+				</div>
+			) : !isConnected ? (
+				<div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-950 p-6 text-center">
+					<p className="font-medium text-white">Connect your wallet</p>
 
-          <h3 className="mt-5 text-lg leading-relaxed font-medium text-white">
-            Will the streamer visibly fall or lose balance again before the
-            deadline?
-          </h3>
+					<p className="mt-2 text-sm text-zinc-500">
+						Connect your wallet to view your market positions.
+					</p>
+				</div>
+			) : isError ? (
+				<div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-950 p-6 text-center">
+					<p className="font-medium text-red-400">Unable to load positions</p>
 
-          <p className="mt-2 text-xs text-zinc-600">
-            Expired on Dec 6, 2026 · 4:00 PM
-          </p>
+					<button
+						className="mt-4 cursor-pointer rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
+						onClick={() => void refetch()}
+						type="button"
+					>
+						Try again
+					</button>
+				</div>
+			) : positions.length === 0 ? (
+				<div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-950 p-6 text-center">
+					<p className="font-medium text-white">No positions yet</p>
 
-          <div className="mt-5 space-y-4 border-t border-zinc-800 pt-5">
-            {/* YES holdings */}
-            <div className="flex items-center gap-3">
-              <span className="rounded-lg bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-400">
-                YES
-              </span>
+					<p className="mt-2 max-w-sm text-sm text-zinc-500">
+						Your positions will appear here once you start trading on prediction
+						markets.
+					</p>
+				</div>
+			) : (
+				<div className="grid gap-5 lg:grid-cols-2">
+					{positions.map((position) => {
+						const status = STATUS_CONFIG[position.status];
+						const isClosed = position.status === "closed";
+						const isActive = position.status === "active";
 
-              <div className="flex-1">
-                <p className="text-sm font-medium text-white">
-                  8.468494 shares
-                </p>
+						const pnlColor = getPnLColor(position.realizedPnL);
 
-                <p className="mt-1 text-xs text-zinc-500">Avg. entry 59.04¢</p>
-              </div>
+						const holdings = [
+							{
+								side: "YES" as const,
+								data: position.yes,
+								averageEntry: position.yesAverageEntry,
+								className: "bg-emerald-500/10 text-emerald-400",
+							},
+							{
+								side: "NO" as const,
+								data: position.no,
+								averageEntry: position.noAverageEntry,
+								className: "bg-red-500/10 text-red-400",
+							},
+						];
 
-              <div className="text-right">
-                <p className="text-sm font-medium text-white">$5.00</p>
+						return (
+							<article
+								className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5"
+								key={position.marketId}
+							>
+								<div className="flex flex-wrap items-center justify-between gap-3">
+									<span className="text-xs font-medium text-zinc-500">
+										PREDICTION MARKET
+									</span>
 
-                <p className="mt-1 text-xs text-zinc-500">Invested</p>
-              </div>
-            </div>
+									<span
+										className={`rounded-md px-2 py-1 text-xs font-medium ${status.className}`}
+									>
+										{status.label}
+									</span>
+								</div>
 
-            {/* NO holdings */}
-            <div className="flex items-center gap-3">
-              <span className="rounded-lg bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-400">
-                NO
-              </span>
+								<h3 className="mt-5 text-lg leading-relaxed font-medium text-white">
+									{position.market.question}
+								</h3>
 
-              <div className="flex-1">
-                <p className="text-sm font-medium text-white">
-                  10.412396 shares
-                </p>
+								{!isClosed && (
+									<p className="mt-2 text-xs text-zinc-500">
+										{isActive ? "Expires on" : "Expired on"}{" "}
+										{new Date(position.market.expiresAt).toLocaleString(
+											"en-IN",
+											{
+												day: "numeric",
+												month: "short",
+												year: "numeric",
+												hour: "numeric",
+												minute: "2-digit",
+											},
+										)}
+									</p>
+								)}
 
-                <p className="mt-1 text-xs text-zinc-500">Avg. entry 48.02¢</p>
-              </div>
+								{isClosed ? (
+									<>
+										<div
+											className={`mt-5 rounded-xl border p-4 ${
+												position.realizedPnL > 0
+													? "border-emerald-500/10 bg-emerald-500/5"
+													: position.realizedPnL < 0
+														? "border-red-500/10 bg-red-500/5"
+														: "border-zinc-800 bg-zinc-900"
+											}`}
+										>
+											<p className="text-xs text-zinc-400">Realized P&L</p>
 
-              <div className="text-right">
-                <p className="text-sm font-medium text-white">$5.00</p>
+											<div className="mt-2 flex items-end justify-between gap-3">
+												<p
+													className={`text-3xl font-semibold tabular-nums ${pnlColor}`}
+												>
+													{formatPnL(position.realizedPnL)}
+												</p>
 
-                <p className="mt-1 text-xs text-zinc-500">Invested</p>
-              </div>
-            </div>
-          </div>
+												{position.realizedReturnPercentage !== null && (
+													<span
+														className={`rounded-md bg-zinc-900 px-2 py-1 text-xs ${pnlColor}`}
+													>
+														{position.realizedReturnPercentage > 0 ? "+" : ""}
+														{position.realizedReturnPercentage.toFixed(2)}%
+													</span>
+												)}
+											</div>
+										</div>
 
-          <div className="mt-6 flex items-center justify-between rounded-xl border border-amber-500/10 bg-amber-500/5 p-4">
-            <div>
-              <p className="text-xs text-zinc-400">Profit & Loss</p>
+										<div className="mt-5 grid grid-cols-3 gap-3">
+											<div>
+												<p className="text-xs text-zinc-500">Invested</p>
 
-              <p className="mt-1 font-medium text-amber-400">Pending</p>
-            </div>
+												<p className="mt-2 font-medium text-white">
+													{formatCurrency(position.totalInvested)}
+												</p>
+											</div>
 
-            <p className="max-w-36 text-right text-xs leading-relaxed text-zinc-500">
-              Waiting for the final market outcome.
-            </p>
-          </div>
-        </article>
+											<div>
+												<p className="text-xs text-zinc-500">Received</p>
 
-        {/* Closed position */}
-        <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-medium text-zinc-500">
-              YOUTUBE · GAMING
-            </span>
+												<p className="mt-2 font-medium text-white">
+													{formatCurrency(position.totalReceived)}
+												</p>
+											</div>
 
-            <span className="rounded-md bg-zinc-800 px-2 py-1 text-xs text-zinc-300">
-              Position closed
-            </span>
-          </div>
+											<div>
+												<p className="text-xs text-zinc-500">
+													Remaining shares
+												</p>
 
-          <h3 className="mt-5 text-lg leading-relaxed font-medium text-white">
-            Will the streamer reach a new checkpoint in Chain Together before
-            the deadline?
-          </h3>
+												<p className="mt-2 font-medium text-white">
+													{position.totalShares}
+												</p>
+											</div>
+										</div>
 
-          <div className="mt-5 rounded-xl border border-red-500/10 bg-red-500/5 p-4">
-            <p className="text-xs text-zinc-400">Realized P&L</p>
+										<div className="mt-5 space-y-3 border-t border-zinc-800 pt-4">
+											{holdings.map(({ side, data }) =>
+												data ? (
+													<div
+														className="flex justify-between text-xs"
+														key={side}
+													>
+														<span className="text-zinc-500">
+															{side} realized P&L
+														</span>
 
-            <div className="mt-2 flex items-end justify-between">
-              <p className="text-3xl font-semibold text-red-400">-$0.61</p>
+														<span className={getPnLColor(data.realizedPnL)}>
+															{formatPnL(data.realizedPnL, 6)}
+														</span>
+													</div>
+												) : null,
+											)}
+										</div>
+									</>
+								) : (
+									<>
+										<div className="mt-5 space-y-4 border-t border-zinc-800 pt-5">
+											{holdings.map(
+												({ side, data, averageEntry, className }) => {
+													if (!data || data.shares <= 0) {
+														return null;
+													}
 
-              <span className="rounded-md bg-red-500/10 px-2 py-1 text-xs text-red-400">
-                -6.05%
-              </span>
-            </div>
-          </div>
+													return (
+														<div className="flex items-center gap-3" key={side}>
+															<span
+																className={`rounded-lg px-3 py-2 text-xs font-semibold ${className}`}
+															>
+																{side}
+															</span>
 
-          <div className="mt-5 grid grid-cols-3 gap-3">
-            <div>
-              <p className="text-xs text-zinc-500">Invested</p>
-              <p className="mt-2 font-medium text-white">$10.00</p>
-            </div>
+															<div className="min-w-0 flex-1">
+																<p className="text-sm font-medium text-white">
+																	{data.shares.toFixed(6)} shares
+																</p>
 
-            <div>
-              <p className="text-xs text-zinc-500">Received</p>
-              <p className="mt-2 font-medium text-white">$9.39</p>
-            </div>
+																<p className="mt-1 text-xs text-zinc-500">
+																	Avg. entry{" "}
+																	{averageEntry === null
+																		? "—"
+																		: `${(averageEntry * 100).toFixed(2)}¢`}
+																</p>
+															</div>
 
-            <div>
-              <p className="text-xs text-zinc-500">Remaining shares</p>
-              <p className="mt-2 font-medium text-white">0</p>
-            </div>
-          </div>
+															<div className="text-right">
+																<p className="text-sm font-medium text-white">
+																	{formatCurrency(data.investedCost)}
+																</p>
 
-          <div className="mt-5 space-y-3 border-t border-zinc-800 pt-4">
-            <div className="flex justify-between text-xs">
-              <span className="text-zinc-500">YES realized P&L</span>
+																<p className="mt-1 text-xs text-zinc-500">
+																	Invested
+																</p>
+															</div>
+														</div>
+													);
+												},
+											)}
+										</div>
 
-              <span className="text-red-400">-$0.274720</span>
-            </div>
+										{/* Open position summary */}
+										<div className="mt-6 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+											<div className="flex items-center justify-between gap-3">
+												<div>
+													<p className="text-xs text-zinc-400">
+														Remaining investment
+													</p>
 
-            <div className="flex justify-between text-xs">
-              <span className="text-zinc-500">NO realized P&L</span>
+													<p className="mt-1 font-semibold text-white">
+														{formatCurrency(position.remainingCost)}
+													</p>
+												</div>
 
-              <span className="text-red-400">-$0.330398</span>
-            </div>
-          </div>
-        </article>
-      </div>
-    </section>
-  );
+												<div className="text-right">
+													<p className="text-xs text-zinc-400">Realized P&L</p>
+
+													<p className={`mt-1 font-medium ${pnlColor}`}>
+														{formatPnL(position.realizedPnL)}
+													</p>
+												</div>
+											</div>
+
+											{!isActive && (
+												<p className="mt-4 border-t border-zinc-800 pt-3 text-xs text-amber-400">
+													{position.status === "resolved"
+														? "Awaiting settlement"
+														: "Waiting for the final market outcome"}
+												</p>
+											)}
+										</div>
+									</>
+								)}
+							</article>
+						);
+					})}
+				</div>
+			)}
+		</section>
+	);
 };
 
 export default PortfolioPositions;
