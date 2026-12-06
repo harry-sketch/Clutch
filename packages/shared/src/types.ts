@@ -85,6 +85,27 @@ export interface IVideoGap {
   reason: TVideoGapReason;
 }
 
+export interface IVideoFrame {
+  index: number;
+  dataUrl: string;
+  width: number;
+  height: number;
+  byteLength: number;
+  capturedAt: string;
+}
+
+export interface IVideoObservationBatch {
+  batchId: string;
+  sessionId: string;
+  platform: TPlatform;
+  identifier: string;
+  windowStart: string;
+  windowEnd: string;
+  expectedFrames: number;
+  frames: IVideoFrame[];
+  gaps: IVideoGap[];
+}
+
 export interface IStream {
   id: string;
   platform: "youtube" | "twitch" | "kick";

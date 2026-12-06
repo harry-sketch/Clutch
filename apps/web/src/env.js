@@ -11,6 +11,7 @@ export const env = createEnv({
 		OPENAI_API_KEY: z.string(),
 		DATABASE_URL: z.string().url(),
 		PRIVY_APP_SECRET: z.string().min(1),
+		PHIX_COLLECTOR_USER_IDS: z.string().optional(),
 		NODE_ENV: z
 			.enum(["development", "test", "production"])
 			.default("development"),
@@ -31,6 +32,7 @@ export const env = createEnv({
 	 */
 	runtimeEnv: {
 		PRIVY_APP_SECRET: process.env.PRIVY_APP_SECRET,
+		PHIX_COLLECTOR_USER_IDS: process.env.PHIX_COLLECTOR_USER_IDS,
 		NEXT_PUBLIC_PRIVY_APP_ID: process.env.NEXT_PUBLIC_PRIVY_APP_ID,
 		SOLANA_PRIVATE_KEY: process.env.SOLANA_PRIVATE_KEY,
 		OPENAI_API_KEY: process.env.OPENAI_API_KEY,

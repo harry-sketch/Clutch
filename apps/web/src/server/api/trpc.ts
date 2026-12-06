@@ -2,6 +2,8 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import { db } from "@web/server/db";
 import superjson from "superjson";
 import { ZodError } from "zod";
+import { env } from "../../env";
+import { isAuthorizedCollector } from "../auth/collector";
 import { privyClient } from "../auth/privy";
 
 /**
@@ -128,3 +130,20 @@ export const protectedMiddleware = t.middleware(async ({ next, ctx }) => {
  */
 export const publicProcedure = t.procedure.use(timingMiddleware);
 export const protectedProcedure = publicProcedure.use(protectedMiddleware);
+
+/**
+ * Evidence collector procedure
+ *
+ * Requires Privy authentication and a verified user id listed in `PHIX_COLLECTOR_USER_IDS`.
+ * Every request is denied while the allowlist is missing or empty.
+ */
+export const collectorProcedure = protectedProcedure.use(({ next, ctx }) => {
+	if (!isAuthorizedCollector(ctx.userId, env.PHIX_COLLECTOR_USER_IDS)) {
+		throw new TRPCError({
+			code: "FORBIDDEN",
+			message: "This account is not an authorized evidence collector",
+		});
+	}
+
+	return next();
+});
