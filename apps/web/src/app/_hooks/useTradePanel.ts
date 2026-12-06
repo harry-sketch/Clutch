@@ -8,6 +8,7 @@ import { useWalletBalance } from "./useWalletBalance";
 import { useMarketData } from "./useMarketData";
 import { useTradeQuote } from "./useTradeQuote";
 import { useTrade } from "./useTrade";
+import { useMarketTokenBalances } from "./useMarketTokenBalances";
 
 export const useTradePanel = (marketPda: string) => {
   const searchParams = useSearchParams();
@@ -32,9 +33,15 @@ export const useTradePanel = (marketPda: string) => {
 
   const {
     data: balance,
-    isLoading: isBalanceLoading,
-    isError: isBalanceError,
+    isLoading: isWalletBalanceLoading,
+    isError: isWalletBalanceError,
   } = useWalletBalance(address);
+
+  const {
+    data: marketTokenBalances,
+    isLoading: isTokenBalanceLoading,
+    isError: isTokenBalanceError,
+  } = useMarketTokenBalances(address, marketPda);
 
   const { executeTrade, isPending } = useTrade();
 
@@ -74,6 +81,7 @@ export const useTradePanel = (marketPda: string) => {
     !isQuotePending &&
     !isQuoteError &&
     amount.trim() !== "" &&
+    Number.isFinite(Number(amount)) &&
     Number(amount) > 0
       ? quote
       : undefined;
@@ -83,23 +91,34 @@ export const useTradePanel = (marketPda: string) => {
       ? (validQuote?.estimatedShares ?? null)
       : (validQuote?.estimatedUsdc ?? null);
 
-  const showWalletBalance = tradeType === "buy" && Boolean(address);
+  const yesBalance = marketTokenBalances?.yesBalance ?? null;
 
-  const availableBalance = showWalletBalance
-    ? (balance?.mockUSDC ?? null)
-    : null;
+  const noBalance = marketTokenBalances?.noBalance ?? null;
+
+  const availableBalance = !address
+    ? null
+    : tradeType === "buy"
+      ? (balance?.mockUSDC ?? null)
+      : selectedSide === "yes"
+        ? yesBalance
+        : noBalance;
+
+  const isBalanceLoading =
+    Boolean(address) &&
+    (tradeType === "buy" ? isWalletBalanceLoading : isTokenBalanceLoading);
+
+  const isBalanceError =
+    Boolean(address) &&
+    (tradeType === "buy" ? isWalletBalanceError : isTokenBalanceError);
 
   const insufficientBalance =
-    tradeType === "buy" &&
-    availableBalance !== null &&
-    Number(amount) > availableBalance;
+    availableBalance !== null && Number(amount) > availableBalance;
 
   const canTrade =
     ready &&
     isConnected &&
     isActive &&
     !isError &&
-    tradeType === "buy" &&
     Boolean(validQuote) &&
     !isQuotePending &&
     !isQuoteFetching &&
@@ -108,6 +127,15 @@ export const useTradePanel = (marketPda: string) => {
     !isBalanceError &&
     availableBalance !== null &&
     !insufficientBalance;
+
+  const direction =
+    tradeType === "buy"
+      ? selectedSide === "yes"
+        ? "usdcToYes"
+        : "usdcToNo"
+      : selectedSide === "yes"
+        ? "yesToUsdc"
+        : "noToUsdc";
 
   const handleTrade = async () => {
     if (!canTrade) return;
@@ -118,10 +146,9 @@ export const useTradePanel = (marketPda: string) => {
     try {
       const result = await executeTrade({
         marketPda,
-        direction: selectedSide === "yes" ? "usdcToYes" : "usdcToNo",
+        direction,
         amount: Number(amount),
       });
-
       setTradeSignature(result.signature);
 
       void refetch();
@@ -138,7 +165,6 @@ export const useTradePanel = (marketPda: string) => {
     if (!authenticated) return "Connect Wallet";
     if (!isConnected) return "Connecting wallet...";
     if (isPending) return "Processing...";
-    if (tradeType === "sell") return "Selling coming soon";
     if (isBalanceLoading) return "Fetching balance...";
     if (isBalanceError || availableBalance === null)
       return "Balance unavailable";
@@ -146,7 +172,7 @@ export const useTradePanel = (marketPda: string) => {
     if (isQuotePending || isQuoteFetching) return "Calculating...";
     if (!validQuote) return "Invalid quote";
 
-    return `Buy ${selectedSide.toUpperCase()}`;
+    return `${tradeType === "buy" ? "Buy" : "Sell"} ${selectedSide.toUpperCase()}`;
   };
 
   const isTradeDisabled =
@@ -183,8 +209,10 @@ export const useTradePanel = (marketPda: string) => {
     selectedPrice,
 
     availableBalance,
-    isBalanceLoading: showWalletBalance && isBalanceLoading,
-    isBalanceError: showWalletBalance && isBalanceError,
+    yesBalance,
+    noBalance,
+    isBalanceLoading,
+    isBalanceError,
 
     validQuote,
     isQuotePending,

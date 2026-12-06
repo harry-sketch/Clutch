@@ -57,7 +57,14 @@ export const useTrade = () => {
         lastValidBlockHeight: result.lastValidBlockHeight,
       });
 
-      await utils.wallet.getBalance.invalidate({ address });
+      await Promise.all([
+        utils.wallet.getBalance.invalidate({ address }),
+
+        utils.wallet.getMarketTokenBalances.invalidate({
+          walletAddress: address,
+          marketPda,
+        }),
+      ]);
 
       return { signature: signatureBase58, confirmed: true };
     } finally {

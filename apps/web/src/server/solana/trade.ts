@@ -1,7 +1,10 @@
 import {
   createAssociatedTokenAccountIdempotentInstruction,
   getAssociatedTokenAddressSync,
+  getAccount,
+  TokenAccountNotFoundError,
 } from "@solana/spl-token";
+
 import { ComputeBudgetProgram, PublicKey, Transaction } from "@solana/web3.js";
 import type { TConfirmTradeInput, TradeInput } from "../api/routers/trade";
 import { pmAmmClient } from "./client";
@@ -45,6 +48,33 @@ export const prepareTradeTransaction = async ({
     throw new Error("Invalid trade amount");
   }
 
+  const yesMint = pmAmmClient.yesMint(market);
+  const noMint = pmAmmClient.noMint(market);
+
+  const yesAta = getAssociatedTokenAddressSync(yesMint, signer);
+  const noAta = getAssociatedTokenAddressSync(noMint, signer);
+
+  const isSell =
+    tradeInput.direction === "yesToUsdc" || tradeInput.direction === "noToUsdc";
+
+  if (isSell) {
+    const sourceAta = tradeInput.direction === "yesToUsdc" ? yesAta : noAta;
+
+    try {
+      const tokenAccount = await getAccount(connection, sourceAta, "confirmed");
+
+      if (tokenAccount.amount < BigInt(amountIn)) {
+        throw new Error("Insufficient token balance");
+      }
+    } catch (error) {
+      if (error instanceof TokenAccountNotFoundError) {
+        throw new Error("No tokens available to sell");
+      }
+
+      throw error;
+    }
+  }
+
   const quote = quoteSwap(marketAccount, tradeInput.direction, amountIn);
 
   if (quote.out <= 0) {
@@ -56,12 +86,6 @@ export const prepareTradeTransaction = async ({
   if (minOutput <= 0) {
     throw new Error("Invalid minimum output");
   }
-
-  const yesMint = pmAmmClient.yesMint(market);
-  const noMint = pmAmmClient.noMint(market);
-
-  const yesAta = getAssociatedTokenAddressSync(yesMint, signer);
-  const noAta = getAssociatedTokenAddressSync(noMint, signer);
 
   const createYesAtaIx = createAssociatedTokenAccountIdempotentInstruction(
     signer,
@@ -134,6 +158,7 @@ export const confirmTradeTransaction = async ({
       `Transaction failed: ${JSON.stringify(confirmation.value.err)}`,
     );
   }
+
   return {
     signature,
     confirmed: true,

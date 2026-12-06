@@ -8,7 +8,7 @@ import {
 export const createTradeInputSchema = z.object({
   walletAddress: z.string().min(1),
   marketPda: z.string(),
-  direction: z.enum(["usdcToYes", "usdcToNo"]),
+  direction: z.enum(["usdcToYes", "usdcToNo", "yesToUsdc", "noToUsdc"]),
   amount: z.number(),
 });
 
