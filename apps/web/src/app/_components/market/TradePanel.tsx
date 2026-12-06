@@ -27,14 +27,18 @@ const TradePanel = ({ marketPda }: Props) => {
     isBalanceError,
     isBalanceLoading,
     availableBalance,
-    isActive,
     isQuoteError,
-    isQuoteFetching,
     isQuotePending,
     potentialPayout,
     refetch,
     setAmount,
     validQuote,
+    buttonLabel,
+    isTradeDisabled,
+    handleAction,
+    isPending,
+    tradeError,
+    tradeSignature,
   } = useTradePanel(marketPda);
 
   const panelClassName =
@@ -164,12 +168,12 @@ const TradePanel = ({ marketPda }: Props) => {
       />
 
       <TradeAction
-        label="Connect Wallet"
-        disabled={true}
-        isPending={false}
-        error={null}
-        signature={null}
-        onClick={() => {}}
+        label={buttonLabel}
+        disabled={isTradeDisabled}
+        isPending={isPending}
+        error={tradeError}
+        signature={tradeSignature}
+        onClick={handleAction}
       />
     </aside>
   );

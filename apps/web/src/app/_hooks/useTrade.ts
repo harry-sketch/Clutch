@@ -60,8 +60,6 @@ export const useTrade = () => {
       await utils.wallet.getBalance.invalidate({ address });
 
       return { signature: signatureBase58, confirmed: true };
-    } catch (error) {
-      console.log("Error in preparing trade", error);
     } finally {
       setIsPending(false);
     }

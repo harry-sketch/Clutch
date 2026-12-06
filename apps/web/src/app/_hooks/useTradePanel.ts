@@ -7,15 +7,18 @@ import { usePhixWallet } from "./usePhixWallet";
 import { useWalletBalance } from "./useWalletBalance";
 import { useMarketData } from "./useMarketData";
 import { useTradeQuote } from "./useTradeQuote";
+import { useTrade } from "./useTrade";
 
 export const useTradePanel = (marketPda: string) => {
   const searchParams = useSearchParams();
 
   const side = searchParams.get("side");
 
-  const { address } = usePhixWallet();
-
   const [amount, setAmount] = useState("10");
+
+  const [tradeError, setTradeError] = useState<string | null>(null);
+
+  const [tradeSignature, setTradeSignature] = useState<string | null>(null);
 
   const [tradeType, setTradeType] = useState<"buy" | "sell">("buy");
 
@@ -25,11 +28,15 @@ export const useTradePanel = (marketPda: string) => {
 
   const debouncedAmount = useDebounce(amount, 500);
 
+  const { address, ready, authenticated, login, isConnected } = usePhixWallet();
+
   const {
     data: balance,
     isLoading: isBalanceLoading,
     isError: isBalanceError,
   } = useWalletBalance(address);
+
+  const { executeTrade, isPending } = useTrade();
 
   const { data, isError, isLoading, refetch } = useMarketData(marketPda);
 
@@ -82,6 +89,80 @@ export const useTradePanel = (marketPda: string) => {
     ? (balance?.mockUSDC ?? null)
     : null;
 
+  const insufficientBalance =
+    tradeType === "buy" &&
+    availableBalance !== null &&
+    Number(amount) > availableBalance;
+
+  const canTrade =
+    ready &&
+    isConnected &&
+    isActive &&
+    !isError &&
+    tradeType === "buy" &&
+    Boolean(validQuote) &&
+    !isQuotePending &&
+    !isQuoteFetching &&
+    !isPending &&
+    !isBalanceLoading &&
+    !isBalanceError &&
+    availableBalance !== null &&
+    !insufficientBalance;
+
+  const handleTrade = async () => {
+    if (!canTrade) return;
+
+    setTradeError(null);
+    setTradeSignature(null);
+
+    try {
+      const result = await executeTrade({
+        marketPda,
+        direction: selectedSide === "yes" ? "usdcToYes" : "usdcToNo",
+        amount: Number(amount),
+      });
+
+      setTradeSignature(result.signature);
+
+      void refetch();
+    } catch (error) {
+      setTradeError(
+        error instanceof Error ? error.message : "Unable to execute trade",
+      );
+    }
+  };
+
+  const getButtonLabel = () => {
+    if (!isActive) return "Trading closed";
+    if (!ready) return "Loading wallet...";
+    if (!authenticated) return "Connect Wallet";
+    if (!isConnected) return "Connecting wallet...";
+    if (isPending) return "Processing...";
+    if (tradeType === "sell") return "Selling coming soon";
+    if (isBalanceLoading) return "Fetching balance...";
+    if (isBalanceError || availableBalance === null)
+      return "Balance unavailable";
+    if (insufficientBalance) return "Insufficient balance";
+    if (isQuotePending || isQuoteFetching) return "Calculating...";
+    if (!validQuote) return "Invalid quote";
+
+    return `Buy ${selectedSide.toUpperCase()}`;
+  };
+
+  const isTradeDisabled =
+    !ready || !isActive || isError || isPending || (authenticated && !canTrade);
+
+  const handleAction = () => {
+    if (isTradeDisabled) return;
+
+    if (!authenticated) {
+      login();
+      return;
+    }
+
+    void handleTrade();
+  };
+
   return {
     selectedSide,
     setSelectedSide,
@@ -110,5 +191,12 @@ export const useTradePanel = (marketPda: string) => {
     isQuoteError,
     isQuoteFetching,
     potentialPayout,
+
+    buttonLabel: getButtonLabel(),
+    isTradeDisabled,
+    handleAction,
+    isPending,
+    tradeError,
+    tradeSignature,
   };
 };

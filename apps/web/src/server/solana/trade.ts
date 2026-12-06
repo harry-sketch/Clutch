@@ -51,7 +51,7 @@ export const prepareTradeTransaction = async ({
     throw new Error("Invalid trade quote");
   }
 
-  const minOutput = Math.floor(quote.out * 0.09);
+  const minOutput = Math.floor(quote.out * 0.99);
 
   if (minOutput <= 0) {
     throw new Error("Invalid minimum output");
