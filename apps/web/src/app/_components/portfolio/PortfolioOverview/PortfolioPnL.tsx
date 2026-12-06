@@ -3,33 +3,18 @@
 import { useState } from "react";
 import PortfolioPnLChart from "./PortfolioPnLChart";
 
-const chartData = [
-	{
-		time: "Dec 1",
-		timestamp: "2026-12-01T10:00:00+05:30",
-		pnl: 0,
-	},
-	{
-		time: "Dec 3",
-		timestamp: "2026-12-03T14:00:00+05:30",
-		pnl: 0.12,
-	},
-	{
-		time: "5:07 PM",
-		timestamp: "2026-12-06T17:07:00+05:30",
-		pnl: 0,
-	},
-	{
-		time: "5:12 PM",
-		timestamp: "2026-12-06T17:12:00+05:30",
-		pnl: -0.27472,
-	},
-	{
-		time: "5:16 PM",
-		timestamp: "2026-12-06T17:16:00+05:30",
-		pnl: -0.605118,
-	},
-];
+interface Props {
+	chartData: {
+		timestamp: string;
+		pnl: number;
+	}[];
+	isLoading: boolean;
+	isError: boolean;
+	isConnected: boolean;
+	isUnrealizedPnLError: boolean;
+	isUnrealizedPnLLoading: boolean;
+	unrealizedPnlData: number | null;
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -43,23 +28,41 @@ const TIME_RANGES = ["1D", "1W", "1M", "ALL"] as const;
 
 type TimeRange = (typeof TIME_RANGES)[number];
 
-const PortfolioPnL = () => {
+const PortfolioPnL = ({
+	chartData,
+	isConnected,
+	isError,
+	isLoading,
+	isUnrealizedPnLError,
+	isUnrealizedPnLLoading,
+	unrealizedPnlData,
+}: Props) => {
 	const [timeRange, setTimeRange] = useState<TimeRange>("ALL");
 
 	const cutoff =
 		timeRange === "ALL" ? 0 : Date.now() - RANGE_DURATION[timeRange];
 
-	const filteredChartData = chartData.filter(
-		(point) => Date.parse(point.timestamp) >= cutoff,
-	);
-
 	const baseline =
 		chartData.filter((point) => Date.parse(point.timestamp) < cutoff).at(-1)
 			?.pnl ?? 0;
 
-	const lastPoint = filteredChartData.at(-1);
+	const filteredChartData = chartData
+		.filter((point) => Date.parse(point.timestamp) >= cutoff)
+		.map((point) => ({
+			timestamp: point.timestamp,
+			time: new Date(point.timestamp).toLocaleString("en-IN", {
+				day: "numeric",
+				month: "short",
+				hour: "numeric",
+				minute: "2-digit",
+			}),
+			pnl: point.pnl - baseline,
+		}));
 
-	const rangePnL = lastPoint ? lastPoint.pnl - baseline : null;
+	const rangePnL =
+		isLoading || isError || !isConnected
+			? null
+			: (filteredChartData.at(-1)?.pnl ?? 0);
 
 	const pnlColor =
 		rangePnL === null || rangePnL === 0
@@ -74,6 +77,29 @@ const PortfolioPnL = () => {
 			: `${rangePnL < 0 ? "-" : rangePnL > 0 ? "+" : ""}$${Math.abs(
 					rangePnL,
 				).toFixed(2)}`;
+
+	const unrealizedPnLColor =
+		unrealizedPnlData === null || unrealizedPnlData === 0
+			? "text-zinc-400"
+			: unrealizedPnlData > 0
+				? "text-emerald-400"
+				: "text-red-400";
+
+	const getUnrealizedPnLDisplay = () => {
+		if (!isConnected) {
+			return "—";
+		}
+
+		if (isUnrealizedPnLLoading) {
+			return <div className="h-7 w-24 animate-pulse rounded-md bg-zinc-800" />;
+		}
+
+		if (isUnrealizedPnLError || unrealizedPnlData === null) {
+			return "Unavailable";
+		}
+
+		return `${unrealizedPnlData < 0 ? "-" : unrealizedPnlData > 0 ? "+" : ""}$${Math.abs(unrealizedPnlData).toFixed(2)}`;
+	};
 
 	return (
 		<section className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
@@ -115,7 +141,23 @@ const PortfolioPnL = () => {
 				</div>
 			</div>
 
-			<PortfolioPnLChart chartData={filteredChartData} key={timeRange} />
+			{isLoading ? (
+				<div className="mt-8 h-52 animate-pulse rounded-xl bg-zinc-900" />
+			) : !isConnected ? (
+				<div className="flex h-52 items-center justify-center">
+					<p className="text-sm text-zinc-500">
+						Connect your wallet to view performance
+					</p>
+				</div>
+			) : isError ? (
+				<div className="flex h-52 items-center justify-center">
+					<p className="text-sm text-red-400">
+						Unable to load trading performance
+					</p>
+				</div>
+			) : (
+				<PortfolioPnLChart chartData={filteredChartData} key={timeRange} />
+			)}
 
 			<div className="mt-6 grid grid-cols-2 divide-x divide-zinc-800 border-t border-zinc-800 pt-5">
 				<div>
@@ -131,9 +173,15 @@ const PortfolioPnL = () => {
 				<div className="pl-4 sm:pl-6">
 					<p className="text-xs text-zinc-500">Unrealized P&L</p>
 
-					<p className="mt-2 text-xl font-semibold text-white">—</p>
+					<div
+						className={`mt-2 text-xl font-semibold tabular-nums ${unrealizedPnLColor}`}
+					>
+						{getUnrealizedPnLDisplay()}
+					</div>
 
-					<p className="mt-1 text-xs text-zinc-600">Not calculated yet</p>
+					<p className="mt-1 text-xs text-zinc-600">
+						Based on current market prices
+					</p>
 				</div>
 			</div>
 		</section>

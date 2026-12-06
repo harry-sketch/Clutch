@@ -4,6 +4,12 @@ interface Props {
 	isBalanceError: boolean;
 	isConnected: boolean;
 	isWalletReady: boolean;
+	totalInvested: number | null;
+	isInvestedLoading: boolean;
+	isInvestedError: boolean;
+	isUnsettledLoading: boolean;
+	isUnsettledError: boolean;
+	unsettledData: number | null;
 }
 
 const PortfolioSummary = ({
@@ -12,6 +18,12 @@ const PortfolioSummary = ({
 	isConnected,
 	isWalletReady,
 	isBalanceLoading,
+	isInvestedError,
+	isInvestedLoading,
+	totalInvested,
+	isUnsettledLoading,
+	isUnsettledError,
+	unsettledData,
 }: Props) => {
 	const getBalanceDisplay = () => {
 		if (!isWalletReady || isBalanceLoading) {
@@ -29,6 +41,38 @@ const PortfolioSummary = ({
 		return `$${balance.toFixed(2)}`;
 	};
 
+	const getTotalInvested = () => {
+		if (!isWalletReady || isInvestedLoading) {
+			return <div className="h-9 w-32 animate-pulse rounded-md bg-zinc-800" />;
+		}
+
+		if (!isConnected) {
+			return "—";
+		}
+
+		if (isInvestedError || totalInvested === null) {
+			return "Unavailable";
+		}
+
+		return `$${totalInvested.toFixed(2)}`;
+	};
+
+	const getUnsettledInvestment = () => {
+		if (!isWalletReady || isUnsettledLoading) {
+			return <div className="h-9 w-32 animate-pulse rounded-md bg-zinc-800" />;
+		}
+
+		if (!isConnected) {
+			return "—";
+		}
+
+		if (isUnsettledError || unsettledData === null) {
+			return "Unavailable";
+		}
+
+		return `$${unsettledData.toFixed(2)}`;
+	};
+
 	return (
 		<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
 			{[
@@ -42,12 +86,12 @@ const PortfolioSummary = ({
 				},
 				{
 					label: "Total invested",
-					value: "$20.00",
+					value: getTotalInvested(),
 					description: "Across all BUY transactions",
 				},
 				{
 					label: "Unsettled investment",
-					value: "$10.00",
+					value: getUnsettledInvestment(),
 					description: "Awaiting market resolution",
 				},
 			].map((item) => (

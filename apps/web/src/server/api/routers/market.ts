@@ -1,5 +1,3 @@
-import type { TStatus } from "@phix/shared";
-import { i80f48ToNumber, poolValue, priceFromReserves } from "@pm-amm/sdk/math";
 import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, publicProcedure } from "@web/server/api/trpc";
 import z from "zod";
@@ -10,7 +8,7 @@ import {
 	saveMarketPriceSnapshot,
 } from "../../modules/market/market.repository";
 import { findStream } from "../../modules/stream/stream.repository";
-import { getMarket } from "../../solana/market";
+import { getOnChainMarketData } from "../../solana/market-data";
 import { getTradeQuote } from "../../solana/quote";
 
 export const streamKeySchema = z.object({
@@ -39,37 +37,14 @@ export const marketRouter = createTRPCRouter({
 	getOnChainMarket: publicProcedure
 		.input(z.object({ marketPda: z.string() }))
 		.query(async ({ input }) => {
-			const market = await getMarket(input.marketPda);
+			const market = await getOnChainMarketData(input.marketPda);
 
 			if (!market) return null;
 
-			const now = Math.floor(Date.now() / 1000);
-
-			const endTs = market.endTs.toNumber();
-
-			const lastAccrualTs = market.lastAccrualTs.toNumber();
-
-			const lZero = i80f48ToNumber(market.lZero);
-
-			const lEff = lZero * Math.sqrt(Math.max(endTs - now, 1));
-
-			const lLast = lZero * Math.sqrt(Math.max(endTs - lastAccrualTs, 1));
-
-			const reserveYes = i80f48ToNumber(market.reserveYes) * (lEff / lLast);
-
-			const reserveNo = i80f48ToNumber(market.reserveNo) * (lEff / lLast);
-
-			const isActive = !market.resolved && endTs > now;
-
-			const yesPrice =
-				isActive && lEff > 0
-					? priceFromReserves(reserveYes, reserveNo, lEff)
-					: null;
-
-			const noPrice = yesPrice === null ? null : 1 - yesPrice;
+			const { yesPrice, noPrice, status } = market;
 
 			if (
-				isActive &&
+				status === "active" &&
 				yesPrice !== null &&
 				noPrice !== null &&
 				Number.isFinite(yesPrice) &&
@@ -93,37 +68,7 @@ export const marketRouter = createTRPCRouter({
 				}
 			}
 
-			const status: TStatus = market.resolved
-				? "resolved"
-				: isActive
-					? "active"
-					: "expired";
-
-			const rawLiquidity =
-				isActive &&
-				yesPrice !== null &&
-				yesPrice > 0 &&
-				yesPrice < 1 &&
-				Number.isFinite(lEff)
-					? poolValue(yesPrice, lEff)
-					: null;
-
-			const liquidity =
-				rawLiquidity !== null && Number.isFinite(rawLiquidity)
-					? rawLiquidity / 1_000_000
-					: null;
-
-			return {
-				yesPrice,
-				noPrice,
-				probability: yesPrice === null ? null : yesPrice * 100,
-				endTs,
-				resolved: market.resolved,
-				winningSide: market.winningSide,
-				liquidity,
-				volume: null,
-				status,
-			};
+			return market;
 		}),
 
 	getPriceHistory: publicProcedure
