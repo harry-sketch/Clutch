@@ -19,6 +19,7 @@
 	},
 	"dependencies": {
 		"@anchor-lang/core": "^1.2.2",
+		"@coral-xyz/anchor": "^0.32.1",
 		"@langchain/core": "^1.5.1",
 		"@langchain/langgraph": "^1.7.7",
 		"@langchain/openai": "^1.8.6",
