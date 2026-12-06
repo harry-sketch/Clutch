@@ -5,10 +5,13 @@ import { useState } from "react";
 import type { TradeInput } from "../../server/api/routers/trade";
 import { api } from "../../trpc/react";
 import { usePhixWallet } from "./usePhixWallet";
+import { getBase58Decoder } from "@solana/kit";
 
 export type ClientTradeInput = Omit<TradeInput, "walletAddress">;
 
 export const useTrade = () => {
+  const utils = api.useUtils();
+
   const [isPending, setIsPending] = useState<boolean>(false);
 
   const { address, wallet } = usePhixWallet();
@@ -16,6 +19,8 @@ export const useTrade = () => {
   const { signAndSendTransaction } = useSignAndSendTransaction();
 
   const { mutateAsync: prepareTrade } = api.trade.prepareTrade.useMutation();
+
+  const { mutateAsync: confirmTrade } = api.trade.confirmTrade.useMutation();
 
   const executeTrade = async (data: ClientTradeInput) => {
     const { amount, direction, marketPda } = data;
@@ -44,7 +49,17 @@ export const useTrade = () => {
         chain: "solana:devnet",
       });
 
-      return { signature };
+      const signatureBase58 = getBase58Decoder().decode(signature);
+
+      await confirmTrade({
+        signature: signatureBase58,
+        blockhash: result.blockhash,
+        lastValidBlockHeight: result.lastValidBlockHeight,
+      });
+
+      await utils.wallet.getBalance.invalidate({ address });
+
+      return { signature: signatureBase58, confirmed: true };
     } catch (error) {
       console.log("Error in preparing trade", error);
     } finally {
