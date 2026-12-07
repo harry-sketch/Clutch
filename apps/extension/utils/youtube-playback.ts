@@ -49,7 +49,12 @@ const fail = (
   reason: TPlaybackValidationReason,
   code: TPlaybackValidationCode,
   message: string,
-): TPlaybackValidationResult => ({ ok: false, reason, code, message });
+): TPlaybackValidationResult => ({
+  ok: false,
+  reason,
+  code,
+  message,
+});
 
 export const getYouTubeVideoId = (): string | null =>
   isYouTubeWatchPage() ? extractYouTubeVideoId(window.location.href) : null;
@@ -147,13 +152,25 @@ export const validateYouTubePlayback = ({
     );
   }
 
-  if (liveEdgeLagSeconds > maxLiveEdgeLagSeconds) {
+  // Prioritize YouTube's own live-edge indicator.
+  const liveBadge = player.querySelector(".ytp-live-badge");
+
+  const isBehindLiveEdge = liveBadge
+    ? !liveBadge.classList.contains("ytp-live-badge-is-livehead")
+    : liveEdgeLagSeconds > maxLiveEdgeLagSeconds;
+
+  if (isBehindLiveEdge) {
     return fail(
       "behind_live_edge",
       "behind_live_edge",
-      `Playback is ${liveEdgeLagSeconds.toFixed(1)}s behind the live edge (limit ${maxLiveEdgeLagSeconds}s).`,
+      "Playback is not at the live edge.",
     );
   }
 
-  return { ok: true, video, videoId, liveEdgeLagSeconds };
+  return {
+    ok: true,
+    video,
+    videoId,
+    liveEdgeLagSeconds,
+  };
 };

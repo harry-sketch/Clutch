@@ -1,10 +1,15 @@
-import type { IChatBuffer, IStreamContext } from "@phix/shared";
+import type {
+  IChatBuffer,
+  IStreamContext,
+  IVideoObservationBatch,
+} from "@phix/shared";
 import {
   CHAT_BATCH_SIZE,
   GENERATE_INSIGHTS,
   GET_MARKETS,
   GET_STREAM_CONTEXT,
   NEW_CHAT_MESSAGE,
+  NEW_VIDEO_BATCH,
   type TMessageResponse,
   type TStreamKey,
 } from "@/types";
@@ -14,6 +19,7 @@ import {
   getStreamContext,
   isPhixPage,
   isStreamKey,
+  processVideoBatch,
   resolveTabStreamContext,
   toErrorMessage,
 } from "@/utils";
@@ -50,12 +56,21 @@ export const registerMessageListeners = ({
   };
 
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.type === NEW_VIDEO_BATCH) {
+      const batch: IVideoObservationBatch = message.payload;
+
+      return respond(() => processVideoBatch(batch), sendResponse);
+    }
+
     if (message.type === GET_MARKETS) {
       if (!isStreamKey(message.stream)) return invalidStream(sendResponse);
 
       const stream: TStreamKey = message.stream;
 
-      return respond(() => getMarketsByStream(stream), sendResponse);
+      return respond(
+        async () => await getMarketsByStream(stream),
+        sendResponse,
+      );
     }
 
     if (message.type === GENERATE_INSIGHTS) {

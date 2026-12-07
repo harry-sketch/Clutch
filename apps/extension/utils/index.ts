@@ -2,6 +2,7 @@ import type {
   IChatMessage,
   IInsights,
   IStreamContext,
+  IVideoObservationBatch,
   TPlatform,
 } from "@phix/shared";
 import {
@@ -456,6 +457,10 @@ export const processChatBatch = async (
   });
 
   return result.streamId;
+};
+
+export const processVideoBatch = async (batch: IVideoObservationBatch) => {
+  return client.video.ingest.mutate(batch);
 };
 
 export const getStreamMetadata = async (

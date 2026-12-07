@@ -6,6 +6,8 @@
 import type { ContentScriptContext } from "#imports";
 import { createFrameBatchService } from "@/services/frame-batch.service";
 import { captureYouTubeFrame } from "./video-capture";
+import type { processVideoBatch } from ".";
+import { NEW_VIDEO_BATCH } from "../types";
 
 const PREVIEW_ID = "phix-dev-frame-preview";
 const CONTROLS_ID = "phix-dev-frame-capture-controls";
@@ -147,12 +149,32 @@ export const registerDevFrameCaptureTrigger = (ctx: ContentScriptContext) => {
   };
 
   const service = createFrameBatchService({
-    onBatch: ({ frames, ...batch }) => {
-      console.info(LOG_PREFIX, "batch", {
-        ...batch,
-        frames: frames.length,
-        frameIndexes: frames.map(({ index }) => index),
-        byteLength: frames.reduce((total, frame) => total + frame.byteLength, 0),
+    onBatch: async (batch) => {
+      console.info(LOG_PREFIX, "batch sending", {
+        batchId: batch.batchId,
+        identifier: batch.identifier,
+        expectedFrames: batch.expectedFrames,
+        receivedFrames: batch.frames.length,
+      });
+
+      const response = await sendBackgroundRequest<
+        Awaited<ReturnType<typeof processVideoBatch>>
+      >({
+        type: NEW_VIDEO_BATCH,
+        payload: batch,
+      });
+
+      if (!response.ok) {
+        console.error(LOG_PREFIX, "batch ingestion failed", {
+          batchId: batch.batchId,
+          error: response.error,
+        });
+
+        return;
+      }
+
+      console.info(LOG_PREFIX, "batch ingestion successful", {
+        ...response.data,
       });
     },
     onFrame: (
