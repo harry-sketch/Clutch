@@ -7,6 +7,11 @@ import type { TPhixState } from "../state";
 export const analysisNode = async (state: TPhixState) => {
 	const { stream, messages } = state;
 
+	console.info("[analysis] Chat context", {
+		isArray: Array.isArray(messages),
+		totalMessages: messages.length,
+	});
+
 	const response = await model
 		.withStructuredOutput(createAnalysisSchema)
 		.invoke([

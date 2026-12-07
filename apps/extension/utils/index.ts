@@ -524,6 +524,16 @@ export const generateInsights = async ({
   };
 };
 
+export const getStreamInsightsByKey = async ({
+  platform,
+  identifier,
+}: TStreamKey) => {
+  return client.ai.getStreamInsightsByKey.query({
+    platform,
+    identifier,
+  });
+};
+
 export const getMarketsByStream = async ({
   platform,
   identifier,

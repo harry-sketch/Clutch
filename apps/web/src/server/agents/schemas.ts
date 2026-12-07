@@ -29,6 +29,7 @@ const observationSchema = z.object({
 	marketId: z.string().uuid(),
 	status: z.enum(["confirmed", "candidate", "not_observed", "not_assessable"]),
 	eventAt: z.string().datetime().nullable(),
+	supportedOutcome: z.enum(["YES", "NO", "NONE"]),
 	frameRefs: z.array(
 		z.object({
 			index: z.number().int().nonnegative(),

@@ -1,7 +1,8 @@
 import type { IChatMessage } from "@phix/shared";
 import { db } from "@web/server/db";
 import { chatMessages } from "@web/server/db/schema";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, gte } from "drizzle-orm";
+import { autoGenerateInsights } from "../../agents";
 
 export const insertChatMessages = async (
 	streamId: string,
@@ -42,4 +43,39 @@ export const getRecentChatMessages = async (
 		.orderBy(desc(chatMessages.createdAt));
 
 	return messages;
+};
+
+export const getRecentlyActiveStreamIds = async () => {
+	const cutoff = new Date(Date.now() - 2 * 60 * 1000);
+
+	const activeStreams = await db
+		.selectDistinct({
+			streamId: chatMessages.streamId,
+		})
+		.from(chatMessages)
+		.where(gte(chatMessages.createdAt, cutoff));
+
+	return activeStreams.map(({ streamId }) => streamId);
+};
+
+export const processActiveStreams = async () => {
+	const streamIds = await getRecentlyActiveStreamIds();
+
+	for (const streamId of streamIds) {
+		try {
+			const result = await autoGenerateInsights(streamId);
+
+			if (!result) continue;
+
+			console.info("[insights] Auto generation completed", {
+				streamId,
+				marketsCreated: result.markets.length,
+			});
+		} catch (error) {
+			console.error("[insights] Auto generation failed", {
+				streamId,
+				error,
+			});
+		}
+	}
 };

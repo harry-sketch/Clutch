@@ -5,5 +5,11 @@
   "private": true,
   "exports": {
     ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "react": "*"
+  },
+  "dependencies": {
+    "react-icons": "^5.0.0"
   }
 }

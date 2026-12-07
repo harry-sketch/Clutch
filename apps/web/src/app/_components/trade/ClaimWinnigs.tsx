@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FiAward, FiCheckCircle } from "react-icons/fi";
 import { useClaimHistory } from "../../_hooks/useClaimHistory";
 import { useClaimWinnings } from "../../_hooks/useClaimWinnings";
@@ -27,9 +27,21 @@ const ClaimWinnings = ({
 }: Props) => {
 	const { isConnected, address, ready, login } = usePhixWallet();
 
-	const { executeClaim, isPending } = useClaimWinnings();
+	const { executeClaim, isPending, recoverPendingClaim } = useClaimWinnings();
 
 	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (!ready || !isConnected || !address) return;
+
+		void recoverPendingClaim(marketId).catch((error) => {
+			setError(
+				error instanceof Error
+					? error.message
+					: "Unable to recover pending claim",
+			);
+		});
+	}, [ready, isConnected, address, marketId, recoverPendingClaim]);
 
 	const {
 		data: claimHistory,

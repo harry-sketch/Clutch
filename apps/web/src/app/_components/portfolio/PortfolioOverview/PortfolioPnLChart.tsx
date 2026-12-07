@@ -14,10 +14,10 @@ const PortfolioPnLChart = ({ chartData }: Props) => {
 	if (chartData.length === 0) {
 		return (
 			<div className="flex h-40 flex-col items-center justify-center gap-2 sm:h-52">
-				<p className="text-sm font-medium text-zinc-300">No trading activity</p>
+				<p className="text-sm font-medium text-zinc-300">No realized P&L yet</p>
 
 				<p className="text-center text-xs text-zinc-500">
-					No trades found for the selected period.
+					No realized profit or loss for the selected period.
 				</p>
 			</div>
 		);

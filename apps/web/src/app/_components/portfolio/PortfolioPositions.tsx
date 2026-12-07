@@ -1,6 +1,10 @@
 "use client";
 
-import { usePortfolioPositions } from "../../_hooks/usePortfolioPositions";
+import { MarketCountdown } from "@phix/shared";
+import { useClaimWinnings } from "@web/app/_hooks/useClaimWinnings";
+import { usePhixWallet } from "@web/app/_hooks/usePhixWallet";
+import { usePortfolioPositions } from "@web/app/_hooks/usePortfolioPositions";
+import { useEffect } from "react";
 import PortfolioClaimAction from "./PortfolioClaimAction";
 
 const STATUS_CONFIG = {
@@ -43,6 +47,36 @@ const PortfolioPositions = () => {
 		isConnected,
 		refetch,
 	} = usePortfolioPositions();
+
+	const { address, ready } = usePhixWallet();
+
+	const { recoverPendingClaim } = useClaimWinnings();
+
+	useEffect(() => {
+		if (!ready || !isConnected || !address) return;
+
+		const recoverClaims = async () => {
+			const prefix = `phix:pending-claim:devnet:${address}:`;
+
+			const pendingMarketIds = Object.keys(localStorage)
+				.filter((key) => key.startsWith(prefix))
+				.map((key) => key.slice(prefix.length))
+				.filter(Boolean);
+
+			for (const marketId of pendingMarketIds) {
+				try {
+					await recoverPendingClaim(marketId);
+				} catch (error) {
+					console.error("[claim] Pending claim recovery failed", {
+						marketId,
+						error,
+					});
+				}
+			}
+		};
+
+		void recoverClaims();
+	}, [ready, isConnected, address, recoverPendingClaim]);
 
 	return (
 		<section className="mt-10">
@@ -135,11 +169,19 @@ const PortfolioPositions = () => {
 										PREDICTION MARKET
 									</span>
 
-									<span
-										className={`rounded-md px-2 py-1 text-xs font-medium ${status.className}`}
-									>
-										{status.label}
-									</span>
+									<div className="flex flex-wrap items-center gap-2">
+										{isActive && (
+											<MarketCountdown
+												expiresAt={new Date(position.market.expiresAt)}
+											/>
+										)}
+
+										<span
+											className={`rounded-md px-2 py-1 text-xs font-medium ${status.className}`}
+										>
+											{status.label}
+										</span>
+									</div>
 								</div>
 
 								<h3 className="mt-5 text-lg leading-relaxed font-medium text-white">

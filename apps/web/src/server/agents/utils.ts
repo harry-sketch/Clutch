@@ -43,6 +43,22 @@ export const validateObservations = (
 			throw new Error(`Confirmed observation has no evidence: ${market.id}`);
 		}
 
+		const supportsOutcome =
+			observation.supportedOutcome === "YES" ||
+			observation.supportedOutcome === "NO";
+
+		if (supportsOutcome && observation.status !== "confirmed") {
+			throw new Error(
+				`Only confirmed observations can support an outcome: ${market.id}`,
+			);
+		}
+
+		if (supportsOutcome && observation.eventAt === null) {
+			throw new Error(
+				`Outcome supporting observation requires an event timestamp: ${market.id}`,
+			);
+		}
+
 		const referencedFrames = new Set<number>();
 
 		for (const frameRef of observation.frameRefs) {
@@ -166,7 +182,10 @@ export const calculateEvidenceCoverage = (
 
 export const validateResolution = (
 	resolution: TResolution,
-	state: typeof phixState.State,
+	state: Pick<
+		typeof phixState.State,
+		"resolutionMarket" | "marketObservations"
+	>,
 ): TResolution => {
 	const { resolutionMarket, marketObservations } = state;
 
@@ -205,29 +224,52 @@ export const validateResolution = (
 		return resolution;
 	}
 
+	if (resolution.outcome !== "YES" && resolution.outcome !== "NO") {
+		return needsReview(
+			`${resolution.outcome} is not supported for automatic resolution.`,
+		);
+	}
+
 	if (uniqueIds.size === 0) {
 		return needsReview("No supporting evidence provided.");
 	}
 
-	if (resolution.outcome === "YES") {
-		const hasConfirmedEvidence = observations.some(
-			(observation) =>
-				uniqueIds.has(observation.id) &&
-				observation.status === "confirmed" &&
-				observation.frameRefs.length > 0 &&
-				observation.eventAt !== null &&
-				observation.eventAt.getTime() >= resolutionMarket.createdAt.getTime() &&
-				observation.eventAt.getTime() < resolutionMarket.expiresAt.getTime(),
-		);
+	const createdAt = resolutionMarket.createdAt.getTime();
+	const expiresAt = resolutionMarket.expiresAt.getTime();
 
-		if (!hasConfirmedEvidence) {
-			return needsReview("No confirmed evidence with valid event timing.");
-		}
+	const confirmedObservations = observations.filter(
+		(observation) =>
+			observation.marketId === resolutionMarket.id &&
+			observation.status === "confirmed" &&
+			observation.frameRefs.length > 0 &&
+			observation.eventAt !== null &&
+			observation.eventAt.getTime() >= createdAt &&
+			observation.eventAt.getTime() < expiresAt,
+	);
 
-		return resolution;
+	const hasYesEvidence = confirmedObservations.some(
+		(observation) => observation.supportedOutcome === "YES",
+	);
+
+	const hasNoEvidence = confirmedObservations.some(
+		(observation) => observation.supportedOutcome === "NO",
+	);
+
+	if (hasYesEvidence && hasNoEvidence) {
+		return needsReview("Conflicting confirmed YES and NO evidence.");
 	}
 
-	return needsReview(
-		`${resolution.outcome} requires additional evidence verification.`,
+	const hasConfirmedEvidence = confirmedObservations.some(
+		(observation) =>
+			uniqueIds.has(observation.id) &&
+			observation.supportedOutcome === resolution.outcome,
 	);
+
+	if (!hasConfirmedEvidence) {
+		return needsReview(
+			`No confirmed ${resolution.outcome} evidence with valid event timing.`,
+		);
+	}
+
+	return resolution;
 };

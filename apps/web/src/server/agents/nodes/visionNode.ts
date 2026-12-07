@@ -44,6 +44,7 @@ export const visionNode = async (state: TPhixState) => {
 		(market) => ({
 			marketId: market.id,
 			status: "not_assessable",
+			supportedOutcome: "NONE",
 			eventAt: null,
 			frameRefs: [],
 			evidence: "No eligible video frames available.",

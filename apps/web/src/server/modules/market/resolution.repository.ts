@@ -58,3 +58,32 @@ export const approveMarketResolution = async (
 
 	return result ?? null;
 };
+
+export const autoApproveMarketResolution = async (
+	marketId: string,
+	outcome: "YES" | "NO",
+	reason: string,
+) => {
+	const now = new Date();
+
+	const [result] = await db
+		.update(marketResolutions)
+		.set({
+			approvedOutcome: outcome,
+			approvalReason: reason,
+			approvedBy: "SYSTEM",
+			approvedAt: now,
+			status: "approved",
+			updatedAt: now,
+		})
+		.where(
+			and(
+				eq(marketResolutions.marketId, marketId),
+				eq(marketResolutions.status, "pending"),
+				eq(marketResolutions.outcome, outcome),
+			),
+		)
+		.returning();
+
+	return result ?? null;
+};

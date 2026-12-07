@@ -4,6 +4,11 @@ export async function register() {
 			"./server/modules/market/resolution.scheduler"
 		);
 
+		const { startInsightsScheduler } = await import(
+			"./server/modules/insights/insights.scheduler"
+		);
+
 		startResolutionScheduler();
+		startInsightsScheduler();
 	}
 }

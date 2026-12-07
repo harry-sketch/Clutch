@@ -14,48 +14,127 @@ import {
 } from "@/types";
 import { getStreamKey, sendBackgroundRequest, toMarkets } from "@/utils";
 
+const MARKET_REFRESH_INTERVAL = 30_000;
+
 export const useMarkets = (
   activeStream: IStreamContext | null,
   streamKeyRef: RefObject<string | null>,
 ) => {
   const marketRequestId = useRef<number>(0);
 
+  const fetchingKeyRef = useRef<string | null>(null);
+
   const [streamMarkets, setStreamMarkets] = useState<TStreamData<
     TMarketView[]
   > | null>(null);
 
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
+
+  const [streamError, setStreamError] = useState<TStreamData<string> | null>(
+    null,
+  );
+
   const fetchMarkets = useCallback(
-    async (stream: TStreamKey) => {
+    async (stream: TStreamKey, silent = false) => {
       const key = getStreamKey(stream);
-
-      const nextMarketRequestId = ++marketRequestId.current;
-
-      const response = await sendBackgroundRequest<TMarketView[]>({
-        type: GET_MARKETS,
-        stream: { platform: stream.platform, identifier: stream.identifier },
-      });
-
-      if (nextMarketRequestId !== marketRequestId.current) return;
 
       if (!key || key !== streamKeyRef.current) return;
 
-      if (!response.ok) {
-        console.error("Failed to load markets:", response.error);
-        return;
+      if (silent && fetchingKeyRef.current === key) return;
+
+      const nextMarketRequestId = ++marketRequestId.current;
+
+      fetchingKeyRef.current = key;
+
+      if (!silent) {
+        setLoadingKey(key);
+        setStreamError(null);
       }
 
-      setStreamMarkets({ streamKey: key, data: toMarkets(response.data) });
+      const isCurrentRequest = () =>
+        nextMarketRequestId === marketRequestId.current &&
+        key === streamKeyRef.current;
+
+      try {
+        const response = await sendBackgroundRequest<TMarketView[]>({
+          type: GET_MARKETS,
+          stream: {
+            platform: stream.platform,
+            identifier: stream.identifier,
+          },
+        });
+
+        if (!isCurrentRequest()) return;
+
+        if (!response.ok) {
+          if (silent) {
+            console.error("Failed to refresh markets:", response.error);
+
+            return;
+          }
+
+          setStreamError({
+            streamKey: key,
+            data: response.error,
+          });
+
+          return;
+        }
+
+        setStreamMarkets({
+          streamKey: key,
+          data: toMarkets(response.data),
+        });
+
+        setStreamError(null);
+      } catch (error) {
+        if (!isCurrentRequest()) return;
+
+        if (silent) {
+          console.error("Failed to refresh markets:", error);
+          return;
+        }
+
+        setStreamError({
+          streamKey: key,
+          data:
+            error instanceof Error
+              ? error.message
+              : "Unable to load prediction markets",
+        });
+      } finally {
+        if (isCurrentRequest()) {
+          fetchingKeyRef.current = null;
+          setLoadingKey(null);
+        }
+      }
     },
     [streamKeyRef],
   );
 
   useEffect(() => {
-    if (!activeStream?.platform || !activeStream.identifier) return;
+    if (!activeStream?.platform || !activeStream.identifier) {
+      return;
+    }
 
-    void fetchMarkets({
+    const stream: TStreamKey = {
       platform: activeStream.platform,
       identifier: activeStream.identifier,
-    });
+    };
+
+    void fetchMarkets(stream);
+
+    const interval = setInterval(() => {
+      void fetchMarkets(stream, true);
+    }, MARKET_REFRESH_INTERVAL);
+
+    return () => {
+      clearInterval(interval);
+
+      marketRequestId.current++;
+
+      fetchingKeyRef.current = null;
+    };
   }, [activeStream?.platform, activeStream?.identifier, fetchMarkets]);
 
   const streamKey = getStreamKey(activeStream);
@@ -63,5 +142,19 @@ export const useMarkets = (
   const activeStreamMarkets =
     streamMarkets?.streamKey === streamKey ? streamMarkets.data : [];
 
-  return { activeStreamMarkets, fetchMarkets };
+  const marketsError =
+    streamError?.streamKey === streamKey ? streamError.data : null;
+
+  const isMarketsLoading =
+    streamKey !== null &&
+    (loadingKey === streamKey ||
+      (streamMarkets?.streamKey !== streamKey &&
+        streamError?.streamKey !== streamKey));
+
+  return {
+    activeStreamMarkets,
+    fetchMarkets,
+    isMarketsLoading,
+    marketsError,
+  };
 };

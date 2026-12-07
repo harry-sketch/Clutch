@@ -76,6 +76,7 @@ export const createMarketObservations = async (
 		uncertainty: observation.uncertainty,
 		marketId: observation.marketId,
 		status: observation.status,
+		supportedOutcome: observation.supportedOutcome,
 		eventAt: observation.eventAt ? new Date(observation.eventAt) : null,
 	}));
 
@@ -160,6 +161,7 @@ export const getMarketObservations = (marketId: string) => {
 			marketId: marketObservations.marketId,
 			windowId: marketObservations.windowId,
 			status: marketObservations.status,
+			supportedOutcome: marketObservations.supportedOutcome,
 			eventAt: marketObservations.eventAt,
 			frameRefs: marketObservations.frameRefs,
 			evidence: marketObservations.evidence,

@@ -4,7 +4,9 @@ import { markets } from "@web/server/db/schema";
 import { eq } from "drizzle-orm";
 import z from "zod";
 import { verifyWalletOwnership } from "../../auth/verify-wallet";
+import { saveMarketPriceSnapshot } from "../../modules/market/market.repository";
 import { createTrade } from "../../modules/trades/trade.repository";
+import { getOnChainMarketData } from "../../solana/market-data";
 import {
 	confirmTradeTransaction,
 	getExecutedTradeDetails,
@@ -69,7 +71,7 @@ export const tradeRouter = createTRPCRouter({
 				throw new Error("Market not found in database");
 			}
 
-			await createTrade({
+			const trade = await createTrade({
 				marketId: market.id,
 				walletAddress: tradeDetails.walletAddress,
 				signature: tradeDetails.signature,
@@ -80,6 +82,27 @@ export const tradeRouter = createTRPCRouter({
 				fee: tradeDetails.fee,
 				executedAt: tradeDetails.executedAt,
 			});
+
+			if (trade) {
+				try {
+					const onChainMarket = await getOnChainMarketData(market.marketPda);
+
+					if (
+						onChainMarket?.status === "active" &&
+						onChainMarket.yesPrice !== null &&
+						onChainMarket.noPrice !== null
+					) {
+						await saveMarketPriceSnapshot({
+							marketId: market.id,
+							yesPrice: onChainMarket.yesPrice,
+							noPrice: onChainMarket.noPrice,
+							force: true,
+						});
+					}
+				} catch (error) {
+					console.error("Failed to save post-trade price snapshot:", error);
+				}
+			}
 
 			return confirmation;
 		}),

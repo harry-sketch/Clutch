@@ -8,6 +8,7 @@ import {
   GENERATE_INSIGHTS,
   GET_MARKETS,
   GET_STREAM_CONTEXT,
+  GET_STREAM_INSIGHTS,
   NEW_CHAT_MESSAGE,
   NEW_VIDEO_BATCH,
   type TMessageResponse,
@@ -17,6 +18,7 @@ import {
   generateInsights,
   getMarketsByStream,
   getStreamContext,
+  getStreamInsightsByKey,
   isPhixPage,
   isStreamKey,
   processVideoBatch,
@@ -71,6 +73,16 @@ export const registerMessageListeners = ({
         async () => await getMarketsByStream(stream),
         sendResponse,
       );
+    }
+
+    if (message.type === GET_STREAM_INSIGHTS) {
+      if (!isStreamKey(message.stream)) {
+        return invalidStream(sendResponse);
+      }
+
+      const stream: TStreamKey = message.stream;
+
+      return respond(() => getStreamInsightsByKey(stream), sendResponse);
     }
 
     if (message.type === GENERATE_INSIGHTS) {

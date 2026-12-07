@@ -1,0 +1,37 @@
+import { env } from "../../../env";
+import { processActiveStreams } from "../chat/chat.repository";
+
+const INSIGHTS_INTERVAL_MS = 60_000;
+
+const globalForScheduler = globalThis as typeof globalThis & {
+	insightsScheduler?: ReturnType<typeof setInterval>;
+};
+
+export const startInsightsScheduler = () => {
+	if (env.PHIX_AUTO_INSIGHTS_ENABLED !== "true") return;
+
+	if (globalForScheduler.insightsScheduler) return;
+
+	let isRunning = false;
+
+	const run = async () => {
+		if (isRunning) return;
+
+		isRunning = true;
+
+		try {
+			await processActiveStreams();
+		} catch (error) {
+			console.error("[insights] Scheduler failed", error);
+		} finally {
+			isRunning = false;
+		}
+	};
+
+	globalForScheduler.insightsScheduler = setInterval(
+		() => void run(),
+		INSIGHTS_INTERVAL_MS,
+	);
+
+	console.info("[insights] Scheduler started");
+};

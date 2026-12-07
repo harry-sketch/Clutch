@@ -11,6 +11,7 @@ import {
 	lt,
 	lte,
 	ne,
+	or,
 } from "drizzle-orm";
 import { db } from "../../db";
 import {
@@ -109,10 +110,12 @@ export const saveMarketPriceSnapshot = async ({
 	marketId,
 	noPrice,
 	yesPrice,
+	force = false,
 }: {
 	marketId: string;
 	yesPrice: number;
 	noPrice: number;
+	force?: boolean;
 }) => {
 	if (
 		!Number.isFinite(noPrice) ||
@@ -147,8 +150,9 @@ export const saveMarketPriceSnapshot = async ({
 			const now = new Date();
 
 			if (
+				!force &&
 				latestSnapshpt &&
-				now.getTime() - latestSnapshpt.recordedAt.getTime() < 30000
+				now.getTime() - latestSnapshpt.recordedAt.getTime() < 30_000
 			) {
 				return null;
 			}
@@ -225,7 +229,32 @@ export const getMarketsPendingResolution = async () => {
 			and(
 				lte(markets.expiresAt, cutOff),
 				ne(markets.status, "resolved"),
-				isNull(marketResolutions.id),
+				or(
+					isNull(marketResolutions.id),
+					and(
+						eq(marketResolutions.status, "pending"),
+						inArray(marketResolutions.outcome, ["YES", "NO"]),
+					),
+				),
+			),
+		)
+		.orderBy(asc(markets.expiresAt));
+};
+
+export const getMarketsPendingSettlement = async () => {
+	return db
+		.select({
+			id: markets.id,
+		})
+		.from(markets)
+		.innerJoin(marketResolutions, eq(markets.id, marketResolutions.marketId))
+		.where(
+			and(
+				lte(markets.expiresAt, new Date()),
+				ne(markets.status, "resolved"),
+				eq(marketResolutions.status, "approved"),
+				eq(marketResolutions.approvedBy, "SYSTEM"),
+				inArray(marketResolutions.approvedOutcome, ["YES", "NO"]),
 			),
 		)
 		.orderBy(asc(markets.expiresAt));

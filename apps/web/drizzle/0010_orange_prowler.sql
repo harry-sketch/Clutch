@@ -1,0 +1,2 @@
+CREATE TYPE "public"."supported_outcome" AS ENUM('YES', 'NO', 'NONE');--> statement-breakpoint
+ALTER TABLE "market_observations" ADD COLUMN "supported_outcome" "supported_outcome" DEFAULT 'NONE' NOT NULL;

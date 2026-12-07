@@ -6,6 +6,7 @@ import {
 	getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
 import { ComputeBudgetProgram, PublicKey, Transaction } from "@solana/web3.js";
+import { TRPCError } from "@trpc/server";
 import { pmAmmClient } from "./client";
 import { connection } from "./connection";
 import { MOCK_USDC_MINT, PROGRAM_ID } from "./constants";
@@ -94,7 +95,6 @@ export const prepareClaimTransaction = async ({
 		lastValidBlockHeight,
 	};
 };
-
 export const getExecutedClaimDetails = async (
 	signature: string,
 	walletAddress: string,
@@ -109,13 +109,32 @@ export const getExecutedClaimDetails = async (
 	});
 
 	if (!tx?.meta) {
-		throw new Error("Transaction not found");
+		throw new TRPCError({
+			code: "PRECONDITION_FAILED",
+			message: "CLAIM_TRANSACTION_UNAVAILABLE",
+		});
 	}
 
 	const meta = tx.meta;
 
 	if (meta.err) {
-		throw new Error("Claim transaction failed");
+		const { value } = await connection.getSignatureStatuses([signature], {
+			searchTransactionHistory: true,
+		});
+
+		const status = value[0];
+
+		if (status?.confirmationStatus === "finalized" && status.err) {
+			throw new TRPCError({
+				code: "BAD_REQUEST",
+				message: "CLAIM_TRANSACTION_FINALIZED_FAILED",
+			});
+		}
+
+		throw new TRPCError({
+			code: "PRECONDITION_FAILED",
+			message: "CLAIM_TRANSACTION_FAILED",
+		});
 	}
 
 	const { accountKeys, instructions } = tx.transaction.message;

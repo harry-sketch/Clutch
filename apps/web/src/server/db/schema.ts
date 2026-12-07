@@ -19,6 +19,12 @@ export const createTable = pgTableCreator((name) => `web_${name}`);
 
 export const platformEnum = pgEnum("platform", ["youtube", "twitch", "kick"]);
 
+export const supportedOutcomeEnum = pgEnum("supported_outcome", [
+	"YES",
+	"NO",
+	"NONE",
+]);
+
 export const approvedOutcomeEnum = pgEnum("approved_resolution_outcome", [
 	"YES",
 	"NO",
@@ -233,6 +239,10 @@ export const marketObservations = pgTable(
 			.references(() => observationWindows.id, {
 				onDelete: "cascade",
 			}),
+
+		supportedOutcome: supportedOutcomeEnum("supported_outcome")
+			.default("NONE")
+			.notNull(),
 
 		marketId: uuid("market_id")
 			.notNull()

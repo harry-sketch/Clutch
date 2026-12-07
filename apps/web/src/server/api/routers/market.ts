@@ -74,6 +74,7 @@ export const marketRouter = createTRPCRouter({
 				...market,
 				id: dbMarket.id,
 				outcome: dbMarket.outcome,
+				expiresAt: dbMarket.expiresAt,
 			};
 		}),
 

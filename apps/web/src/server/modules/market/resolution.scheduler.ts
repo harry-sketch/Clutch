@@ -1,4 +1,7 @@
-import { processExpiredMarkets } from "./resolution.service";
+import {
+	processExpiredMarkets,
+	processPendingSettlements,
+} from "./resolution.service";
 
 const RESOLUTION_INTERVAL_MS = 60_000;
 
@@ -20,6 +23,12 @@ export const startResolutionScheduler = () => {
 			await processExpiredMarkets();
 		} catch (error) {
 			console.error("[resolution] Scheduler failed", error);
+		}
+
+		try {
+			await processPendingSettlements();
+		} catch (error) {
+			console.error("[settlement] Scheduler failed", error);
 		} finally {
 			isRunning = false;
 		}

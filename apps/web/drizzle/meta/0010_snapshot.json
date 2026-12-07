@@ -1,0 +1,1175 @@
+{
+	"id": "5b96c15d-11e0-415f-be1e-ada8b2b20081",
+	"prevId": "20fe5a94-ee0b-417b-a50d-01c82495d06b",
+	"version": "7",
+	"dialect": "postgresql",
+	"tables": {
+		"public.chat_messages": {
+			"name": "chat_messages",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"stream_id": {
+					"name": "stream_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"message_id": {
+					"name": "message_id",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"author": {
+					"name": "author",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"message": {
+					"name": "message",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"timestamp": {
+					"name": "timestamp",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {
+				"chat_stream_created_at_idx": {
+					"name": "chat_stream_created_at_idx",
+					"columns": [
+						{
+							"expression": "stream_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"chat_messages_stream_id_streams_id_fk": {
+					"name": "chat_messages_stream_id_streams_id_fk",
+					"tableFrom": "chat_messages",
+					"tableTo": "streams",
+					"columnsFrom": ["stream_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"chat_stream_message_unique": {
+					"name": "chat_stream_message_unique",
+					"nullsNotDistinct": false,
+					"columns": ["stream_id", "message_id"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.claims": {
+			"name": "claims",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"market_id": {
+					"name": "market_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"wallet_address": {
+					"name": "wallet_address",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"signature": {
+					"name": "signature",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"side": {
+					"name": "side",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"amount_claimed": {
+					"name": "amount_claimed",
+					"type": "bigint",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"winning_tokens_burned": {
+					"name": "winning_tokens_burned",
+					"type": "bigint",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"executed_at": {
+					"name": "executed_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {
+				"claims_wallet_address_idx": {
+					"name": "claims_wallet_address_idx",
+					"columns": [
+						{
+							"expression": "wallet_address",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"claims_wallet_market_idx": {
+					"name": "claims_wallet_market_idx",
+					"columns": [
+						{
+							"expression": "wallet_address",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "market_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"claims_market_id_markets_id_fk": {
+					"name": "claims_market_id_markets_id_fk",
+					"tableFrom": "claims",
+					"tableTo": "markets",
+					"columnsFrom": ["market_id"],
+					"columnsTo": ["id"],
+					"onDelete": "no action",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"claims_signature_unique": {
+					"name": "claims_signature_unique",
+					"nullsNotDistinct": false,
+					"columns": ["signature"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.market_observations": {
+			"name": "market_observations",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"window_id": {
+					"name": "window_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"supported_outcome": {
+					"name": "supported_outcome",
+					"type": "supported_outcome",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "'NONE'"
+				},
+				"market_id": {
+					"name": "market_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"status": {
+					"name": "status",
+					"type": "observation_status",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"event_at": {
+					"name": "event_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"frame_refs": {
+					"name": "frame_refs",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"evidence": {
+					"name": "evidence",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"reasoning": {
+					"name": "reasoning",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"uncertainty": {
+					"name": "uncertainty",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {
+				"market_observations_market_idx": {
+					"name": "market_observations_market_idx",
+					"columns": [
+						{
+							"expression": "market_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"market_observations_window_id_observation_windows_id_fk": {
+					"name": "market_observations_window_id_observation_windows_id_fk",
+					"tableFrom": "market_observations",
+					"tableTo": "observation_windows",
+					"columnsFrom": ["window_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"market_observations_market_id_markets_id_fk": {
+					"name": "market_observations_market_id_markets_id_fk",
+					"tableFrom": "market_observations",
+					"tableTo": "markets",
+					"columnsFrom": ["market_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"market_observations_window_market_unique": {
+					"name": "market_observations_window_market_unique",
+					"nullsNotDistinct": false,
+					"columns": ["window_id", "market_id"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.market_price_history": {
+			"name": "market_price_history",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"yes_price": {
+					"name": "yes_price",
+					"type": "double precision",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"no_price": {
+					"name": "no_price",
+					"type": "double precision",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"recorded_at": {
+					"name": "recorded_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"market_id": {
+					"name": "market_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {
+				"market_price_history_market_id_markets_id_fk": {
+					"name": "market_price_history_market_id_markets_id_fk",
+					"tableFrom": "market_price_history",
+					"tableTo": "markets",
+					"columnsFrom": ["market_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"market_price_history_market_recorded_idx": {
+					"name": "market_price_history_market_recorded_idx",
+					"nullsNotDistinct": false,
+					"columns": ["market_id", "recorded_at"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.market_resolutions": {
+			"name": "market_resolutions",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"market_id": {
+					"name": "market_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"outcome": {
+					"name": "outcome",
+					"type": "resolution_outcome",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"approved_outcome": {
+					"name": "approved_outcome",
+					"type": "approved_resolution_outcome",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"approval_reason": {
+					"name": "approval_reason",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"reasoning": {
+					"name": "reasoning",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"evidence_ids": {
+					"name": "evidence_ids",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"uncertainty": {
+					"name": "uncertainty",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"status": {
+					"name": "status",
+					"type": "resolution_status",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "'pending'"
+				},
+				"approved_by": {
+					"name": "approved_by",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"approved_at": {
+					"name": "approved_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {
+				"market_resolutions_market_id_markets_id_fk": {
+					"name": "market_resolutions_market_id_markets_id_fk",
+					"tableFrom": "market_resolutions",
+					"tableTo": "markets",
+					"columnsFrom": ["market_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"market_resolutions_market_id_unique": {
+					"name": "market_resolutions_market_id_unique",
+					"nullsNotDistinct": false,
+					"columns": ["market_id"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.markets": {
+			"name": "markets",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"stream_id": {
+					"name": "stream_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"question": {
+					"name": "question",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"on_chain_name": {
+					"name": "on_chain_name",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"resolution_criteria": {
+					"name": "resolution_criteria",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"resolution_source": {
+					"name": "resolution_source",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"market_id": {
+					"name": "market_id",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"market_pda": {
+					"name": "market_pda",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"signature": {
+					"name": "signature",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"status": {
+					"name": "status",
+					"type": "market_status",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "'active'"
+				},
+				"settlement_signature": {
+					"name": "settlement_signature",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"outcome": {
+					"name": "outcome",
+					"type": "market_outcome",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"expires_at": {
+					"name": "expires_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"resolved_at": {
+					"name": "resolved_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {
+				"markets_stream_created_at_idx": {
+					"name": "markets_stream_created_at_idx",
+					"columns": [
+						{
+							"expression": "stream_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"markets_status_expires_at_idx": {
+					"name": "markets_status_expires_at_idx",
+					"columns": [
+						{
+							"expression": "status",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "expires_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"markets_stream_id_streams_id_fk": {
+					"name": "markets_stream_id_streams_id_fk",
+					"tableFrom": "markets",
+					"tableTo": "streams",
+					"columnsFrom": ["stream_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"markets_market_pda_unique": {
+					"name": "markets_market_pda_unique",
+					"nullsNotDistinct": false,
+					"columns": ["market_pda"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.observation_windows": {
+			"name": "observation_windows",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"stream_id": {
+					"name": "stream_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"batch_id": {
+					"name": "batch_id",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"session_id": {
+					"name": "session_id",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"window_start": {
+					"name": "window_start",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"window_end": {
+					"name": "window_end",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"expected_frames": {
+					"name": "expected_frames",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"usable_frames": {
+					"name": "usable_frames",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"gaps": {
+					"name": "gaps",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"status": {
+					"name": "status",
+					"type": "observation_window_status",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "'processing'"
+				},
+				"model": {
+					"name": "model",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"error": {
+					"name": "error",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {
+				"observation_windows_stream_start_idx": {
+					"name": "observation_windows_stream_start_idx",
+					"columns": [
+						{
+							"expression": "stream_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "window_start",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"observation_windows_stream_id_streams_id_fk": {
+					"name": "observation_windows_stream_id_streams_id_fk",
+					"tableFrom": "observation_windows",
+					"tableTo": "streams",
+					"columnsFrom": ["stream_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"observation_windows_stream_batch_unique": {
+					"name": "observation_windows_stream_batch_unique",
+					"nullsNotDistinct": false,
+					"columns": ["stream_id", "batch_id"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.web_stream_insights": {
+			"name": "web_stream_insights",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"stream_id": {
+					"name": "stream_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"analysis": {
+					"name": "analysis",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {
+				"web_stream_insights_stream_id_streams_id_fk": {
+					"name": "web_stream_insights_stream_id_streams_id_fk",
+					"tableFrom": "web_stream_insights",
+					"tableTo": "streams",
+					"columnsFrom": ["stream_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"web_stream_insights_stream_id_unique": {
+					"name": "web_stream_insights_stream_id_unique",
+					"nullsNotDistinct": false,
+					"columns": ["stream_id"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.streams": {
+			"name": "streams",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"platform": {
+					"name": "platform",
+					"type": "platform",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"identifier": {
+					"name": "identifier",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"title": {
+					"name": "title",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"channel_name": {
+					"name": "channel_name",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"streams_platform_identifier_unique": {
+					"name": "streams_platform_identifier_unique",
+					"nullsNotDistinct": false,
+					"columns": ["platform", "identifier"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.web_trades": {
+			"name": "web_trades",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"market_id": {
+					"name": "market_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"wallet_address": {
+					"name": "wallet_address",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"signature": {
+					"name": "signature",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"side": {
+					"name": "side",
+					"type": "side_enum",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"type": {
+					"name": "type",
+					"type": "type_enum",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"amount_in": {
+					"name": "amount_in",
+					"type": "bigint",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"amount_out": {
+					"name": "amount_out",
+					"type": "bigint",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"fee": {
+					"name": "fee",
+					"type": "bigint",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"executed_at": {
+					"name": "executed_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {
+				"trades_wallet_executed_at_idx": {
+					"name": "trades_wallet_executed_at_idx",
+					"columns": [
+						{
+							"expression": "wallet_address",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "executed_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"trades_wallet_market_idx": {
+					"name": "trades_wallet_market_idx",
+					"columns": [
+						{
+							"expression": "wallet_address",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "market_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"web_trades_market_id_markets_id_fk": {
+					"name": "web_trades_market_id_markets_id_fk",
+					"tableFrom": "web_trades",
+					"tableTo": "markets",
+					"columnsFrom": ["market_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"web_trades_signature_unique": {
+					"name": "web_trades_signature_unique",
+					"nullsNotDistinct": false,
+					"columns": ["signature"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		}
+	},
+	"enums": {
+		"public.approved_resolution_outcome": {
+			"name": "approved_resolution_outcome",
+			"schema": "public",
+			"values": ["YES", "NO", "INVALID"]
+		},
+		"public.market_outcome": {
+			"name": "market_outcome",
+			"schema": "public",
+			"values": ["yes", "no", "invalid"]
+		},
+		"public.market_status": {
+			"name": "market_status",
+			"schema": "public",
+			"values": ["active", "expired", "resolved"]
+		},
+		"public.observation_status": {
+			"name": "observation_status",
+			"schema": "public",
+			"values": ["confirmed", "candidate", "not_observed", "not_assessable"]
+		},
+		"public.observation_window_status": {
+			"name": "observation_window_status",
+			"schema": "public",
+			"values": ["processing", "analyzed", "failed"]
+		},
+		"public.platform": {
+			"name": "platform",
+			"schema": "public",
+			"values": ["youtube", "twitch", "kick"]
+		},
+		"public.resolution_outcome": {
+			"name": "resolution_outcome",
+			"schema": "public",
+			"values": ["YES", "NO", "INVALID", "NEEDS_REVIEW"]
+		},
+		"public.resolution_status": {
+			"name": "resolution_status",
+			"schema": "public",
+			"values": ["pending", "approved", "rejected"]
+		},
+		"public.side_enum": {
+			"name": "side_enum",
+			"schema": "public",
+			"values": ["YES", "NO"]
+		},
+		"public.supported_outcome": {
+			"name": "supported_outcome",
+			"schema": "public",
+			"values": ["YES", "NO", "NONE"]
+		},
+		"public.type_enum": {
+			"name": "type_enum",
+			"schema": "public",
+			"values": ["BUY", "SELL"]
+		}
+	},
+	"schemas": {},
+	"sequences": {},
+	"roles": {},
+	"policies": {},
+	"views": {},
+	"_meta": {
+		"columns": {},
+		"schemas": {},
+		"tables": {}
+	}
+}

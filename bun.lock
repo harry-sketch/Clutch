@@ -81,6 +81,12 @@
     "packages/shared": {
       "name": "@phix/shared",
       "version": "0.0.1",
+      "dependencies": {
+        "react-icons": "^5.0.0",
+      },
+      "peerDependencies": {
+        "react": "*",
+      },
     },
   },
   "packages": {

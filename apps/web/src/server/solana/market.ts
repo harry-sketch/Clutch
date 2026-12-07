@@ -53,21 +53,6 @@ export const getMarket = async (
 };
 
 export const prepareMarketParams = (market: IMarket) => {
-	const expiresAt = Date.parse(market.expiresAt);
-	const now = Date.now();
-
-	const durationSecs = Math.floor((expiresAt - now) / 1000);
-
-	if (!Number.isFinite(durationSecs)) {
-		throw new Error("Invalid market expiration");
-	}
-
-	if (durationSecs < MIN_MARKET_DURATION) {
-		throw new Error(
-			`Market duration must be at least ${MIN_MARKET_DURATION} seconds`,
-		);
-	}
-
 	const name = market.onChainName.trim();
 	const nameBytes = Buffer.byteLength(name, "utf8");
 
@@ -77,7 +62,7 @@ export const prepareMarketParams = (market: IMarket) => {
 
 	return {
 		name,
-		durationSecs,
+		durationSecs: MIN_MARKET_DURATION,
 		initialPriceBps: 5000,
 		depositUsdc: 10,
 	};

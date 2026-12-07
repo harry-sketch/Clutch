@@ -220,17 +220,25 @@ export const getUnrealizedPnL = async (walletAddress: string) => {
 		.select({
 			id: markets.id,
 			marketPda: markets.marketPda,
+			status: markets.status,
+			outcome: markets.outcome,
 		})
 		.from(markets)
 		.where(inArray(markets.id, marketIds));
 
+	const marketRecordMap = new Map(
+		marketRecords.map((market) => [market.id, market]),
+	);
+
 	const marketDataMap = new Map(
 		await Promise.all(
-			marketRecords.map(async (market) => {
-				const data = await getOnChainMarketData(market.marketPda);
+			marketRecords
+				.filter((market) => market.status !== "resolved")
+				.map(async (market) => {
+					const data = await getOnChainMarketData(market.marketPda);
 
-				return [market.id, data] as const;
-			}),
+					return [market.id, data] as const;
+				}),
 		),
 	);
 
@@ -239,13 +247,29 @@ export const getUnrealizedPnL = async (walletAddress: string) => {
 	let totalUnrealizedPnL = 0n;
 
 	for (const position of activePositions) {
-		const market = marketDataMap.get(position.marketId);
+		const marketRecord = marketRecordMap.get(position.marketId);
 
-		if (!market) {
+		if (!marketRecord) {
 			return null;
 		}
 
-		const price = position.side === "YES" ? market.yesPrice : market.noPrice;
+		let price: number | null;
+
+		if (marketRecord.status === "resolved") {
+			if (marketRecord.outcome !== "yes" && marketRecord.outcome !== "no") {
+				return null;
+			}
+
+			price = position.side.toLowerCase() === marketRecord.outcome ? 1 : 0;
+		} else {
+			const market = marketDataMap.get(position.marketId);
+
+			if (!market) {
+				return null;
+			}
+
+			price = position.side === "YES" ? market.yesPrice : market.noPrice;
+		}
 
 		if (price === null || !Number.isFinite(price) || price < 0 || price > 1) {
 			return null;

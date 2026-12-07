@@ -1,5 +1,6 @@
 "use client";
 
+import { MarketCountdown } from "@phix/shared";
 import { useTradePanel } from "@web/app/_hooks/useTradePanel";
 import ClaimWinnings from "../trade/ClaimWinnigs";
 import TradeAction from "../trade/TradeAction";
@@ -137,6 +138,13 @@ const TradePanel = ({ marketPda }: Props) => {
 
 	return (
 		<aside className={panelClassName}>
+			<div className="mb-4 flex items-center justify-between gap-2">
+				<span className="text-sm font-medium text-zinc-400">
+					Trading ends in
+				</span>
+
+				<MarketCountdown expiresAt={new Date(data.expiresAt)} />
+			</div>
 			<TradeSelection
 				isError={isError}
 				isLoading={isLoading}

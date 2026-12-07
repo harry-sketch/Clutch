@@ -7,6 +7,8 @@ export const env = createEnv({
 	 * isn't built with invalid env vars.
 	 */
 	server: {
+		PHIX_AUTO_INSIGHTS_ENABLED: z.enum(["true", "false"]).default("false"),
+		PHIX_AUTO_RESOLUTION_ENABLED: z.enum(["true", "false"]).default("false"),
 		SOLANA_PRIVATE_KEY: z.string(),
 		OPENAI_API_KEY: z.string(),
 		DATABASE_URL: z.string().url(),
@@ -31,6 +33,8 @@ export const env = createEnv({
 	 * middlewares) or client-side so we need to destruct manually.
 	 */
 	runtimeEnv: {
+		PHIX_AUTO_INSIGHTS_ENABLED: process.env.PHIX_AUTO_INSIGHTS_ENABLED,
+		PHIX_AUTO_RESOLUTION_ENABLED: process.env.PHIX_AUTO_RESOLUTION_ENABLED,
 		PRIVY_APP_SECRET: process.env.PRIVY_APP_SECRET,
 		PHIX_ADMIN_USER_ID: process.env.PHIX_ADMIN_USER_ID,
 		NEXT_PUBLIC_PRIVY_APP_ID: process.env.NEXT_PUBLIC_PRIVY_APP_ID,

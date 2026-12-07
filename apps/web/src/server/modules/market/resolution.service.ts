@@ -1,16 +1,24 @@
 import { TRPCError } from "@trpc/server";
+import { env } from "../../../env";
+import { validateResolution } from "../../agents/utils";
 import { app } from "../../agents/workflow";
-import { hasPendingObservationWindows } from "../observation/observation.repository";
+import {
+	getMarketObservations,
+	hasPendingObservationWindows,
+} from "../observation/observation.repository";
 import {
 	getMarketById,
 	getMarketsPendingResolution,
+	getMarketsPendingSettlement,
 	RESOLUTION_GRACE_PERIOD_MS,
 } from "./market.repository";
 import {
 	approveMarketResolution,
+	autoApproveMarketResolution,
 	createMarketResolution,
 	getMarketResolution,
 } from "./resolution.repository";
+import { settleMarket } from "./settlement.service";
 
 export const generateMarketResolution = async (marketId: string) => {
 	const existing = await getMarketResolution(marketId);
@@ -90,8 +98,51 @@ export const processExpiredMarkets = async () => {
 				marketId: market.id,
 				outcome: resolution?.outcome,
 			});
+
+			if (env.PHIX_AUTO_RESOLUTION_ENABLED !== "true") {
+				continue;
+			}
+
+			if (resolution?.outcome !== "YES" && resolution?.outcome !== "NO") {
+				continue;
+			}
+
+			const approval = await autoApproveResolution(market.id);
+
+			if (approval) {
+				console.info("[resolution] Market auto-approved", {
+					marketId: market.id,
+					outcome: approval.approvedOutcome,
+					approvedBy: approval.approvedBy,
+				});
+			}
 		} catch (error) {
 			console.error("[resolution] Market processing failed", {
+				marketId: market.id,
+				error,
+			});
+		}
+	}
+};
+
+export const processPendingSettlements = async () => {
+	if (env.PHIX_AUTO_RESOLUTION_ENABLED !== "true") {
+		return;
+	}
+
+	const markets = await getMarketsPendingSettlement();
+
+	for (const market of markets) {
+		try {
+			const result = await settleMarket(market.id);
+
+			console.info("[settlement] Market settled", {
+				marketId: market.id,
+				outcome: result.outcome,
+				signature: result.settlementSignature,
+			});
+		} catch (error) {
+			console.error("[settlement] Market settlement failed", {
 				marketId: market.id,
 				error,
 			});
@@ -166,4 +217,63 @@ export const approveResolution = async (
 	}
 
 	return result;
+};
+
+export const autoApproveResolution = async (marketId: string) => {
+	const market = await getMarketById(marketId);
+
+	if (!market || market.status === "resolved") {
+		return null;
+	}
+
+	const eligibleAt = market.expiresAt.getTime() + RESOLUTION_GRACE_PERIOD_MS;
+
+	if (Date.now() < eligibleAt) {
+		return null;
+	}
+
+	const resolution = await getMarketResolution(marketId);
+
+	if (resolution?.status !== "pending") {
+		return null;
+	}
+
+	if (resolution.outcome !== "YES" && resolution.outcome !== "NO") {
+		return null;
+	}
+
+	const hasPendingWindows = await hasPendingObservationWindows(
+		market.streamId,
+		market.createdAt,
+		market.expiresAt,
+	);
+
+	if (hasPendingWindows) {
+		return null;
+	}
+
+	const observations = await getMarketObservations(marketId);
+
+	const validatedResolution = validateResolution(
+		{
+			outcome: resolution.outcome,
+			reasoning: resolution.reasoning,
+			evidenceIds: resolution.evidenceIds,
+			uncertainty: resolution.uncertainty,
+		},
+		{
+			resolutionMarket: market,
+			marketObservations: observations,
+		},
+	);
+
+	if (validatedResolution.outcome !== resolution.outcome) {
+		return null;
+	}
+
+	return autoApproveMarketResolution(
+		marketId,
+		resolution.outcome,
+		`Automatic approval: ${validatedResolution.reasoning}`,
+	);
 };

@@ -65,6 +65,14 @@ export const useTrade = () => {
 					walletAddress: address,
 					marketPda,
 				}),
+
+				utils.market.getOnChainMarket.invalidate({
+					marketPda,
+				}),
+
+				utils.market.getPriceHistory.invalidate({
+					marketPda,
+				}),
 			]);
 
 			return { signature: signatureBase58, confirmed: true };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDebounce } from "./useDebounce";
 import { useMarketData } from "./useMarketData";
 import { useMarketTokenBalances } from "./useMarketTokenBalances";
@@ -47,9 +47,45 @@ export const useTradePanel = (marketPda: string) => {
 
 	const { data, isError, isLoading, refetch } = useMarketData(marketPda);
 
-	const status = data?.status;
+	const [now, setNow] = useState(() => Date.now());
 
-	const isActive = status === "active";
+	const expiryTime = data?.expiresAt
+		? new Date(data.expiresAt).getTime()
+		: null;
+
+	useEffect(() => {
+		if (
+			data?.status !== "active" ||
+			expiryTime === null ||
+			!Number.isFinite(expiryTime)
+		) {
+			return;
+		}
+
+		setNow(Date.now());
+
+		if (Date.now() >= expiryTime) return;
+
+		const interval = setInterval(() => {
+			const currentTime = Date.now();
+
+			setNow(currentTime);
+
+			if (currentTime >= expiryTime) {
+				clearInterval(interval);
+			}
+		}, 1000);
+
+		return () => clearInterval(interval);
+	}, [data?.status, expiryTime]);
+
+	const status =
+		data?.status === "active" && expiryTime !== null && now >= expiryTime
+			? "expired"
+			: data?.status;
+
+	const isActive =
+		status === "active" && expiryTime !== null && Number.isFinite(expiryTime);
 
 	const yesPrice = data?.yesPrice;
 
@@ -138,7 +174,9 @@ export const useTradePanel = (marketPda: string) => {
 				: "noToUsdc";
 
 	const handleTrade = async () => {
-		if (!canTrade) return;
+		if (!canTrade || expiryTime === null || Date.now() >= expiryTime) {
+			return;
+		}
 
 		setTradeError(null);
 		setTradeSignature(null);
@@ -149,6 +187,7 @@ export const useTradePanel = (marketPda: string) => {
 				direction,
 				amount: Number(amount),
 			});
+
 			setTradeSignature(result.signature);
 
 			void refetch();
@@ -166,8 +205,11 @@ export const useTradePanel = (marketPda: string) => {
 		if (!isConnected) return "Connecting wallet...";
 		if (isPending) return "Processing...";
 		if (isBalanceLoading) return "Fetching balance...";
-		if (isBalanceError || availableBalance === null)
+
+		if (isBalanceError || availableBalance === null) {
 			return "Balance unavailable";
+		}
+
 		if (insufficientBalance) return "Insufficient balance";
 		if (isQuotePending || isQuoteFetching) return "Calculating...";
 		if (!validQuote) return "Invalid quote";
@@ -179,7 +221,9 @@ export const useTradePanel = (marketPda: string) => {
 		!ready || !isActive || isError || isPending || (authenticated && !canTrade);
 
 	const handleAction = () => {
-		if (isTradeDisabled) return;
+		if (isTradeDisabled || expiryTime === null || Date.now() >= expiryTime) {
+			return;
+		}
 
 		if (!authenticated) {
 			login();

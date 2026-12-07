@@ -1,9 +1,14 @@
-import { formatMarketQuestion } from "@phix/shared";
+"use client";
+
+import { formatMarketQuestion, MarketCountdown } from "@phix/shared";
+import { useMarketData } from "@web/app/_hooks/useMarketData";
+import { useEffect, useState } from "react";
 
 interface Props {
 	expiresAt: Date;
 	question: string;
 	status: "active" | "expired" | "resolved";
+	marketPda: string;
 }
 
 const statusConfig = {
@@ -12,7 +17,7 @@ const statusConfig = {
 		className: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
 	},
 	expired: {
-		label: "Expired Market",
+		label: "Awaiting Resolution",
 		className: "border-amber-500/20 bg-amber-500/10 text-amber-400",
 	},
 	resolved: {
@@ -21,11 +26,32 @@ const statusConfig = {
 	},
 };
 
-const MarketHeader: React.FC<Props> = ({ question, expiresAt, status }) => {
+const MarketHeader = ({ question, expiresAt, status, marketPda }: Props) => {
+	const { data } = useMarketData(marketPda);
+
+	const marketStatus = data?.status ?? status;
+	const expiry = new Date(data?.expiresAt ?? expiresAt);
+	const expiryTime = expiry.getTime();
+
+	const [now, setNow] = useState<number | null>(null);
+
+	useEffect(() => {
+		setNow(Date.now());
+
+		if (marketStatus !== "active") return;
+
+		const timeout = setTimeout(
+			() => setNow(Date.now()),
+			Math.max(0, expiryTime - Date.now()),
+		);
+
+		return () => clearTimeout(timeout);
+	}, [expiryTime, marketStatus]);
+
 	const effectiveStatus =
-		status === "active" && expiresAt.getTime() <= Date.now()
+		marketStatus === "active" && now !== null && now >= expiryTime
 			? "expired"
-			: status;
+			: marketStatus;
 
 	const config = statusConfig[effectiveStatus];
 
@@ -33,15 +59,19 @@ const MarketHeader: React.FC<Props> = ({ question, expiresAt, status }) => {
 		dateStyle: "medium",
 		timeStyle: "short",
 		timeZone: "Asia/Kolkata",
-	}).format(expiresAt);
+	}).format(expiry);
 
 	return (
 		<div className="mb-4 flex shrink-0 flex-col gap-2">
-			<span
-				className={`self-start rounded-md border px-3 py-1 text-xs font-medium ${config.className}`}
-			>
-				{config.label}
-			</span>
+			<div className="flex flex-wrap items-center gap-3">
+				<span
+					className={`rounded-md border px-3 py-1 text-xs font-medium ${config.className}`}
+				>
+					{config.label}
+				</span>
+
+				{effectiveStatus === "active" && <MarketCountdown expiresAt={expiry} />}
+			</div>
 
 			<h1 className="max-w-5xl text-xl leading-snug font-semibold sm:text-2xl">
 				{formatMarketQuestion(question)}

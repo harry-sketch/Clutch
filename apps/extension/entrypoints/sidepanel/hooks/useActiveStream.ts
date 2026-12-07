@@ -9,8 +9,14 @@ import {
 } from "@/utils";
 
 export const useActiveStream = () => {
-  const [isPhixPage, setIsPhixPage] = useState<boolean>(false);
+  const [isPhixPage, setIsPhixPage] = useState(false);
+
+  const [isLoading, setIsLoading] = useState(true);
+
+  const [error, setError] = useState<string | null>(null);
+
   const windowIdRef = useRef<number | undefined>(undefined);
+
   const contextRequestId = useRef<number>(0);
 
   const [activeStream, setActiveStream] = useState<IStreamContext | null>(null);
@@ -19,50 +25,66 @@ export const useActiveStream = () => {
     const nextRequestId = ++contextRequestId.current;
 
     const fetchContext = async () => {
-      const currentWindow = await browser.windows
-        .getCurrent()
-        .catch(() => null);
+      try {
+        const currentWindow = await browser.windows
+          .getCurrent()
+          .catch(() => null);
 
-      windowIdRef.current = currentWindow?.id;
+        if (nextRequestId !== contextRequestId.current) return;
 
-      if (nextRequestId !== contextRequestId.current) return;
+        windowIdRef.current = currentWindow?.id;
 
-      const response = await sendBackgroundRequest<{
-        stream: IStreamContext | null;
-        isPhixPage: boolean;
-      }>({
-        type: GET_STREAM_CONTEXT,
-        windowId: currentWindow?.id,
-      });
+        const response = await sendBackgroundRequest<{
+          stream: IStreamContext | null;
+          isPhixPage: boolean;
+        }>({
+          type: GET_STREAM_CONTEXT,
+          windowId: currentWindow?.id,
+        });
 
-      if (nextRequestId !== contextRequestId.current) return;
+        if (nextRequestId !== contextRequestId.current) return;
 
-      if (!response.ok) {
-        console.error(response.error);
-        return;
+        if (!response.ok) {
+          setError(response.error);
+          return;
+        }
+
+        const context = isStreamKey(response.data.stream)
+          ? response.data.stream
+          : null;
+
+        setIsPhixPage(response.data.isPhixPage === true);
+
+        setActiveStream((prev) => mergeStreamContext(prev, context));
+
+        setError(null);
+      } catch (error) {
+        if (nextRequestId !== contextRequestId.current) return;
+
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Unable to detect active stream",
+        );
+      } finally {
+        if (nextRequestId === contextRequestId.current) {
+          setIsLoading(false);
+        }
       }
-
-      const context = isStreamKey(response.data) ? response.data : null;
-
-      setIsPhixPage(response.data.isPhixPage === true);
-
-      setActiveStream((prev) =>
-        mergeStreamContext(prev, context as IStreamContext | null),
-      );
     };
 
     void fetchContext();
 
     return () => {
-      if (nextRequestId === contextRequestId.current) {
-        contextRequestId.current++;
-      }
+      contextRequestId.current++;
     };
   }, []);
 
   useEffect(() => {
     const handleMsg: TMessageListener = (message, sender) => {
-      if (!isRecord(message) || message.type !== GET_STREAM_CONTEXT) return;
+      if (!isRecord(message) || message.type !== GET_STREAM_CONTEXT) {
+        return;
+      }
 
       if (!("payload" in message)) return;
 
@@ -91,6 +113,9 @@ export const useActiveStream = () => {
       setActiveStream((prev) =>
         mergeStreamContext(prev, payload as IStreamContext | null),
       );
+
+      setError(null);
+      setIsLoading(false);
     };
 
     browser.runtime.onMessage.addListener(handleMsg);
@@ -100,5 +125,10 @@ export const useActiveStream = () => {
     };
   }, []);
 
-  return { activeStream, isPhixPage };
+  return {
+    activeStream,
+    isPhixPage,
+    isLoading,
+    error,
+  };
 };

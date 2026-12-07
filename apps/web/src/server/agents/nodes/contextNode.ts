@@ -65,9 +65,9 @@ export const contextNode = async (state: TPhixState) => {
 		return { stream, observationMarkets };
 	}
 
-	const messages = getRecentChatMessages(streamId, 100);
+	const messages = await getRecentChatMessages(streamId, 100);
 
-	if ((await messages).length === 0) {
+	if (messages.length === 0) {
 		throw new Error("Not enough chat context to generate insights yet");
 	}
 
