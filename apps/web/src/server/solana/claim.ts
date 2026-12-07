@@ -112,7 +112,9 @@ export const getExecutedClaimDetails = async (
 		throw new Error("Transaction not found");
 	}
 
-	if (tx.meta.err) {
+	const meta = tx.meta;
+
+	if (meta.err) {
 		throw new Error("Claim transaction failed");
 	}
 
@@ -195,13 +197,13 @@ export const getExecutedClaimDetails = async (
 	const winningMint =
 		side === "YES" ? pmAmmClient.yesMint(market) : pmAmmClient.noMint(market);
 
-	const { preTokenBalances, postTokenBalances } = tx.meta;
+	const { preTokenBalances, postTokenBalances } = meta;
 
 	if (!preTokenBalances || !postTokenBalances) {
 		throw new Error("Token balance metadata not found");
 	}
 
-	const getBalanceChange = (mint: PublicKey) => {
+	const getBalanceChange = (mint: PublicKey, allowClosedAccount = false) => {
 		const ata = getAssociatedTokenAddressSync(mint, signer);
 
 		const accountIndex = accountKeys.findIndex((account) =>
@@ -220,26 +222,37 @@ export const getExecutedClaimDetails = async (
 			(balance) => balance.accountIndex === accountIndex,
 		);
 
-		if (!post) {
-			throw new Error("Post transaction balance not found");
-		}
-
 		if (
-			post.mint !== mint.toBase58() ||
-			(pre && pre.mint !== mint.toBase58())
+			(pre && pre.mint !== mint.toBase58()) ||
+			(post && post.mint !== mint.toBase58())
 		) {
 			throw new Error("Token mint mismatch");
 		}
 
-		return (
-			BigInt(post.uiTokenAmount.amount) -
-			BigInt(pre?.uiTokenAmount.amount ?? "0")
-		);
+		if (!post) {
+			const preLamports = meta.preBalances[accountIndex];
+			const postLamports = meta.postBalances[accountIndex];
+
+			const isClosed =
+				preLamports !== undefined && preLamports > 0 && postLamports === 0;
+
+			if (!allowClosedAccount || !pre || !isClosed) {
+				throw new Error(
+					`Post transaction balance not found for mint: ${mint.toBase58()}`,
+				);
+			}
+		}
+
+		const preAmount = BigInt(pre?.uiTokenAmount.amount ?? "0");
+
+		const postAmount = BigInt(post?.uiTokenAmount.amount ?? "0");
+
+		return postAmount - preAmount;
 	};
 
 	const amountClaimed = getBalanceChange(MOCK_USDC_MINT);
 
-	const winningTokensBurned = -getBalanceChange(winningMint);
+	const winningTokensBurned = -getBalanceChange(winningMint, true);
 
 	if (
 		amountClaimed <= 0n ||

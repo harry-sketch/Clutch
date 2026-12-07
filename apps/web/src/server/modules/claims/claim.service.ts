@@ -9,7 +9,12 @@ type TConfirmClaimInput = TConfirmTradeInput & {
 	marketId: string;
 };
 
-export const confirmClaim = async (input: TConfirmClaimInput) => {
+type TRecoverClaimInput = Pick<
+	TConfirmClaimInput,
+	"marketId" | "signature" | "walletAddress"
+>;
+
+export const recoverClaim = async (input: TRecoverClaimInput) => {
 	const { marketId, signature, walletAddress } = input;
 
 	const market = await getMarketById(marketId);
@@ -18,6 +23,13 @@ export const confirmClaim = async (input: TConfirmClaimInput) => {
 		throw new TRPCError({
 			code: "NOT_FOUND",
 			message: "Market not found",
+		});
+	}
+
+	if (market.status !== "resolved") {
+		throw new TRPCError({
+			code: "PRECONDITION_FAILED",
+			message: "Market is not resolved",
 		});
 	}
 
@@ -36,8 +48,6 @@ export const confirmClaim = async (input: TConfirmClaimInput) => {
 
 		return existing;
 	}
-
-	await confirmTradeTransaction(input);
 
 	const details = await getExecutedClaimDetails(
 		signature,
@@ -64,4 +74,10 @@ export const confirmClaim = async (input: TConfirmClaimInput) => {
 	}
 
 	return claim;
+};
+
+export const confirmClaim = async (input: TConfirmClaimInput) => {
+	await confirmTradeTransaction(input);
+
+	return recoverClaim(input);
 };

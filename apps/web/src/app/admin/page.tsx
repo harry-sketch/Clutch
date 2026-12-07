@@ -22,8 +22,38 @@ const AdminTestPage = () => {
 
 	const approve = api.resolution.approve.useMutation();
 	const settle = api.resolution.settle.useMutation();
+	const recoverClaim = api.claim.recoverClaim.useMutation();
+	const { address } = usePhixWallet();
 
-	const isPending = approve.isPending || settle.isPending;
+	const isPending =
+		approve.isPending || settle.isPending || recoverClaim.isPending;
+
+	const handleRecoverClaim = async () => {
+		setError(null);
+		setMessage(null);
+
+		if (!address) {
+			setError("Wallet not connected");
+			return;
+		}
+
+		try {
+			const claim = await recoverClaim.mutateAsync({
+				marketId: marketId.trim(),
+				walletAddress: address,
+				signature:
+					"HL7nsrwZyR8yiVGPCMug67VW5uS4J5mQUscCQFZri5RYu8dJTYm91fjKQRptozeDx6TjzL4sVxM1Ug4KhetJzgq",
+			});
+
+			setMessage(
+				`Claim recovered: ${Number(claim.amountClaimed) / 1_000_000} USDC`,
+			);
+		} catch (error) {
+			setError(
+				error instanceof Error ? error.message : "Claim recovery failed",
+			);
+		}
+	};
 
 	const handleApprove = async () => {
 		setError(null);
@@ -163,6 +193,15 @@ const AdminTestPage = () => {
 					type="button"
 				>
 					{settle.isPending ? "Settling on-chain..." : "Settle Market"}
+				</button>
+
+				<button
+					className="w-full cursor-pointer rounded-xl bg-amber-600 p-3 font-semibold text-white disabled:opacity-50"
+					disabled={isPending || !address}
+					onClick={() => void handleRecoverClaim()}
+					type="button"
+				>
+					{recoverClaim.isPending ? "Recovering claim..." : "Recover Claim"}
 				</button>
 			</div>
 		</main>
