@@ -3,6 +3,7 @@ import { model } from "../llm";
 import { RESOLUTION_SYSTEM_PROMPT } from "../prompts/resolution.prompt";
 import { createResolutionSchema, type TResolution } from "../schemas";
 import type { phixState } from "../state";
+import { validateResolution } from "../utils";
 
 export const resolutionNode = async (state: typeof phixState.State) => {
 	const { resolutionMarket, marketObservations, evidenceCoverage } = state;
@@ -42,5 +43,5 @@ export const resolutionNode = async (state: typeof phixState.State) => {
 			new HumanMessage(JSON.stringify(context)),
 		]);
 
-	return { resolution };
+	return { resolution: validateResolution(resolution, state) };
 };

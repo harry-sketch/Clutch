@@ -19,6 +19,19 @@ export const createTable = pgTableCreator((name) => `web_${name}`);
 
 export const platformEnum = pgEnum("platform", ["youtube", "twitch", "kick"]);
 
+export const resolutionOutcomeEnum = pgEnum("resolution_outcome", [
+	"YES",
+	"NO",
+	"INVALID",
+	"NEEDS_REVIEW",
+]);
+
+export const resolutionStatusEnum = pgEnum("resolution_status", [
+	"pending",
+	"approved",
+	"rejected",
+]);
+
 export const marketStatusEnum = pgEnum("market_status", [
 	"active",
 	"expired",
@@ -324,3 +337,30 @@ export const trades = createTable(
 		index("trades_wallet_market_idx").on(table.walletAddress, table.marketId),
 	],
 );
+
+export const marketResolutions = pgTable("market_resolutions", {
+	id: uuid("id").defaultRandom().primaryKey(),
+
+	marketId: uuid("market_id")
+		.notNull()
+		.unique()
+		.references(() => markets.id, { onDelete: "cascade" }),
+
+	outcome: resolutionOutcomeEnum("outcome").notNull(),
+
+	reasoning: text("reasoning").notNull(),
+
+	evidenceIds: jsonb("evidence_ids").$type<string[]>().notNull(),
+
+	uncertainty: text("uncertainty").notNull(),
+
+	status: resolutionStatusEnum("status").default("pending").notNull(),
+
+	createdAt: timestamp("created_at", { withTimezone: true })
+		.defaultNow()
+		.notNull(),
+
+	updatedAt: timestamp("updated_at", { withTimezone: true })
+		.defaultNow()
+		.notNull(),
+});

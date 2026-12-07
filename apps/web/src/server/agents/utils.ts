@@ -1,6 +1,6 @@
 import type { IVideoFrame } from "@phix/shared";
-import type { TObservation } from "./schemas";
-import type { TPhixState } from "./state";
+import type { TObservation, TResolution } from "./schemas";
+import type { phixState, TPhixState } from "./state";
 
 interface IObservationWindow {
 	windowStart: Date;
@@ -162,4 +162,72 @@ export const calculateEvidenceCoverage = (
 		frameCoveragePercentage:
 			expectedFrames > 0 ? (usableFrames / expectedFrames) * 100 : 0,
 	};
+};
+
+export const validateResolution = (
+	resolution: TResolution,
+	state: typeof phixState.State,
+): TResolution => {
+	const { resolutionMarket, marketObservations } = state;
+
+	const needsReview = (reason: string): TResolution => ({
+		outcome: "NEEDS_REVIEW",
+		reasoning: reason,
+		evidenceIds: [],
+		uncertainty: resolution.uncertainty,
+	});
+
+	if (!resolutionMarket) {
+		throw new Error("Resolution market is required");
+	}
+
+	const observations = marketObservations ?? [];
+
+	const evidenceMap = new Map(
+		observations.map((observation) => [observation.id, observation]),
+	);
+
+	const uniqueIds = new Set(resolution.evidenceIds);
+
+	if (uniqueIds.size !== resolution.evidenceIds.length) {
+		return needsReview("Duplicate evidence references.");
+	}
+
+	for (const id of uniqueIds) {
+		const observation = evidenceMap.get(id);
+
+		if (!observation || observation.marketId !== resolutionMarket.id) {
+			return needsReview("Invalid evidence reference.");
+		}
+	}
+
+	if (resolution.outcome === "NEEDS_REVIEW") {
+		return resolution;
+	}
+
+	if (uniqueIds.size === 0) {
+		return needsReview("No supporting evidence provided.");
+	}
+
+	if (resolution.outcome === "YES") {
+		const hasConfirmedEvidence = observations.some(
+			(observation) =>
+				uniqueIds.has(observation.id) &&
+				observation.status === "confirmed" &&
+				observation.frameRefs.length > 0 &&
+				observation.eventAt !== null &&
+				observation.eventAt.getTime() >= resolutionMarket.createdAt.getTime() &&
+				observation.eventAt.getTime() < resolutionMarket.expiresAt.getTime(),
+		);
+
+		if (!hasConfirmedEvidence) {
+			return needsReview("No confirmed evidence with valid event timing.");
+		}
+
+		return resolution;
+	}
+
+	return needsReview(
+		`${resolution.outcome} requires additional evidence verification.`,
+	);
 };
