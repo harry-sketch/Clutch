@@ -7,9 +7,11 @@ import type {
 } from "@phix/shared";
 import {
   BASE_URL,
+  GET_MARKETS,
   GET_STREAM_CONTEXT,
   GET_STREAM_METADATA,
   NEW_CHAT_MESSAGE,
+  NEW_VIDEO_BATCH,
   PLATFORMS,
   type TMarketView,
   type TMessageResponse,
@@ -608,3 +610,41 @@ export const toMarkets = (value: unknown): TMarketView[] =>
           typeof market.question === "string",
       )
     : [];
+
+export const sendVideoBatch = async (batch: IVideoObservationBatch) => {
+  const response = await sendBackgroundRequest<
+    Awaited<ReturnType<typeof processVideoBatch>>
+  >({
+    type: NEW_VIDEO_BATCH,
+    payload: batch,
+  });
+
+  if (!response.ok) {
+    console.error("[Phix] Video ingestion failed", {
+      batchId: batch.batchId,
+      error: response.error,
+    });
+
+    return;
+  }
+
+  console.info("[Phix] Video batch analyzed", response.data);
+};
+
+export const hasActiveMarkets = async (
+  stream: TStreamKey,
+): Promise<boolean> => {
+  const response = await sendBackgroundRequest<TMarketView[]>({
+    type: GET_MARKETS,
+    stream,
+  });
+
+  if (!response.ok) {
+    throw new Error(response.error);
+  }
+
+  return response.data.some(
+    (market) =>
+      market.status === "active" && Date.parse(market.expiresAt) > Date.now(),
+  );
+};
