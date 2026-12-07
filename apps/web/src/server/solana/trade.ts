@@ -222,8 +222,6 @@ export const getExecutedTradeDetails = async (
 
 	const { accountKeys, instructions } = txns.transaction.message;
 
-	// 1. Verify transaction signer
-
 	const isValidSigner = accountKeys.some(
 		(account) => account.pubkey.toBase58() === walletAddress && account.signer,
 	);
@@ -231,8 +229,6 @@ export const getExecutedTradeDetails = async (
 	if (!isValidSigner) {
 		throw new Error("Invalid transaction signer");
 	}
-
-	// 2. Decode pm-AMM swap instruction
 
 	const instructionCoder = new BorshInstructionCoder(pmAmmClient.program.idl);
 
@@ -266,8 +262,6 @@ export const getExecutedTradeDetails = async (
 		throw new Error("Invalid swap instruction");
 	}
 
-	// Reject unrelated instructions that could affect balances
-
 	for (const instruction of instructions) {
 		const programId = instruction.programId;
 
@@ -297,8 +291,6 @@ export const getExecutedTradeDetails = async (
 		throw new Error("Unsupported transaction instruction");
 	}
 
-	// 3. Extract trade direction and input amount
-
 	const data = swap.decoded.data;
 
 	if (
@@ -317,8 +309,6 @@ export const getExecutedTradeDetails = async (
 	if (amountIn <= 0n) {
 		throw new Error("Invalid executed trade input amount");
 	}
-
-	// 4. Extract accounts using SDK IDL
 
 	const swapIdl = pmAmmClient.program.idl.instructions.find(
 		(instruction) => instruction.name === "swap",
@@ -361,8 +351,6 @@ export const getExecutedTradeDetails = async (
 
 	const tokenProgram = getSwapAccount("tokenProgram");
 
-	// 5. Verify swap signer and market
-
 	if (signer.toBase58() !== walletAddress) {
 		throw new Error("Invalid swap signer");
 	}
@@ -392,8 +380,6 @@ export const getExecutedTradeDetails = async (
 		throw new Error("Invalid outcome token mints");
 	}
 
-	// Verify user associated token accounts
-
 	if (
 		!userCollateral.equals(
 			getAssociatedTokenAddressSync(collateralMint, signer),
@@ -403,8 +389,6 @@ export const getExecutedTradeDetails = async (
 	) {
 		throw new Error("Invalid user token accounts");
 	}
-
-	// 6. Helper to calculate actual token balance changes
 
 	const preTokenBalances = meta.preTokenBalances;
 	const postTokenBalances = meta.postTokenBalances;
@@ -450,8 +434,6 @@ export const getExecutedTradeDetails = async (
 		return postAmount - preAmount;
 	};
 
-	// 7. Calculate actual executed amounts
-
 	const collateralChange = getTokenBalanceChange(
 		userCollateral,
 		collateralMint,
@@ -473,9 +455,6 @@ export const getExecutedTradeDetails = async (
 	if (amountOut <= 0n) {
 		throw new Error("Invalid executed output amount");
 	}
-
-	// 8. Calculate actual trading fee
-	// DAO fee + creator fee
 
 	const feeAccounts = new Map<string, PublicKey>();
 
@@ -502,15 +481,11 @@ export const getExecutedTradeDetails = async (
 		fee += balanceChange;
 	}
 
-	// 9. Extract transaction execution timestamp
-
 	if (txns.blockTime == null) {
 		throw new Error("Transaction execution time not found");
 	}
 
 	const executedAt = new Date(txns.blockTime * 1000);
-
-	// 10. Return verified trade details
 
 	return {
 		signature,

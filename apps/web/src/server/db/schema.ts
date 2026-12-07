@@ -1,17 +1,17 @@
 import type { IVideoGap } from "@phix/shared";
 import {
-	bigint,
-	doublePrecision,
-	index,
-	integer,
-	jsonb,
-	pgEnum,
-	pgTable,
-	pgTableCreator,
-	text,
-	timestamp,
-	unique,
-	uuid,
+  bigint,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  pgTableCreator,
+  text,
+  timestamp,
+  unique,
+  uuid,
 } from "drizzle-orm/pg-core";
 import type { TAnalysis } from "../agents/schemas";
 
@@ -20,34 +20,34 @@ export const createTable = pgTableCreator((name) => `web_${name}`);
 export const platformEnum = pgEnum("platform", ["youtube", "twitch", "kick"]);
 
 export const approvedOutcomeEnum = pgEnum("approved_resolution_outcome", [
-	"YES",
-	"NO",
-	"INVALID",
+  "YES",
+  "NO",
+  "INVALID",
 ]);
 
 export const resolutionOutcomeEnum = pgEnum("resolution_outcome", [
-	"YES",
-	"NO",
-	"INVALID",
-	"NEEDS_REVIEW",
+  "YES",
+  "NO",
+  "INVALID",
+  "NEEDS_REVIEW",
 ]);
 
 export const resolutionStatusEnum = pgEnum("resolution_status", [
-	"pending",
-	"approved",
-	"rejected",
+  "pending",
+  "approved",
+  "rejected",
 ]);
 
 export const marketStatusEnum = pgEnum("market_status", [
-	"active",
-	"expired",
-	"resolved",
+  "active",
+  "expired",
+  "resolved",
 ]);
 
 export const marketOutcomeEnum = pgEnum("market_outcome", [
-	"yes",
-	"no",
-	"invalid",
+  "yes",
+  "no",
+  "invalid",
 ]);
 
 export const sideEnum = pgEnum("side_enum", ["YES", "NO"]);
@@ -55,317 +55,351 @@ export const sideEnum = pgEnum("side_enum", ["YES", "NO"]);
 export const typeEnum = pgEnum("type_enum", ["BUY", "SELL"]);
 
 export const streams = pgTable(
-	"streams",
-	{
-		id: uuid("id").defaultRandom().primaryKey(),
-		platform: platformEnum("platform").notNull(),
-		identifier: text("identifier").notNull(),
-		title: text("title"),
-		channelName: text("channel_name"),
-		createdAt: timestamp("created_at", {
-			withTimezone: true,
-		})
-			.defaultNow()
-			.notNull(),
-		updatedAt: timestamp("updated_at", {
-			withTimezone: true,
-		})
-			.defaultNow()
-			.notNull(),
-	},
-	(table) => [
-		unique("streams_platform_identifier_unique").on(
-			table.platform,
-			table.identifier,
-		),
-	],
+  "streams",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    platform: platformEnum("platform").notNull(),
+    identifier: text("identifier").notNull(),
+    title: text("title"),
+    channelName: text("channel_name"),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("streams_platform_identifier_unique").on(
+      table.platform,
+      table.identifier,
+    ),
+  ],
 );
 
 export const chatMessages = pgTable(
-	"chat_messages",
-	{
-		id: uuid("id").defaultRandom().primaryKey(),
-		streamId: uuid("stream_id")
-			.notNull()
-			.references(() => streams.id, {
-				onDelete: "cascade",
-			}),
-		messageId: text("message_id").notNull(),
-		author: text("author").notNull(),
-		message: text("message").notNull(),
-		timestamp: text("timestamp").notNull(),
-		createdAt: timestamp("created_at", {
-			withTimezone: true,
-		})
-			.defaultNow()
-			.notNull(),
-	},
-	(table) => [
-		unique("chat_stream_message_unique").on(table.streamId, table.messageId),
-		index("chat_stream_created_at_idx").on(table.streamId, table.createdAt),
-	],
+  "chat_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    streamId: uuid("stream_id")
+      .notNull()
+      .references(() => streams.id, {
+        onDelete: "cascade",
+      }),
+    messageId: text("message_id").notNull(),
+    author: text("author").notNull(),
+    message: text("message").notNull(),
+    timestamp: text("timestamp").notNull(),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("chat_stream_message_unique").on(table.streamId, table.messageId),
+    index("chat_stream_created_at_idx").on(table.streamId, table.createdAt),
+  ],
 );
 
 export const markets = pgTable(
-	"markets",
-	{
-		id: uuid("id").defaultRandom().primaryKey(),
-		streamId: uuid("stream_id")
-			.notNull()
-			.references(() => streams.id, {
-				onDelete: "cascade",
-			}),
-		question: text("question").notNull(),
-		onChainName: text("on_chain_name").notNull(),
-		resolutionCriteria: text("resolution_criteria").notNull(),
-		resolutionSource: text("resolution_source").notNull(),
-		marketId: text("market_id").notNull(),
-		marketPda: text("market_pda").notNull().unique(),
-		signature: text("signature").notNull(),
-		status: marketStatusEnum("status").notNull().default("active"),
-		settlementSignature: text("settlement_signature"),
-		outcome: marketOutcomeEnum("outcome"),
-		expiresAt: timestamp("expires_at", {
-			withTimezone: true,
-		}).notNull(),
-		resolvedAt: timestamp("resolved_at", {
-			withTimezone: true,
-		}),
-		createdAt: timestamp("created_at", {
-			withTimezone: true,
-		})
-			.defaultNow()
-			.notNull(),
+  "markets",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    streamId: uuid("stream_id")
+      .notNull()
+      .references(() => streams.id, {
+        onDelete: "cascade",
+      }),
+    question: text("question").notNull(),
+    onChainName: text("on_chain_name").notNull(),
+    resolutionCriteria: text("resolution_criteria").notNull(),
+    resolutionSource: text("resolution_source").notNull(),
+    marketId: text("market_id").notNull(),
+    marketPda: text("market_pda").notNull().unique(),
+    signature: text("signature").notNull(),
+    status: marketStatusEnum("status").notNull().default("active"),
+    settlementSignature: text("settlement_signature"),
+    outcome: marketOutcomeEnum("outcome"),
+    expiresAt: timestamp("expires_at", {
+      withTimezone: true,
+    }).notNull(),
+    resolvedAt: timestamp("resolved_at", {
+      withTimezone: true,
+    }),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
 
-		updatedAt: timestamp("updated_at", {
-			withTimezone: true,
-		})
-			.defaultNow()
-			.notNull(),
-	},
-	(table) => [
-		index("markets_stream_created_at_idx").on(table.streamId, table.createdAt),
-		index("markets_status_expires_at_idx").on(table.status, table.expiresAt),
-	],
+    updatedAt: timestamp("updated_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("markets_stream_created_at_idx").on(table.streamId, table.createdAt),
+    index("markets_status_expires_at_idx").on(table.status, table.expiresAt),
+  ],
 );
 
 export const observationWindowStatusEnum = pgEnum("observation_window_status", [
-	"processing",
-	"analyzed",
-	"failed",
+  "processing",
+  "analyzed",
+  "failed",
 ]);
 
 export const observationStatusEnum = pgEnum("observation_status", [
-	"confirmed",
-	"candidate",
-	"not_observed",
-	"not_assessable",
+  "confirmed",
+  "candidate",
+  "not_observed",
+  "not_assessable",
 ]);
 
 export const observationWindows = pgTable(
-	"observation_windows",
-	{
-		id: uuid("id").defaultRandom().primaryKey(),
+  "observation_windows",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
 
-		streamId: uuid("stream_id")
-			.notNull()
-			.references(() => streams.id, { onDelete: "cascade" }),
+    streamId: uuid("stream_id")
+      .notNull()
+      .references(() => streams.id, { onDelete: "cascade" }),
 
-		batchId: text("batch_id").notNull(),
-		sessionId: text("session_id").notNull(),
+    batchId: text("batch_id").notNull(),
+    sessionId: text("session_id").notNull(),
 
-		windowStart: timestamp("window_start", {
-			withTimezone: true,
-		}).notNull(),
+    windowStart: timestamp("window_start", {
+      withTimezone: true,
+    }).notNull(),
 
-		windowEnd: timestamp("window_end", {
-			withTimezone: true,
-		}).notNull(),
+    windowEnd: timestamp("window_end", {
+      withTimezone: true,
+    }).notNull(),
 
-		expectedFrames: integer("expected_frames").notNull(),
-		usableFrames: integer("usable_frames").notNull(),
+    expectedFrames: integer("expected_frames").notNull(),
+    usableFrames: integer("usable_frames").notNull(),
 
-		gaps: jsonb("gaps").$type<IVideoGap[]>().notNull(),
+    gaps: jsonb("gaps").$type<IVideoGap[]>().notNull(),
 
-		status: observationWindowStatusEnum("status")
-			.notNull()
-			.default("processing"),
+    status: observationWindowStatusEnum("status")
+      .notNull()
+      .default("processing"),
 
-		model: text("model"),
-		error: text("error"),
+    model: text("model"),
+    error: text("error"),
 
-		createdAt: timestamp("created_at", {
-			withTimezone: true,
-		})
-			.defaultNow()
-			.notNull(),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
 
-		updatedAt: timestamp("updated_at", {
-			withTimezone: true,
-		})
-			.defaultNow()
-			.notNull(),
-	},
-	(table) => [
-		unique("observation_windows_stream_batch_unique").on(
-			table.streamId,
-			table.batchId,
-		),
-		index("observation_windows_stream_start_idx").on(
-			table.streamId,
-			table.windowStart,
-		),
-	],
+    updatedAt: timestamp("updated_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("observation_windows_stream_batch_unique").on(
+      table.streamId,
+      table.batchId,
+    ),
+    index("observation_windows_stream_start_idx").on(
+      table.streamId,
+      table.windowStart,
+    ),
+  ],
 );
 
 export interface IFrameRef {
-	index: number;
-	capturedAt: string;
+  index: number;
+  capturedAt: string;
 }
 
 export const marketObservations = pgTable(
-	"market_observations",
-	{
-		id: uuid("id").defaultRandom().primaryKey(),
+  "market_observations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
 
-		windowId: uuid("window_id")
-			.notNull()
-			.references(() => observationWindows.id, {
-				onDelete: "cascade",
-			}),
+    windowId: uuid("window_id")
+      .notNull()
+      .references(() => observationWindows.id, {
+        onDelete: "cascade",
+      }),
 
-		marketId: uuid("market_id")
-			.notNull()
-			.references(() => markets.id, {
-				onDelete: "cascade",
-			}),
+    marketId: uuid("market_id")
+      .notNull()
+      .references(() => markets.id, {
+        onDelete: "cascade",
+      }),
 
-		status: observationStatusEnum("status").notNull(),
+    status: observationStatusEnum("status").notNull(),
 
-		eventAt: timestamp("event_at", {
-			withTimezone: true,
-		}),
+    eventAt: timestamp("event_at", {
+      withTimezone: true,
+    }),
 
-		frameRefs: jsonb("frame_refs").$type<IFrameRef[]>().notNull(),
+    frameRefs: jsonb("frame_refs").$type<IFrameRef[]>().notNull(),
 
-		evidence: text("evidence").notNull(),
-		reasoning: text("reasoning").notNull(),
-		uncertainty: text("uncertainty").notNull(),
+    evidence: text("evidence").notNull(),
+    reasoning: text("reasoning").notNull(),
+    uncertainty: text("uncertainty").notNull(),
 
-		createdAt: timestamp("created_at", {
-			withTimezone: true,
-		})
-			.defaultNow()
-			.notNull(),
-	},
-	(table) => [
-		unique("market_observations_window_market_unique").on(
-			table.windowId,
-			table.marketId,
-		),
-		index("market_observations_market_idx").on(table.marketId),
-	],
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("market_observations_window_market_unique").on(
+      table.windowId,
+      table.marketId,
+    ),
+    index("market_observations_market_idx").on(table.marketId),
+  ],
 );
 
 export const marketPriceHistory = pgTable(
-	"market_price_history",
-	{
-		id: uuid("id").defaultRandom().primaryKey(),
-		yesPrice: doublePrecision("yes_price").notNull(),
-		noPrice: doublePrecision("no_price").notNull(),
-		recordedAt: timestamp("recorded_at", {
-			withTimezone: true,
-		})
-			.defaultNow()
-			.notNull(),
-		marketId: uuid("market_id")
-			.notNull()
-			.references(() => markets.id, {
-				onDelete: "cascade",
-			}),
-	},
-	(table) => [
-		unique("market_price_history_market_recorded_idx").on(
-			table.marketId,
-			table.recordedAt,
-		),
-	],
+  "market_price_history",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    yesPrice: doublePrecision("yes_price").notNull(),
+    noPrice: doublePrecision("no_price").notNull(),
+    recordedAt: timestamp("recorded_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+    marketId: uuid("market_id")
+      .notNull()
+      .references(() => markets.id, {
+        onDelete: "cascade",
+      }),
+  },
+  (table) => [
+    unique("market_price_history_market_recorded_idx").on(
+      table.marketId,
+      table.recordedAt,
+    ),
+  ],
 );
 
 export const streamInsights = createTable("stream_insights", {
-	id: uuid("id").defaultRandom().primaryKey(),
-	streamId: uuid("stream_id")
-		.notNull()
-		.unique()
-		.references(() => streams.id, { onDelete: "cascade" }),
-	analysis: jsonb("analysis").$type<TAnalysis>().notNull(),
-	createdAt: timestamp("created_at", {
-		withTimezone: true,
-	})
-		.defaultNow()
-		.notNull(),
-	updatedAt: timestamp("updated_at", {
-		withTimezone: true,
-	})
-		.defaultNow()
-		.notNull(),
+  id: uuid("id").defaultRandom().primaryKey(),
+  streamId: uuid("stream_id")
+    .notNull()
+    .unique()
+    .references(() => streams.id, { onDelete: "cascade" }),
+  analysis: jsonb("analysis").$type<TAnalysis>().notNull(),
+  createdAt: timestamp("created_at", {
+    withTimezone: true,
+  })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", {
+    withTimezone: true,
+  })
+    .defaultNow()
+    .notNull(),
 });
 
 export const trades = createTable(
-	"trades",
-	{
-		id: uuid("id").defaultRandom().primaryKey(),
-		marketId: uuid("market_id")
-			.notNull()
-			.references(() => markets.id, { onDelete: "cascade" }),
-		walletAddress: text("wallet_address").notNull(),
-		signature: text("signature").unique().notNull(),
-		side: sideEnum("side").notNull(),
-		type: typeEnum("type").notNull(),
-		amountIn: bigint("amount_in", { mode: "bigint" }).notNull(),
-		amountOut: bigint("amount_out", { mode: "bigint" }).notNull(),
-		fee: bigint("fee", { mode: "bigint" }).notNull(),
+  "trades",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    marketId: uuid("market_id")
+      .notNull()
+      .references(() => markets.id, { onDelete: "cascade" }),
+    walletAddress: text("wallet_address").notNull(),
+    signature: text("signature").unique().notNull(),
+    side: sideEnum("side").notNull(),
+    type: typeEnum("type").notNull(),
+    amountIn: bigint("amount_in", { mode: "bigint" }).notNull(),
+    amountOut: bigint("amount_out", { mode: "bigint" }).notNull(),
+    fee: bigint("fee", { mode: "bigint" }).notNull(),
 
-		executedAt: timestamp("executed_at", {
-			withTimezone: true,
-		}).notNull(),
+    executedAt: timestamp("executed_at", {
+      withTimezone: true,
+    }).notNull(),
 
-		createdAt: timestamp("created_at", {
-			withTimezone: true,
-		})
-			.defaultNow()
-			.notNull(),
-	},
-	(table) => [
-		index("trades_wallet_executed_at_idx").on(
-			table.walletAddress,
-			table.executedAt,
-		),
-		index("trades_wallet_market_idx").on(table.walletAddress, table.marketId),
-	],
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("trades_wallet_executed_at_idx").on(
+      table.walletAddress,
+      table.executedAt,
+    ),
+    index("trades_wallet_market_idx").on(table.walletAddress, table.marketId),
+  ],
 );
 
 export const marketResolutions = pgTable("market_resolutions", {
-	id: uuid("id").defaultRandom().primaryKey(),
-	marketId: uuid("market_id")
-		.notNull()
-		.unique()
-		.references(() => markets.id, { onDelete: "cascade" }),
-	outcome: resolutionOutcomeEnum("outcome").notNull(),
-	approvedOutcome: approvedOutcomeEnum("approved_outcome"),
-	approvalReason: text("approval_reason"),
-	reasoning: text("reasoning").notNull(),
-	evidenceIds: jsonb("evidence_ids").$type<string[]>().notNull(),
-	uncertainty: text("uncertainty").notNull(),
-	status: resolutionStatusEnum("status").default("pending").notNull(),
-	approvedBy: text("approved_by"),
-	approvedAt: timestamp("approved_at", {
-		withTimezone: true,
-	}),
-	createdAt: timestamp("created_at", { withTimezone: true })
-		.defaultNow()
-		.notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true })
-		.defaultNow()
-		.notNull(),
+  id: uuid("id").defaultRandom().primaryKey(),
+  marketId: uuid("market_id")
+    .notNull()
+    .unique()
+    .references(() => markets.id, { onDelete: "cascade" }),
+  outcome: resolutionOutcomeEnum("outcome").notNull(),
+  approvedOutcome: approvedOutcomeEnum("approved_outcome"),
+  approvalReason: text("approval_reason"),
+  reasoning: text("reasoning").notNull(),
+  evidenceIds: jsonb("evidence_ids").$type<string[]>().notNull(),
+  uncertainty: text("uncertainty").notNull(),
+  status: resolutionStatusEnum("status").default("pending").notNull(),
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at", {
+    withTimezone: true,
+  }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });
+
+export const claims = pgTable(
+  "claims",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    marketId: uuid("market_id")
+      .notNull()
+      .references(() => markets.id),
+    walletAddress: text("wallet_address").notNull(),
+    signature: text("signature").notNull().unique(),
+    side: text("side", {
+      enum: ["YES", "NO"],
+    }).notNull(),
+    amountClaimed: bigint("amount_claimed", {
+      mode: "bigint",
+    }).notNull(),
+    winningTokensBurned: bigint("winning_tokens_burned", {
+      mode: "bigint",
+    }).notNull(),
+    executedAt: timestamp("executed_at", {
+      withTimezone: true,
+    }).notNull(),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("claims_wallet_address_idx").on(table.walletAddress),
+
+    index("claims_wallet_market_idx").on(table.walletAddress, table.marketId),
+  ],
+);
