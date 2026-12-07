@@ -1,7 +1,10 @@
 import type { IVideoGap } from "@phix/shared";
 import { and, eq } from "drizzle-orm";
+import type { TObservation } from "../../agents/schemas";
 import { db } from "../../db";
-import { observationWindows } from "../../db/schema";
+import { marketObservations, observationWindows } from "../../db/schema";
+
+type TTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type TInsertObservationWindow = {
   streamId: string;
@@ -56,4 +59,96 @@ export const insertObservationWindow = async (
   return result[0] ?? null;
 };
 
-export const createMarketObservations = () => {};
+export const createMarketObservations = async (
+  windowId: string,
+  observations: TObservation[],
+  tx?: TTransaction,
+) => {
+  if (observations.length === 0) {
+    return [];
+  }
+
+  const values = observations.map((observation) => ({
+    windowId,
+    frameRefs: observation.frameRefs,
+    evidence: observation.evidence,
+    reasoning: observation.reasoning,
+    uncertainty: observation.uncertainty,
+    marketId: observation.marketId,
+    status: observation.status,
+    eventAt: observation.eventAt ? new Date(observation.eventAt) : null,
+  }));
+
+  const results = await (tx ?? db)
+    .insert(marketObservations)
+    .values(values)
+    .onConflictDoNothing({
+      target: [marketObservations.windowId, marketObservations.marketId],
+    })
+    .returning();
+
+  return results;
+};
+
+export const updateObservationWindowStatus = async (
+  windowId: string,
+  status: "processing" | "analyzed" | "failed",
+  model: string | null = null,
+  error: string | null = null,
+) => {
+  const [result] = await db
+    .update(observationWindows)
+    .set({ status, model, error, updatedAt: new Date() })
+    .where(
+      and(
+        eq(observationWindows.id, windowId),
+        eq(observationWindows.status, "processing"),
+      ),
+    )
+    .returning();
+
+  return result ?? null;
+};
+
+export const completeObservationWindow = async (
+  windowId: string,
+  observations: TObservation[],
+  model: string | null,
+) => {
+  return db.transaction(async (tx) => {
+    const [window] = await tx
+      .update(observationWindows)
+      .set({
+        status: "analyzed",
+        model,
+        error: null,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(observationWindows.id, windowId),
+          eq(observationWindows.status, "processing"),
+        ),
+      )
+      .returning();
+
+    if (!window) {
+      throw new Error("Observation window is not processing");
+    }
+
+    const insertedObservations = await createMarketObservations(
+      windowId,
+      observations,
+      tx,
+    );
+
+    if (insertedObservations.length !== observations.length) {
+      throw new Error("Incomplete observation persistence");
+    }
+
+    return {
+      window,
+      observations: insertedObservations,
+    };
+  });
+};
