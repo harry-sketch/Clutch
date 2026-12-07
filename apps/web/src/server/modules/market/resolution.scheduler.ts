@@ -3,32 +3,32 @@ import { processExpiredMarkets } from "./resolution.service";
 const RESOLUTION_INTERVAL_MS = 60_000;
 
 const globalForScheduler = globalThis as typeof globalThis & {
-  resolutionScheduler?: ReturnType<typeof setInterval>;
+	resolutionScheduler?: ReturnType<typeof setInterval>;
 };
 
 export const startResolutionScheduler = () => {
-  if (globalForScheduler.resolutionScheduler) return;
+	if (globalForScheduler.resolutionScheduler) return;
 
-  let isRunning = false;
+	let isRunning = false;
 
-  const run = async () => {
-    if (isRunning) return;
+	const run = async () => {
+		if (isRunning) return;
 
-    isRunning = true;
+		isRunning = true;
 
-    try {
-      await processExpiredMarkets();
-    } catch (error) {
-      console.error("[resolution] Scheduler failed", error);
-    } finally {
-      isRunning = false;
-    }
-  };
+		try {
+			await processExpiredMarkets();
+		} catch (error) {
+			console.error("[resolution] Scheduler failed", error);
+		} finally {
+			isRunning = false;
+		}
+	};
 
-  globalForScheduler.resolutionScheduler = setInterval(
-    () => void run(),
-    RESOLUTION_INTERVAL_MS,
-  );
+	globalForScheduler.resolutionScheduler = setInterval(
+		() => void run(),
+		RESOLUTION_INTERVAL_MS,
+	);
 
-  console.info("[resolution] Scheduler started");
+	console.info("[resolution] Scheduler started");
 };

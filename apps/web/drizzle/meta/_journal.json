@@ -50,6 +50,13 @@
       "when": 1796640747337,
       "tag": "0006_purple_the_stranger",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796642702672,
+      "tag": "0007_volatile_blonde_phantom",
+      "breakpoints": true
     }
   ]
 }

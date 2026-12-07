@@ -7,6 +7,7 @@ import {
   RESOLUTION_GRACE_PERIOD_MS,
 } from "./market.repository";
 import {
+  approveMarketResolution,
   createMarketResolution,
   getMarketResolution,
 } from "./resolution.repository";
@@ -96,4 +97,73 @@ export const processExpiredMarkets = async () => {
       });
     }
   }
+};
+
+export const approveResolution = async (
+  marketId: string,
+  outcome: "YES" | "NO" | "INVALID",
+  reason: string,
+  approvedBy: string,
+) => {
+  const market = await getMarketById(marketId);
+
+  if (!market) {
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Market not found",
+    });
+  }
+
+  if (market.status === "resolved") {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Market is already resolved",
+    });
+  }
+
+  if (market.expiresAt.getTime() > Date.now()) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Market has not expired yet",
+    });
+  }
+
+  const resolution = await getMarketResolution(marketId);
+
+  if (!resolution) {
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Resolution recommendation not found",
+    });
+  }
+
+  if (resolution.status !== "pending") {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "Resolution is not pending approval",
+    });
+  }
+
+  if (!reason.trim()) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Approval reason is required",
+    });
+  }
+
+  const result = await approveMarketResolution(
+    marketId,
+    outcome,
+    reason,
+    approvedBy,
+  );
+
+  if (!result) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "Resolution approval failed",
+    });
+  }
+
+  return result;
 };
