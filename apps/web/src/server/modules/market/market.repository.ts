@@ -1,5 +1,5 @@
 import type { TPeriod } from "@phix/shared";
-import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, lt, lte, ne } from "drizzle-orm";
 import { db } from "../../db";
 import { marketPriceHistory, markets } from "../../db/schema";
 
@@ -45,6 +45,36 @@ export const getMarketsByStreamId = async (streamId: string) => {
 		.orderBy(desc(markets.createdAt));
 
 	return marketsData;
+};
+
+export const getMarketsForObservationWindow = async ({
+	streamId,
+	windowStart,
+	windowEnd,
+}: {
+	streamId: string;
+	windowStart: Date;
+	windowEnd: Date;
+}) => {
+	return db
+		.select({
+			id: markets.id,
+			question: markets.question,
+			resolutionCriteria: markets.resolutionCriteria,
+			resolutionSource: markets.resolutionSource,
+			createdAt: markets.createdAt,
+			expiresAt: markets.expiresAt,
+		})
+		.from(markets)
+		.where(
+			and(
+				eq(markets.streamId, streamId),
+				ne(markets.status, "resolved"),
+				lt(markets.createdAt, windowEnd),
+				gt(markets.expiresAt, windowStart),
+			),
+		)
+		.orderBy(asc(markets.createdAt));
 };
 
 export const getMarketByPda = async (marketPda: string) => {
