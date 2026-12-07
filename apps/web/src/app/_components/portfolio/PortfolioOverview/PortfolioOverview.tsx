@@ -66,12 +66,15 @@ const PortfolioOverview = () => {
 				balance={balance?.mockUSDC ?? null}
 				isBalanceError={isBalanceError}
 				isBalanceLoading={isBalanceLoading}
+				isClaimedError={isPnLError}
+				isClaimedLoading={isPnLLoading}
 				isConnected={isConnected}
 				isInvestedError={isInvestedError}
 				isInvestedLoading={isInvestedLoading}
 				isUnsettledError={isUnsettledError}
 				isUnsettledLoading={isUnsettledLoading}
 				isWalletReady={ready}
+				totalClaimed={pnlData?.totalClaimed ?? null}
 				totalInvested={investedData?.totalInvested ?? null}
 				unsettledData={unsettledData?.unsettledInvestment ?? null}
 			/>

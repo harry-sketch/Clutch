@@ -2,6 +2,8 @@ import { inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { markets } from "../../db/schema";
 import { getOnChainMarketData } from "../../solana/market-data";
+import { getClaimsByWallet } from "../claims/claim.repository";
+import { getMarketsByIds } from "../market/market.repository";
 import { getTradesByWalletAddress } from "../trades/trade.repository";
 
 interface IPortfolioPosition {
@@ -21,7 +23,10 @@ interface IMarketWisePosition {
 }
 
 export const getPortfolioPositions = async (walletAddress: string) => {
-	const allTrades = await getTradesByWalletAddress(walletAddress);
+	const [allTrades, allClaims] = await Promise.all([
+		getTradesByWalletAddress(walletAddress),
+		getClaimsByWallet(walletAddress),
+	]);
 
 	const sortedTrades = [...allTrades].sort(
 		(a, b) => a.executedAt.getTime() - b.executedAt.getTime(),
@@ -30,8 +35,9 @@ export const getPortfolioPositions = async (walletAddress: string) => {
 	const positions = new Map<string, IPortfolioPosition>();
 
 	let totalRealizedPnL = 0n;
+	let totalClaimed = 0n;
 
-	const pnlHistory: {
+	const pnlEvents: {
 		timestamp: Date;
 		pnl: bigint;
 	}[] = [];
@@ -78,18 +84,109 @@ export const getPortfolioPositions = async (walletAddress: string) => {
 
 			totalRealizedPnL += realizedPnL;
 
-			pnlHistory.push({
+			pnlEvents.push({
 				timestamp: trade.executedAt,
-				pnl: totalRealizedPnL,
+				pnl: realizedPnL,
 			});
 		}
 
 		positions.set(key, position);
 	}
 
+	for (const claim of allClaims) {
+		const key = `${claim.marketId}:${claim.side}`;
+
+		const position = positions.get(key);
+
+		const burnedShares = claim.winningTokensBurned;
+
+		if (
+			!position ||
+			burnedShares <= 0n ||
+			claim.amountClaimed <= 0n ||
+			burnedShares > position.shares
+		) {
+			throw new Error(
+				`Incomplete or invalid claim history for position: ${key}`,
+			);
+		}
+
+		const claimedCost =
+			(position.investedCost * burnedShares) / position.shares;
+
+		const realizedPnL = claim.amountClaimed - claimedCost;
+
+		position.shares -= burnedShares;
+		position.investedCost -= claimedCost;
+		position.realizedPnL += realizedPnL;
+		position.totalReceived += claim.amountClaimed;
+
+		totalClaimed += claim.amountClaimed;
+		totalRealizedPnL += realizedPnL;
+
+		pnlEvents.push({
+			timestamp: claim.executedAt,
+			pnl: realizedPnL,
+		});
+	}
+
+	const marketIds = [
+		...new Set(
+			Array.from(positions.values()).map((position) => position.marketId),
+		),
+	];
+
+	const markets = await getMarketsByIds(marketIds);
+
+	const marketMap = new Map(markets.map((market) => [market.id, market]));
+
+	for (const position of positions.values()) {
+		const market = marketMap.get(position.marketId);
+
+		if (
+			market?.status !== "resolved" ||
+			!market.resolvedAt ||
+			(market.outcome !== "yes" && market.outcome !== "no") ||
+			position.shares <= 0n
+		) {
+			continue;
+		}
+
+		const winningSide = market.outcome === "yes" ? "YES" : "NO";
+
+		if (position.side === winningSide) continue;
+
+		const realizedLoss = -position.investedCost;
+
+		position.realizedPnL += realizedLoss;
+		position.investedCost = 0n;
+		position.shares = 0n;
+
+		totalRealizedPnL += realizedLoss;
+
+		pnlEvents.push({
+			timestamp: market.resolvedAt,
+			pnl: realizedLoss,
+		});
+	}
+
+	let cumulativePnL = 0n;
+
+	const pnlHistory = pnlEvents
+		.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime())
+		.map((event) => {
+			cumulativePnL += event.pnl;
+
+			return {
+				timestamp: event.timestamp,
+				pnl: cumulativePnL,
+			};
+		});
+
 	return {
 		positions: Array.from(positions.values()),
 		totalRealizedPnL,
+		totalClaimed,
 		pnlHistory,
 	};
 };
@@ -200,6 +297,7 @@ export const getMarketWisePositions = async (walletAddress: string) => {
 			question: markets.question,
 			status: markets.status,
 			expiresAt: markets.expiresAt,
+			outcome: markets.outcome,
 		})
 		.from(markets)
 		.where(inArray(markets.id, marketIds));
@@ -254,6 +352,17 @@ export const getMarketWisePositions = async (walletAddress: string) => {
 				? (Number(realizedPnL) / Number(totalInvested)) * 100
 				: null;
 
+		const claimableWinnings =
+			market.status === "resolved"
+				? market.outcome === "yes"
+					? (position.yes?.shares ?? 0n)
+					: market.outcome === "no"
+						? (position.no?.shares ?? 0n)
+						: 0n
+				: 0n;
+
+		const isClaimable = claimableWinnings > 0n;
+
 		return {
 			...position,
 			market,
@@ -266,6 +375,8 @@ export const getMarketWisePositions = async (walletAddress: string) => {
 			yesAverageEntry,
 			noAverageEntry,
 			realizedReturnPercentage,
+			claimableWinnings,
+			isClaimable,
 		};
 	});
 };

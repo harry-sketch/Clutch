@@ -57,12 +57,14 @@ export const portfolioRouter = createTRPCRouter({
 		.query(async ({ input, ctx }) => {
 			await verifyWalletOwnership(ctx.userId, input.walletAddress);
 
-			const { totalRealizedPnL, pnlHistory } = await getPortfolioPositions(
-				input.walletAddress,
-			);
+			const { totalRealizedPnL, totalClaimed, pnlHistory } =
+				await getPortfolioPositions(input.walletAddress);
 
 			return {
 				totalRealizedPnL: Number(totalRealizedPnL) / 1_000_000,
+
+				totalClaimed: Number(totalClaimed) / 1_000_000,
+
 				chartData: pnlHistory.map((point) => ({
 					timestamp: point.timestamp.toISOString(),
 					pnl: Number(point.pnl) / 1_000_000,
@@ -118,6 +120,7 @@ export const portfolioRouter = createTRPCRouter({
 				totalReceived: Number(position.totalReceived) / 1_000_000,
 				realizedPnL: Number(position.realizedPnL) / 1_000_000,
 				remainingCost: Number(position.remainingCost) / 1_000_000,
+				claimableWinnings: Number(position.claimableWinnings) / 1_000_000,
 
 				yes: position.yes
 					? {

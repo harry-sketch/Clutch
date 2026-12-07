@@ -54,13 +54,28 @@ export const useClaimWinnings = () => {
 
 			await Promise.all([
 				utils.wallet.getBalance.invalidate({ address }),
-				utils.claim.getByMarket.invalidate({
-					marketId,
-					walletAddress: address,
-				}),
 				utils.wallet.getMarketTokenBalances.invalidate({
 					walletAddress: address,
 					marketPda,
+				}),
+				utils.claim.getByMarket.invalidate({
+					walletAddress: address,
+					marketId,
+				}),
+				utils.portfolio.getMarketWisePositions.invalidate({
+					walletAddress: address,
+				}),
+				utils.portfolio.getRealizedPnL.invalidate({
+					walletAddress: address,
+				}),
+				utils.portfolio.getUnrealizedPnL.invalidate({
+					walletAddress: address,
+				}),
+				utils.portfolio.getUnsettledInvestment.invalidate({
+					walletAddress: address,
+				}),
+				utils.portfolio.getPositionsOverview.invalidate({
+					walletAddress: address,
 				}),
 			]);
 

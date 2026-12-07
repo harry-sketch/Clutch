@@ -1,6 +1,7 @@
 "use client";
 
 import { usePortfolioPositions } from "../../_hooks/usePortfolioPositions";
+import PortfolioClaimAction from "./PortfolioClaimAction";
 
 const STATUS_CONFIG = {
 	active: {
@@ -103,6 +104,7 @@ const PortfolioPositions = () => {
 				<div className="grid gap-5 lg:grid-cols-2">
 					{positions.map((position) => {
 						const status = STATUS_CONFIG[position.status];
+
 						const isClosed = position.status === "closed";
 						const isActive = position.status === "active";
 
@@ -283,7 +285,6 @@ const PortfolioPositions = () => {
 											)}
 										</div>
 
-										{/* Open position summary */}
 										<div className="mt-6 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
 											<div className="flex items-center justify-between gap-3">
 												<div>
@@ -306,15 +307,31 @@ const PortfolioPositions = () => {
 											</div>
 
 											{!isActive && (
-												<p className="mt-4 border-t border-zinc-800 pt-3 text-xs text-amber-400">
+												<p
+													className={`mt-4 border-t border-zinc-800 pt-3 text-xs ${
+														position.status === "resolved"
+															? "text-emerald-400"
+															: "text-amber-400"
+													}`}
+												>
 													{position.status === "resolved"
-														? "Awaiting settlement"
+														? "Market settled"
 														: "Waiting for the final market outcome"}
 												</p>
 											)}
 										</div>
 									</>
 								)}
+
+								{position.isClaimable &&
+									(position.market.outcome === "yes" ||
+										position.market.outcome === "no") && (
+										<PortfolioClaimAction
+											marketId={position.marketId}
+											marketPda={position.market.marketPda}
+											outcome={position.market.outcome}
+										/>
+									)}
 							</article>
 						);
 					})}

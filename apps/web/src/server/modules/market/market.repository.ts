@@ -1,5 +1,17 @@
 import type { TPeriod } from "@phix/shared";
-import { and, asc, desc, eq, gt, gte, isNull, lt, lte, ne } from "drizzle-orm";
+import {
+	and,
+	asc,
+	desc,
+	eq,
+	gt,
+	gte,
+	inArray,
+	isNull,
+	lt,
+	lte,
+	ne,
+} from "drizzle-orm";
 import { db } from "../../db";
 import {
 	marketPriceHistory,
@@ -237,4 +249,18 @@ export const markMarketAsResolved = async (
 		.returning();
 
 	return result ?? null;
+};
+
+export const getMarketsByIds = (marketIds: string[]) => {
+	if (!marketIds.length) return [];
+
+	return db
+		.select({
+			id: markets.id,
+			status: markets.status,
+			outcome: markets.outcome,
+			resolvedAt: markets.resolvedAt,
+		})
+		.from(markets)
+		.where(inArray(markets.id, marketIds));
 };
