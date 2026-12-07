@@ -1,5 +1,5 @@
 import type { IVideoGap } from "@phix/shared";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { TObservation } from "../../agents/schemas";
 import { db } from "../../db";
 import { marketObservations, observationWindows } from "../../db/schema";
@@ -151,4 +151,37 @@ export const completeObservationWindow = async (
 			observations: insertedObservations,
 		};
 	});
+};
+
+export const getMarketObservations = (marketId: string) => {
+	return db
+		.select({
+			id: marketObservations.id,
+			marketId: marketObservations.marketId,
+			windowId: marketObservations.windowId,
+			status: marketObservations.status,
+			eventAt: marketObservations.eventAt,
+			frameRefs: marketObservations.frameRefs,
+			evidence: marketObservations.evidence,
+			reasoning: marketObservations.reasoning,
+			uncertainty: marketObservations.uncertainty,
+
+			windowStart: observationWindows.windowStart,
+			windowEnd: observationWindows.windowEnd,
+			expectedFrames: observationWindows.expectedFrames,
+			usableFrames: observationWindows.usableFrames,
+			gaps: observationWindows.gaps,
+		})
+		.from(marketObservations)
+		.innerJoin(
+			observationWindows,
+			eq(marketObservations.windowId, observationWindows.id),
+		)
+		.where(
+			and(
+				eq(marketObservations.marketId, marketId),
+				eq(observationWindows.status, "analyzed"),
+			),
+		)
+		.orderBy(asc(observationWindows.windowStart));
 };

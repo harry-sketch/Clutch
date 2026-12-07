@@ -1,10 +1,50 @@
 import { getRecentChatMessages } from "../../modules/chat/chat.repository";
-import { getMarketsForObservationWindow } from "../../modules/market/market.repository";
+import {
+	getMarketById,
+	getMarketsForObservationWindow,
+} from "../../modules/market/market.repository";
+import { getMarketObservations } from "../../modules/observation/observation.repository";
 import { findStreamById } from "../../modules/stream/stream.repository";
 import type { TPhixState } from "../state";
+import { calculateEvidenceCoverage } from "../utils";
 
 export const contextNode = async (state: TPhixState) => {
-	const { streamId, mode, videoBatch } = state;
+	const { streamId, mode, videoBatch, marketId } = state;
+
+	if (mode === "resolution") {
+		if (!marketId) {
+			throw new Error("Market ID is required");
+		}
+
+		const market = await getMarketById(marketId);
+
+		if (!market) {
+			throw new Error("Market not found");
+		}
+
+		if (market.status === "resolved") {
+			throw new Error("Market is already resolved");
+		}
+
+		if (market.expiresAt.getTime() > Date.now()) {
+			throw new Error("Market has not expired yet");
+		}
+
+		const observations = await getMarketObservations(market.id);
+
+		const evidenceCoverage = calculateEvidenceCoverage(
+			market.createdAt,
+			market.expiresAt,
+			observations,
+		);
+
+		return {
+			streamId: market.streamId,
+			resolutionMarket: market,
+			marketObservations: observations,
+			evidenceCoverage,
+		};
+	}
 
 	const stream = await findStreamById(streamId);
 

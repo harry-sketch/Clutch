@@ -47,3 +47,15 @@ export const createObservationSchema = z.object({
 export type TObservation = z.infer<typeof observationSchema>;
 
 export type TObservationResult = z.infer<typeof createObservationSchema>;
+
+export const createResolutionSchema = z.object({
+	outcome: z.enum(["YES", "NO", "INVALID", "NEEDS_REVIEW"]),
+
+	reasoning: z.string(),
+
+	evidenceIds: z.array(z.string().uuid()),
+
+	uncertainty: z.string(),
+});
+
+export type TResolution = z.infer<typeof createResolutionSchema>;

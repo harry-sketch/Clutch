@@ -19,11 +19,6 @@ export const registerTabListeners = ({
   browser.tabs.onActivated.addListener(async ({ tabId, windowId }) => {
     const tab = await browser.tabs.get(tabId).catch(() => null);
 
-    console.log("Phix Detection Debug:", {
-      url: tab?.url,
-      isPhixPage: isPhixPage(tab?.url ?? ""),
-    });
-
     const stream = tab?.url
       ? await resolveTabStreamContext(tabId, tab.url)
       : null;

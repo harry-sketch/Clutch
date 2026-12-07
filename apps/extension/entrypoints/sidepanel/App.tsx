@@ -17,11 +17,6 @@ import { BASE_URL } from "../../types";
 function App() {
   const { activeStream, isPhixPage } = useActiveStream();
 
-  console.log("Phix Detection:", {
-    activeStream,
-    isPhixPage,
-  });
-
   const streamKey = getStreamKey(activeStream);
 
   const streamKeyRef = useRef(streamKey);

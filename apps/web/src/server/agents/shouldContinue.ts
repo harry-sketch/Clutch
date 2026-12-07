@@ -7,5 +7,9 @@ export const shouldContinue = (state: TPhixState) => {
 		return "vision";
 	}
 
+	if (mode === "resolution") {
+		return "resolution";
+	}
+
 	return "analysis";
 };

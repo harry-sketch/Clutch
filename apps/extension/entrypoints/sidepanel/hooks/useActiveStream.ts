@@ -64,8 +64,6 @@ export const useActiveStream = () => {
     const handleMsg: TMessageListener = (message, sender) => {
       if (!isRecord(message) || message.type !== GET_STREAM_CONTEXT) return;
 
-      console.log("Received stream context:", message);
-
       if (!("payload" in message)) return;
 
       const payload = message.payload;

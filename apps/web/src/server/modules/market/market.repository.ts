@@ -180,3 +180,13 @@ export const getMarketPriceHistory = async ({
 
 	return results;
 };
+
+export const getMarketById = async (marketId: string) => {
+	const [market] = await db
+		.select()
+		.from(markets)
+		.where(eq(markets.id, marketId))
+		.limit(1);
+
+	return market ?? null;
+};

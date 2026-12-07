@@ -2,6 +2,13 @@ import type { IVideoFrame } from "@phix/shared";
 import type { TObservation } from "./schemas";
 import type { TPhixState } from "./state";
 
+interface IObservationWindow {
+	windowStart: Date;
+	windowEnd: Date;
+	expectedFrames: number;
+	usableFrames: number;
+}
+
 export const validateObservations = (
 	observations: TObservation[],
 	markets: TPhixState["observationMarkets"],
@@ -96,4 +103,63 @@ export const validateObservations = (
 	}
 
 	return observations;
+};
+
+export const calculateEvidenceCoverage = (
+	createdAt: Date,
+	expiresAt: Date,
+	observations: IObservationWindow[],
+) => {
+	const start = createdAt.getTime();
+	const end = expiresAt.getTime();
+
+	const totalDuration = end - start;
+
+	if (totalDuration <= 0) {
+		throw new Error("Invalid market lifetime");
+	}
+
+	const windows = observations
+		.map((observation) => ({
+			start: Math.max(start, observation.windowStart.getTime()),
+			end: Math.min(end, observation.windowEnd.getTime()),
+		}))
+		.filter((window) => window.end > window.start)
+		.sort((a, b) => a.start - b.start);
+
+	let coveredDuration = 0;
+	let cursor = start;
+
+	for (const window of windows) {
+		const effectiveStart = Math.max(cursor, window.start);
+
+		if (window.end > effectiveStart) {
+			coveredDuration += window.end - effectiveStart;
+			cursor = window.end;
+		}
+	}
+
+	const expectedFrames = observations.reduce(
+		(total, observation) => total + observation.expectedFrames,
+		0,
+	);
+
+	const usableFrames = observations.reduce(
+		(total, observation) => total + observation.usableFrames,
+		0,
+	);
+
+	return {
+		totalDurationSeconds: totalDuration / 1000,
+		analyzedDurationSeconds: coveredDuration / 1000,
+		missingDurationSeconds: (totalDuration - coveredDuration) / 1000,
+
+		windowCoveragePercentage: (coveredDuration / totalDuration) * 100,
+
+		expectedFrames,
+		usableFrames,
+
+		frameCoveragePercentage:
+			expectedFrames > 0 ? (usableFrames / expectedFrames) * 100 : 0,
+	};
 };
