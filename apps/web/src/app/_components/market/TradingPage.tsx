@@ -18,6 +18,7 @@ const TradingPage: React.FC<Props> = async ({ marketPda }) => {
 		<div className="mx-auto flex w-full max-w-360 flex-col px-4 py-4 text-zinc-100 sm:px-6 lg:h-[calc(100dvh-64px)] lg:overflow-hidden">
 			<MarketHeader
 				expiresAt={marketData.expiresAt}
+				marketPda={marketData.marketPda}
 				question={marketData.question}
 				status={marketData.status}
 			/>
