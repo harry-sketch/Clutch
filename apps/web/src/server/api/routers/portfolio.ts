@@ -1,6 +1,7 @@
 import { createTRPCRouter, protectedProcedure } from "@web/server/api/trpc";
 import z from "zod";
 import { verifyWalletOwnership } from "../../auth/verify-wallet";
+import { getClaimsByWallet } from "../../modules/claims/claim.repository";
 import {
 	getMarketWisePositions,
 	getPortfolioPositions,
@@ -184,5 +185,26 @@ export const portfolioRouter = createTRPCRouter({
 				}),
 				nextCursor,
 			};
+		}),
+
+	getClaimHistory: protectedProcedure
+		.input(
+			z.object({
+				walletAddress: z.string().min(1),
+			}),
+		)
+		.query(async ({ ctx, input }) => {
+			await verifyWalletOwnership(ctx.userId, input.walletAddress);
+
+			const claims = await getClaimsByWallet(input.walletAddress);
+
+			return claims
+				.map((claim) => ({
+					...claim,
+					type: "CLAIM" as const,
+					amountClaimed: Number(claim.amountClaimed) / 1_000_000,
+					winningTokensBurned: Number(claim.winningTokensBurned) / 1_000_000,
+				}))
+				.sort((a, b) => b.executedAt.getTime() - a.executedAt.getTime());
 		}),
 });

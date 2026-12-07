@@ -74,6 +74,10 @@ export const useClaimWinnings = () => {
 				utils.portfolio.getUnsettledInvestment.invalidate({
 					walletAddress: address,
 				}),
+
+				utils.portfolio.getClaimHistory.invalidate({
+					walletAddress: address,
+				}),
 				utils.portfolio.getPositionsOverview.invalidate({
 					walletAddress: address,
 				}),

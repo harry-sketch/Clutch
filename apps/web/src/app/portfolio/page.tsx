@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { FiArrowLeft, FiCreditCard } from "react-icons/fi";
+import PortfolioClaimHistory from "../_components/portfolio/PortfolioClaimHistory";
 import PortfolioFlow from "../_components/portfolio/PortfolioFlow";
 import PortfolioHeading from "../_components/portfolio/PortfolioHeading";
 import PortfolioOverview from "../_components/portfolio/PortfolioOverview/PortfolioOverview";
@@ -63,6 +64,7 @@ const PortfolioPage = () => {
 					<PortfolioPositions />
 
 					<PortfolioTradeHistory />
+					<PortfolioClaimHistory />
 				</>
 			)}
 
