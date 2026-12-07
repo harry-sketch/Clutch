@@ -82,3 +82,52 @@ export const prepareMarketParams = (market: IMarket) => {
 		depositUsdc: 10,
 	};
 };
+
+export const resolveMarketOnChain = async (
+	marketPda: string,
+	outcome: "YES" | "NO",
+) => {
+	const address = new PublicKey(marketPda);
+	const market = await getMarket(marketPda);
+
+	if (!market) {
+		throw new Error("On-Chain market not found");
+	}
+
+	const winningSide = outcome === "YES" ? 1 : 2;
+
+	if (market.resolved) {
+		if (market.winningSide !== winningSide) {
+			throw new Error("On-chain outcome mismatch");
+		}
+
+		return {
+			signature: null,
+			alreadyResolved: true,
+		};
+	}
+
+	if (!market.authority.equals(pmAmmClient.walletPubkey())) {
+		throw new Error("Unauthorized market authority");
+	}
+
+	if (market.endTs.toNumber() > Math.floor(Date.now() / 1000)) {
+		throw new Error("On-chain market has not expired");
+	}
+
+	const signature = await pmAmmClient.send.resolveMarket(
+		address,
+		outcome === "YES" ? "yes" : "no",
+	);
+
+	const resolvedMarket = await getMarket(marketPda);
+
+	if (!resolvedMarket?.resolved || resolvedMarket.winningSide !== winningSide) {
+		throw new Error("Market settlement could not be verified");
+	}
+
+	return {
+		signature,
+		alreadyResolved: false,
+	};
+};

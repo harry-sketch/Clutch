@@ -218,3 +218,23 @@ export const getMarketsPendingResolution = async () => {
 		)
 		.orderBy(asc(markets.expiresAt));
 };
+
+export const markMarketAsResolved = async (
+	marketId: string,
+	outcome: "yes" | "no",
+	settlementSignature: string | null,
+) => {
+	const [result] = await db
+		.update(markets)
+		.set({
+			status: "resolved",
+			outcome,
+			settlementSignature,
+			resolvedAt: new Date(),
+			updatedAt: new Date(),
+		})
+		.where(and(eq(markets.id, marketId), ne(markets.status, "resolved")))
+		.returning();
+
+	return result ?? null;
+};

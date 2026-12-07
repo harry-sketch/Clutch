@@ -3,6 +3,7 @@ import {
 	approveResolution,
 	generateMarketResolution,
 } from "../../modules/market/resolution.service";
+import { settleMarket } from "../../modules/market/settlement.service";
 import { adminProcedure, createTRPCRouter, publicProcedure } from "../trpc";
 
 export const resolutionRouter = createTRPCRouter({
@@ -27,5 +28,15 @@ export const resolutionRouter = createTRPCRouter({
 				input.reason,
 				ctx.userId,
 			);
+		}),
+
+	settle: adminProcedure
+		.input(
+			z.object({
+				marketId: z.string().uuid(),
+			}),
+		)
+		.mutation(async ({ input }) => {
+			return await settleMarket(input.marketId);
 		}),
 });

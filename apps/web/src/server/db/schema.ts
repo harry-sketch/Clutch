@@ -123,6 +123,7 @@ export const markets = pgTable(
 		marketPda: text("market_pda").notNull().unique(),
 		signature: text("signature").notNull(),
 		status: marketStatusEnum("status").notNull().default("active"),
+		settlementSignature: text("settlement_signature"),
 		outcome: marketOutcomeEnum("outcome"),
 		expiresAt: timestamp("expires_at", {
 			withTimezone: true,
