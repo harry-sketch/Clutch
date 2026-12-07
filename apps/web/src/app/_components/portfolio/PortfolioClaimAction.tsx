@@ -1,9 +1,9 @@
 "use client";
 
+import { useClaimWinnings } from "@web/app/_hooks/useClaimWinnings";
+import { useMarketTokenBalances } from "@web/app/_hooks/useMarketTokenBalances";
+import { usePhixWallet } from "@web/app/_hooks/usePhixWallet";
 import { useState } from "react";
-import { useClaimWinnings } from "../../_hooks/useClaimWinnings";
-import { useMarketTokenBalances } from "../../_hooks/useMarketTokenBalances";
-import { usePhixWallet } from "../../_hooks/usePhixWallet";
 
 interface Props {
 	marketId: string;

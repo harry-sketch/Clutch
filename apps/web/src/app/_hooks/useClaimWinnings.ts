@@ -2,12 +2,14 @@
 
 import { useSignAndSendTransaction } from "@privy-io/react-auth/solana";
 import { getBase58Decoder } from "@solana/kit";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../../trpc/react";
 import { usePhixWallet } from "./usePhixWallet";
 
 export const useClaimWinnings = () => {
 	const utils = api.useUtils();
+
+	const isExecutingRef = useRef<boolean>(false);
 
 	const [isPending, setIsPending] = useState(false);
 
@@ -23,6 +25,13 @@ export const useClaimWinnings = () => {
 		if (!wallet || !address) {
 			throw new Error("Wallet not connected");
 		}
+
+		if (isExecutingRef.current) {
+			throw new Error("Claim already in progress");
+		}
+
+		isExecutingRef.current = true;
+		setIsPending(true);
 
 		setIsPending(true);
 
@@ -85,6 +94,7 @@ export const useClaimWinnings = () => {
 
 			return claim;
 		} finally {
+			isExecutingRef.current = false;
 			setIsPending(false);
 		}
 	};

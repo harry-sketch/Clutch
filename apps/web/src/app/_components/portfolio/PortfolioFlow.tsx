@@ -14,9 +14,10 @@ const PortfolioFlow = () => {
 
 	const active = data?.active ?? 0;
 	const awaitingResolution = data?.awaitingResolution ?? 0;
+	const claimable = data?.claimable ?? 0;
 	const closed = data?.closed ?? 0;
 
-	const total = active + awaitingResolution + closed;
+	const total = active + awaitingResolution + claimable + closed;
 
 	const showLoading = !ready || (isConnected && isLoading);
 
@@ -34,6 +35,12 @@ const PortfolioFlow = () => {
 			barColor: "bg-amber-400",
 		},
 		{
+			label: "Claimable",
+			count: claimable,
+			textColor: "text-blue-400",
+			barColor: "bg-blue-400",
+		},
+		{
 			label: "Closed",
 			count: closed,
 			textColor: "text-white",
@@ -45,7 +52,7 @@ const PortfolioFlow = () => {
 		<section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
 			<h2 className="text-sm font-medium text-zinc-300">Positions overview</h2>
 
-			<div className="mt-5 grid grid-cols-3 gap-4">
+			<div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
 				{positions.map((position) => (
 					<div key={position.label}>
 						<p className="text-xs text-zinc-500">{position.label}</p>

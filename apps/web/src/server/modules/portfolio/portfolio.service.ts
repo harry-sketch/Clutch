@@ -192,11 +192,15 @@ export const getPortfolioPositions = async (walletAddress: string) => {
 };
 
 export const getUnsettledInvestment = async (walletAddress: string) => {
-	const { positions } = await getPortfolioPositions(walletAddress);
+	const positions = await getMarketWisePositions(walletAddress);
 
 	return positions
-		.filter((position) => position.shares > 0n)
-		.reduce((total, position) => total + position.investedCost, 0n);
+		.filter(
+			(position) =>
+				position.status === "active" ||
+				position.status === "awaitingResolution",
+		)
+		.reduce((total, position) => total + position.remainingCost, 0n);
 };
 
 export const getUnrealizedPnL = async (walletAddress: string) => {
@@ -387,6 +391,7 @@ export const getPositionsOverview = async (walletAddress: string) => {
 	let active = 0;
 	let awaitingResolution = 0;
 	let closed = 0;
+	let claimable = 0;
 
 	for (const position of positions) {
 		switch (position.status) {
@@ -399,8 +404,13 @@ export const getPositionsOverview = async (walletAddress: string) => {
 				break;
 
 			case "awaitingResolution":
-			case "resolved":
 				awaitingResolution++;
+				break;
+
+			case "resolved":
+				if (position.isClaimable) {
+					claimable++;
+				}
 				break;
 		}
 	}
@@ -409,5 +419,6 @@ export const getPositionsOverview = async (walletAddress: string) => {
 		active,
 		awaitingResolution,
 		closed,
+		claimable,
 	};
 };
