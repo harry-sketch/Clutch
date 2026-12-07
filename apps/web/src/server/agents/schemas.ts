@@ -24,3 +24,26 @@ export const createMarketSchema = z.object({
 });
 
 export type TMarket = z.infer<typeof createMarketSchema>;
+
+const observationSchema = z.object({
+	marketId: z.string().uuid(),
+	status: z.enum(["confirmed", "candidate", "not_observed", "not_assessable"]),
+	eventAt: z.string().datetime().nullable(),
+	frameRefs: z.array(
+		z.object({
+			index: z.number().int().nonnegative(),
+			capturedAt: z.string().datetime(),
+		}),
+	),
+	evidence: z.string(),
+	reasoning: z.string(),
+	uncertainty: z.string(),
+});
+
+export const createObservationSchema = z.object({
+	observations: z.array(observationSchema),
+});
+
+export type TObservation = z.infer<typeof observationSchema>;
+
+export type TObservationResult = z.infer<typeof createObservationSchema>;

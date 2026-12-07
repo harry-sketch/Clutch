@@ -11,3 +11,14 @@ export const model = new ChatOpenAI({
 		effort: "none",
 	},
 });
+
+export const visionModel = new ChatOpenAI({
+	model: "gpt-6-luna",
+	temperature: 0,
+	apiKey: env.OPENAI_API_KEY,
+	maxRetries: 3,
+	maxTokens: 3000,
+	reasoning: {
+		effort: "none",
+	},
+});
