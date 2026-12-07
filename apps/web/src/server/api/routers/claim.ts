@@ -8,64 +8,64 @@ import { prepareClaimTransaction } from "../../solana/claim";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 export const claimRouter = createTRPCRouter({
-	prepareClaim: protectedProcedure
-		.input(
-			z.object({
-				marketId: z.string().uuid(),
-				walletAddress: z.string().min(1),
-			}),
-		)
-		.mutation(async ({ input, ctx }) => {
-			await verifyWalletOwnership(ctx.userId, input.walletAddress);
+  prepareClaim: protectedProcedure
+    .input(
+      z.object({
+        marketId: z.string().uuid(),
+        walletAddress: z.string().min(1),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      await verifyWalletOwnership(ctx.userId, input.walletAddress);
 
-			const market = await getMarketById(input.marketId);
+      const market = await getMarketById(input.marketId);
 
-			if (!market) {
-				throw new TRPCError({
-					code: "NOT_FOUND",
-					message: "Market not found",
-				});
-			}
+      if (!market) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Market not found",
+        });
+      }
 
-			if (market.status !== "resolved") {
-				throw new TRPCError({
-					code: "PRECONDITION_FAILED",
-					message: "Market is not resolved",
-				});
-			}
+      if (market.status !== "resolved") {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Market is not resolved",
+        });
+      }
 
-			return prepareClaimTransaction({
-				marketPda: input.marketId,
-				walletAddress: input.walletAddress,
-			});
-		}),
+      return prepareClaimTransaction({
+        marketPda: market.marketPda,
+        walletAddress: input.walletAddress,
+      });
+    }),
 
-	confirmClaim: protectedProcedure
-		.input(
-			z.object({
-				marketId: z.string().uuid(),
-				walletAddress: z.string().min(1),
-				signature: z.string().min(1),
-				blockhash: z.string().min(1),
-				lastValidBlockHeight: z.number().int().positive(),
-			}),
-		)
-		.mutation(async ({ ctx, input }) => {
-			await verifyWalletOwnership(ctx.userId, input.walletAddress);
+  confirmClaim: protectedProcedure
+    .input(
+      z.object({
+        marketId: z.string().uuid(),
+        walletAddress: z.string().min(1),
+        signature: z.string().min(1),
+        blockhash: z.string().min(1),
+        lastValidBlockHeight: z.number().int().positive(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      await verifyWalletOwnership(ctx.userId, input.walletAddress);
 
-			return confirmClaim(input);
-		}),
+      return confirmClaim(input);
+    }),
 
-	getByMarket: protectedProcedure
-		.input(
-			z.object({
-				marketId: z.string().uuid(),
-				walletAddress: z.string().min(1),
-			}),
-		)
-		.query(async ({ ctx, input }) => {
-			await verifyWalletOwnership(ctx.userId, input.walletAddress);
+  getByMarket: protectedProcedure
+    .input(
+      z.object({
+        marketId: z.string().uuid(),
+        walletAddress: z.string().min(1),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      await verifyWalletOwnership(ctx.userId, input.walletAddress);
 
-			return await getClaimsByMarket(input.walletAddress, input.marketId);
-		}),
+      return await getClaimsByMarket(input.walletAddress, input.marketId);
+    }),
 });
