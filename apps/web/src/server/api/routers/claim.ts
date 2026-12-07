@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import z from "zod";
 import { verifyWalletOwnership } from "../../auth/verify-wallet";
+import { getClaimsByMarket } from "../../modules/claims/claim.repository";
 import { confirmClaim } from "../../modules/claims/claim.service";
 import { getMarketById } from "../../modules/market/market.repository";
 import { prepareClaimTransaction } from "../../solana/claim";
@@ -53,5 +54,18 @@ export const claimRouter = createTRPCRouter({
 			await verifyWalletOwnership(ctx.userId, input.walletAddress);
 
 			return confirmClaim(input);
+		}),
+
+	getByMarket: protectedProcedure
+		.input(
+			z.object({
+				marketId: z.string().uuid(),
+				walletAddress: z.string().min(1),
+			}),
+		)
+		.query(async ({ ctx, input }) => {
+			await verifyWalletOwnership(ctx.userId, input.walletAddress);
+
+			return await getClaimsByMarket(input.walletAddress, input.marketId);
 		}),
 });

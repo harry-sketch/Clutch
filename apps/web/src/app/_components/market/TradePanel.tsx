@@ -1,6 +1,7 @@
 "use client";
 
-import { useTradePanel } from "../../_hooks/useTradePanel";
+import { useTradePanel } from "@web/app/_hooks/useTradePanel";
+import ClaimWinnings from "../trade/ClaimWinnigs";
 import TradeAction from "../trade/TradeAction";
 import TradeAmount from "../trade/TradeAmount";
 import TradeQuote from "../trade/TradeQuote";
@@ -39,6 +40,10 @@ const TradePanel = ({ marketPda }: Props) => {
 		isPending,
 		tradeError,
 		tradeSignature,
+		noBalance,
+		yesBalance,
+		isTokenBalanceError,
+		isTokenBalanceLoading,
 	} = useTradePanel(marketPda);
 
 	const panelClassName =
@@ -117,19 +122,16 @@ const TradePanel = ({ marketPda }: Props) => {
 
 	if (status === "resolved") {
 		return (
-			<aside className={panelClassName}>
-				<div className="flex h-full flex-col items-center justify-center gap-4 py-12 text-center">
-					<span className="rounded-lg border border-blue-500/20 bg-blue-500/10 px-4 py-2 text-sm text-blue-400">
-						Resolved
-					</span>
-
-					<h2 className="text-xl font-semibold">Market resolved</h2>
-
-					<p className="max-w-64 text-sm leading-relaxed text-zinc-400">
-						This market has been resolved and trading is closed.
-					</p>
-				</div>
-			</aside>
+			<ClaimWinnings
+				className={panelClassName}
+				isBalanceError={isTokenBalanceError}
+				isBalanceLoading={isTokenBalanceLoading}
+				marketId={data.id}
+				marketPda={marketPda}
+				noBalance={noBalance}
+				outcome={data.outcome}
+				yesBalance={yesBalance}
+			/>
 		);
 	}
 

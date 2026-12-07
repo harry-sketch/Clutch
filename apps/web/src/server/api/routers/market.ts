@@ -41,6 +41,10 @@ export const marketRouter = createTRPCRouter({
 
 			if (!market) return null;
 
+			const dbMarket = await getMarketByPda(input.marketPda);
+
+			if (!dbMarket) return null;
+
 			const { yesPrice, noPrice, status } = market;
 
 			if (
@@ -51,10 +55,8 @@ export const marketRouter = createTRPCRouter({
 				Number.isFinite(noPrice)
 			) {
 				try {
-					const dbMarket = await getMarketByPda(input.marketPda);
-
 					if (
-						dbMarket?.status === "active" &&
+						dbMarket.status === "active" &&
 						dbMarket.expiresAt.getTime() >= Date.now()
 					) {
 						await saveMarketPriceSnapshot({
@@ -68,7 +70,11 @@ export const marketRouter = createTRPCRouter({
 				}
 			}
 
-			return market;
+			return {
+				...market,
+				id: dbMarket.id,
+				outcome: dbMarket.outcome,
+			};
 		}),
 
 	getPriceHistory: publicProcedure

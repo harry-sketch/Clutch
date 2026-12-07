@@ -226,5 +226,8 @@ export const useTradePanel = (marketPda: string) => {
 		isPending,
 		tradeError,
 		tradeSignature,
+
+		isTokenBalanceLoading,
+		isTokenBalanceError,
 	};
 };
