@@ -546,6 +546,7 @@ export const getMarketsByStream = async ({
   return markets.map((market) => ({
     ...market,
     expiresAt: market.expiresAt.toISOString(),
+    observeAt: market.observeAt?.toISOString() ?? null,
     resolvedAt: market.resolvedAt?.toISOString() ?? null,
     createdAt: market.createdAt.toISOString(),
     updatedAt: market.updatedAt.toISOString(),
@@ -655,6 +656,9 @@ export const sendVideoBatch = async (batch: IVideoObservationBatch) => {
   }
 };
 
+// Evidence window (20s) plus slack for the 5s capture interval.
+const CHECKPOINT_CAPTURE_TAIL_MS = 30_000;
+
 export const hasActiveMarkets = async (
   stream: TStreamKey,
 ): Promise<boolean> => {
@@ -667,8 +671,14 @@ export const hasActiveMarkets = async (
     throw new Error(response.error);
   }
 
+  // Checkpoint markets are decided from frames captured in a short window
+  // after observeAt, which is later than the trading close (expiresAt), so
+  // capture must keep running until that window has passed.
   return response.data.some(
     (market) =>
-      market.status === "active" && Date.parse(market.expiresAt) > Date.now(),
+      market.status === "active" &&
+      (market.observeAt
+        ? Date.parse(market.observeAt) + CHECKPOINT_CAPTURE_TAIL_MS
+        : Date.parse(market.expiresAt)) > Date.now(),
   );
 };

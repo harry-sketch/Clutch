@@ -28,7 +28,11 @@ export const PrivyProviderWrapper = ({ children }: Props) => {
 					ethereum: { createOnLogin: "users-without-wallets" },
 					solana: { createOnLogin: "users-without-wallets" },
 				},
-				appearance: { walletChainType: "solana-only" },
+
+				appearance: {
+					walletChainType: "solana-only",
+					walletList: ["phantom", "solflare", "detected_solana_wallets"],
+				},
 				externalWallets: { solana: { connectors: toSolanaWalletConnectors() } },
 			}}
 		>

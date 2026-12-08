@@ -29,6 +29,8 @@ export type TMarketView = Omit<
   "expiresAt" | "resolvedAt" | "createdAt" | "updatedAt"
 > & {
   expiresAt: string;
+  // Checkpoint markets: the moment the market is decided (after trading closes).
+  observeAt?: string | null;
   resolvedAt: string | null;
   createdAt: string;
   updatedAt: string;

@@ -48,6 +48,9 @@ Rules:
   different or unidentified stream. Those are CANNOT_DETERMINE.
   When absenceProven is true the outcome is NO. Absence never supports YES.
 - Do not guess. Missing or unclear evidence is CANNOT_DETERMINE, never NO.
+- The question names a scheduled observation time. Every screenshot you are
+  given was captured inside the market's evidence window and counts as the
+  state at that time, even if its capture time is a few seconds later.
 - Do not use knowledge of what probably happened before or after the
   checkpoint. Only the provided screenshots count.
 - Cite in frameIds every frame id you relied on (exact ids as labelled).

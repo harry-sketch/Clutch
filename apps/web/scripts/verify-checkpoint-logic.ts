@@ -4,6 +4,7 @@
  */
 import assert from "node:assert/strict";
 import {
+	buildCheckpointMarketText,
 	buildViewerMarket,
 	CHECKPOINT_OBSERVE_DELAY_SECS,
 	CHECKPOINT_RESOLUTION_GRACE_MS,
@@ -12,13 +13,19 @@ import {
 	checkpointResolutionEligibleAt,
 	computeObserveAt,
 	computeViewerTarget,
+	formatObservationTime,
+	freeCheckpointSlots,
 	isCheckpointCaptureDue,
 	isMarketOpen,
 	isVisualEvidenceAutoApprovable,
 	isWithinCheckpointWindow,
+	parseCheckpointDraftQuestion,
+	pickVisualDraft,
+	planCheckpointMarkets,
 	resolveViewerOutcome,
 	selectCheckpointEvidenceFrames,
 	selectResolutionDetailFrames,
+	stripObservationTime,
 	validateVisualCheckpointVerdict,
 } from "../src/server/modules/market/checkpoint";
 
@@ -86,6 +93,63 @@ test("open-market guard: legacy uses expiresAt, checkpoint uses observeAt", () =
 	assert.equal(isMarketOpen({ ...checkpoint, status: "resolved" }, T0), false);
 });
 
+test("open-market guard: one open market per type, retries fill only the gap", () => {
+	const open = (
+		marketType: "legacy" | "visual_checkpoint" | "viewer_count",
+	) => ({
+		marketType,
+		status: "active" as const,
+		expiresAt: tradingClose,
+		observeAt: marketType === "legacy" ? null : observeAt,
+	});
+	const drafts = [gameDrafts["GTA V"]];
+	const plan = (slots: { visual: boolean; viewer: boolean }) =>
+		planCheckpointMarkets({
+			drafts,
+			hasBaselineFrames: true,
+			recentVisualQuestions: [],
+			viewers: 497,
+			slots,
+		});
+
+	assert.deepEqual(freeCheckpointSlots([], T0), { visual: true, viewer: true });
+
+	// Both created: a repeated or concurrent cycle has nothing left to create.
+	const full = freeCheckpointSlots(
+		[open("visual_checkpoint"), open("viewer_count")],
+		T0,
+	);
+	assert.deepEqual(full, { visual: false, viewer: false });
+	assert.deepEqual(plan(full), { visual: null, viewer: null });
+
+	// Partial failure (only the viewer market was created): the retry may add
+	// the visual market but never a second viewer market, and vice versa.
+	const viewerOnly = freeCheckpointSlots([open("viewer_count")], T0);
+	assert.deepEqual(viewerOnly, { visual: true, viewer: false });
+	assert.equal(plan(viewerOnly).visual, drafts[0]);
+	assert.equal(plan(viewerOnly).viewer, null);
+
+	const visualOnly = freeCheckpointSlots([open("visual_checkpoint")], T0);
+	assert.equal(plan(visualOnly).visual, null);
+	assert.equal(plan(visualOnly).viewer?.targetViewers, 522);
+
+	// Past the checkpoint (or resolved) the slot is free again.
+	assert.deepEqual(
+		freeCheckpointSlots(
+			[
+				open("visual_checkpoint"),
+				{ ...open("viewer_count"), status: "resolved" },
+			],
+			at(1),
+		),
+		{ visual: true, viewer: true },
+	);
+	assert.deepEqual(freeCheckpointSlots([open("legacy")], T0), {
+		visual: false,
+		viewer: false,
+	});
+});
+
 test("viewer target: integer ceil of +5%, always above baseline", () => {
 	assert.equal(computeViewerTarget(100), 105);
 	assert.equal(computeViewerTarget(1000), 1050);
@@ -141,6 +205,263 @@ test("viewer resolution: >= target YES, below NO, missing NEEDS_REVIEW", () => {
 		}).outcome,
 		"NEEDS_REVIEW",
 	);
+});
+
+test("observation time: exact seconds, IST, independent of server timezone", () => {
+	assert.equal(
+		formatObservationTime(new Date("2026-12-08T16:39:35.000Z")),
+		"10:09:35 PM IST on December 8, 2026",
+	);
+	assert.equal(
+		formatObservationTime(new Date("2026-12-08T03:30:05.000Z")),
+		"9:00:05 AM IST on December 8, 2026",
+	);
+	// Midnight and year rollover in IST while still the previous day in UTC.
+	assert.equal(
+		formatObservationTime(new Date("2026-12-08T18:30:00.000Z")),
+		"12:00:00 AM IST on December 9, 2026",
+	);
+	assert.equal(
+		formatObservationTime(new Date("2026-12-31T18:30:09.000Z")),
+		"12:00:09 AM IST on January 1, 2027",
+	);
+	assert.equal(
+		formatObservationTime(new Date("2026-12-08T06:30:59.000Z")),
+		"12:00:59 PM IST on December 8, 2026",
+	);
+	// Sub-second precision is kept, never rounded away.
+	assert.equal(
+		formatObservationTime(new Date("2026-12-08T16:39:35.250Z")),
+		"10:09:35.250 PM IST on December 8, 2026",
+	);
+});
+
+test("market text: viewer question and criteria use the exact observeAt", () => {
+	const when = new Date("2026-12-08T16:39:35.000Z");
+	const draft = buildViewerMarket(497);
+	const text = buildCheckpointMarketText(
+		{ marketType: "viewer_count", ...draft },
+		when,
+	);
+
+	assert.equal(draft.targetViewers, 522);
+	assert.equal(
+		text.question,
+		"Will this stream have at least 522 concurrent viewers at 10:09:35 PM IST on December 8, 2026?",
+	);
+	assert.ok(
+		text.resolutionCriteria.includes(
+			"Scheduled observation time: 10:09:35 PM IST on December 8, 2026. Evidence window: 10:09:35 PM IST on December 8, 2026 to 10:09:55 PM IST on December 8, 2026, inclusive (20 seconds).",
+		),
+	);
+	assert.ok(text.resolutionCriteria.includes("first successful reading"));
+	assert.ok(text.resolutionCriteria.includes("manual review"));
+	assert.ok(!/10-minute|10 min/i.test(text.question + text.resolutionCriteria));
+});
+
+test("market text: visual question and criteria use the exact observeAt", () => {
+	// Window crosses midnight IST.
+	const when = new Date("2026-12-08T18:29:50.000Z");
+	const text = buildCheckpointMarketText(
+		{
+			marketType: "visual_checkpoint",
+			question:
+				"At the 10-minute mark, will the scoreboard show 3 or more for the home team?",
+			resolutionCriteria:
+				"Resolves YES if the checkpoint screenshot at the 10-minute mark shows 3 or more. Resolves NO if it shows fewer.",
+		},
+		when,
+	);
+
+	assert.equal(
+		text.question,
+		"Will the scoreboard show 3 or more for the home team at 11:59:50 PM IST on December 8, 2026?",
+	);
+	assert.ok(
+		text.resolutionCriteria.includes(
+			"Evidence window: 11:59:50 PM IST on December 8, 2026 to 12:00:10 AM IST on December 9, 2026, inclusive (20 seconds).",
+		),
+	);
+	assert.ok(text.resolutionCriteria.includes("Server-captured screenshots"));
+	assert.ok(text.resolutionCriteria.includes("requires manual approval"));
+	assert.ok(text.resolutionCriteria.includes("actual capture time"));
+	assert.ok(!/10-minute/i.test(text.question + text.resolutionCriteria));
+});
+
+test("market text: draft shape is validated, odd drafts still get the time", () => {
+	assert.equal(
+		parseCheckpointDraftQuestion("at the 10-minute mark will X be shown ? "),
+		"X be shown",
+	);
+	assert.equal(parseCheckpointDraftQuestion("Will X be shown?"), null);
+	assert.equal(
+		parseCheckpointDraftQuestion("At the 10-minute mark, will ?"),
+		null,
+	);
+	assert.equal(
+		buildCheckpointMarketText(
+			{
+				marketType: "visual_checkpoint",
+				question: "Will X be shown?",
+				resolutionCriteria: "Resolves YES if X.",
+			},
+			new Date("2026-12-08T16:39:35.000Z"),
+		).question,
+		"Will X be shown at 10:09:35 PM IST on December 8, 2026?",
+	);
+});
+
+test("market text, persisted observeAt and capture schedule share one timestamp", () => {
+	const text = buildCheckpointMarketText(
+		{ marketType: "viewer_count", ...buildViewerMarket(100) },
+		observeAt,
+	);
+	const windowEnd = at(CHECKPOINT_WINDOW_MS);
+
+	assert.equal(CHECKPOINT_WINDOW_MS, 20_000);
+	assert.ok(text.question.endsWith(`at ${formatObservationTime(observeAt)}?`));
+	assert.ok(
+		text.resolutionCriteria.includes(
+			`Evidence window: ${formatObservationTime(observeAt)} to ${formatObservationTime(windowEnd)}`,
+		),
+	);
+	// The scheduler opens and closes capture on exactly those two instants.
+	assert.equal(isCheckpointCaptureDue(observeAt, at(-1)), false);
+	assert.equal(isCheckpointCaptureDue(observeAt, observeAt), true);
+	assert.equal(isCheckpointCaptureDue(observeAt, windowEnd), true);
+	assert.equal(
+		isCheckpointCaptureDue(observeAt, at(CHECKPOINT_WINDOW_MS + 1)),
+		false,
+	);
+	assert.equal(isWithinCheckpointWindow(windowEnd, observeAt), true);
+});
+
+const draft = (state: string) => ({
+	question: `At the 10-minute mark, will ${state}?`,
+	onChainName: state.slice(0, 60),
+	resolutionCriteria: `Resolves YES if the checkpoint screenshot shows ${state}. Resolves NO if it does not.`,
+});
+
+const gameDrafts = {
+	"GTA V": draft("the player's wanted level be at least three stars"),
+	Valorant: draft("the round score show 7 or more for the attacking team"),
+	Minecraft: draft("the health bar show 6 or more full hearts"),
+	Racing: draft("the race position indicator show 3rd or better"),
+};
+
+test("generation plan: frames + viewers give one visual and one viewer market", () => {
+	for (const [game, visual] of Object.entries(gameDrafts)) {
+		const plan = planCheckpointMarkets({
+			drafts: [visual, draft("the minimap be visible")],
+			hasBaselineFrames: true,
+			recentVisualQuestions: [],
+			viewers: 497,
+		});
+
+		assert.equal(plan.visual, visual, game);
+		assert.equal(plan.viewer?.targetViewers, 522, game);
+
+		const when = new Date("2026-12-08T16:39:35.000Z");
+		const questions = [
+			buildCheckpointMarketText(
+				{ marketType: "visual_checkpoint", ...visual },
+				when,
+			).question,
+			buildCheckpointMarketText(
+				// biome-ignore lint/style/noNonNullAssertion: asserted above
+				{ marketType: "viewer_count", ...plan.viewer! },
+				when,
+			).question,
+		];
+
+		assert.notEqual(questions[0], questions[1]);
+		for (const question of questions) {
+			assert.ok(
+				question.endsWith(" at 10:09:35 PM IST on December 8, 2026?"),
+				question,
+			);
+		}
+	}
+});
+
+test("generation plan: a missing source never produces a fabricated market", () => {
+	const drafts = [gameDrafts["GTA V"]];
+	const base = { drafts, recentVisualQuestions: [] };
+
+	// Viewer data but no gameplay frames: viewer market only, even if the
+	// model returned drafts.
+	const noFrames = planCheckpointMarkets({
+		...base,
+		hasBaselineFrames: false,
+		viewers: 300,
+	});
+	assert.equal(noFrames.visual, null);
+	assert.equal(noFrames.viewer?.targetViewers, 315);
+
+	// Frames but no viewer reading: visual only; null is never read as zero.
+	const noViewers = planCheckpointMarkets({
+		...base,
+		hasBaselineFrames: true,
+		viewers: null,
+	});
+	assert.equal(noViewers.visual, drafts[0]);
+	assert.equal(noViewers.viewer, null);
+
+	// Below the noise floor is skipped, not rounded up.
+	assert.equal(
+		planCheckpointMarkets({ ...base, hasBaselineFrames: true, viewers: 9 })
+			.viewer,
+		null,
+	);
+
+	// Neither source, or frames with no usable draft: nothing.
+	assert.deepEqual(
+		planCheckpointMarkets({
+			...base,
+			hasBaselineFrames: false,
+			viewers: null,
+		}),
+		{ visual: null, viewer: null },
+	);
+	assert.equal(
+		planCheckpointMarkets({
+			drafts: [],
+			recentVisualQuestions: [],
+			hasBaselineFrames: true,
+			viewers: null,
+		}).visual,
+		null,
+	);
+});
+
+test("generation plan: repeated cycles do not repeat a recent visual question", () => {
+	const wanted = gameDrafts["GTA V"];
+	const cash = draft("the cash counter show $50,000 or more");
+	const stored = buildCheckpointMarketText(
+		{ marketType: "visual_checkpoint", ...wanted },
+		new Date("2026-12-08T16:39:35.000Z"),
+	).question;
+
+	assert.equal(
+		stripObservationTime(stored),
+		"Will the player's wanted level be at least three stars?",
+	);
+	assert.equal(stripObservationTime("Will X happen?"), "Will X happen?");
+
+	// The stored (timestamped) question blocks the same draft next cycle,
+	// regardless of case or punctuation; the next candidate is used instead.
+	assert.equal(pickVisualDraft([wanted, cash], [stored]), cash);
+	assert.equal(
+		pickVisualDraft(
+			[draft("The player's WANTED level be at least three stars")],
+			[stored],
+		),
+		null,
+	);
+	// A different threshold on the same indicator is a different question.
+	const fourStars = draft("the player's wanted level be at least four stars");
+	assert.equal(pickVisualDraft([fourStars], [stored]), fourStars);
+	assert.equal(pickVisualDraft([wanted], []), wanted);
 });
 
 const frames = [

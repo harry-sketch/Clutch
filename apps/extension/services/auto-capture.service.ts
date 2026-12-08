@@ -1,5 +1,8 @@
 import { hasActiveMarkets, sendVideoBatch } from "@/utils";
-import { getYouTubeVideoId } from "@/utils/youtube-playback";
+import {
+  getYouTubeVideoId,
+  validateYouTubePlayback,
+} from "@/utils/youtube-playback";
 import { createFrameBatchService } from "./frame-batch.service";
 
 const MARKET_CHECK_INTERVAL = 15_000;
@@ -38,10 +41,16 @@ export const createAutoCaptureService = () => {
     isChecking = true;
 
     try {
-      const hasMarkets = await hasActiveMarkets({
-        platform: "youtube",
-        identifier: videoId,
-      });
+      // Capture while the stream is live even before any market exists: the
+      // backend needs current frames to generate a visual market, and its own
+      // capture is often blocked. With a market open, keep capturing through
+      // its checkpoint even if playback briefly stops validating as live.
+      const hasMarkets =
+        validateYouTubePlayback().ok ||
+        (await hasActiveMarkets({
+          platform: "youtube",
+          identifier: videoId,
+        }));
 
       if (disposed || getYouTubeVideoId() !== videoId) {
         return;

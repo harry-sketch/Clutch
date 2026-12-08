@@ -12,11 +12,12 @@ import {
 import { getRecentChatMessages } from "../modules/chat/chat.repository";
 import { upsertStreamInsights } from "../modules/insights/stream-insights.repository";
 import {
-	buildViewerMarket,
+	buildCheckpointMarketText,
 	CHECKPOINT_TRADING_DURATION_SECS,
 	computeObserveAt,
-	isMarketOpen,
-	MIN_BASELINE_VIEWERS,
+	freeCheckpointSlots,
+	planCheckpointMarkets,
+	stripObservationTime,
 } from "../modules/market/checkpoint";
 import {
 	getMarketsByStreamId,
@@ -39,12 +40,24 @@ type TBaselineFrame = {
 	source: "server" | "extension";
 };
 
-const MAX_MARKETS_PER_GENERATION = 3;
+/** Recent visual questions the generator must not repeat. */
+const RECENT_VISUAL_HISTORY = 6;
 const BASELINE_FRAME_COUNT = 2;
 const VISUAL_RESOLUTION_SOURCE =
-	"Single server-captured livestream screenshot at the 10-minute checkpoint";
+	"Livestream screenshot captured inside the evidence window that starts at the scheduled observation time";
 
-const generatingStreams = new Set<string>();
+// On globalThis: the insights scheduler (instrumentation) and the tRPC route
+// handlers are bundled separately by Next, and a module-level lock would let a
+// manual and an automatic generation run at once and stack duplicate markets.
+const globalForGeneration = globalThis as typeof globalThis & {
+	generatingStreams?: Set<string>;
+	lastAutoGeneration?: Map<string, number>;
+};
+
+const generatingStreams: Set<string> =
+	globalForGeneration.generatingStreams ?? new Set();
+
+globalForGeneration.generatingStreams = generatingStreams;
 
 const JPEG_DATA_URL_PREFIX = "data:image/jpeg;base64,";
 
@@ -52,6 +65,10 @@ const JPEG_DATA_URL_PREFIX = "data:image/jpeg;base64,";
 const captureBaselineFrames = async (
 	stream: NonNullable<Awaited<ReturnType<typeof findStreamKeyById>>>,
 ): Promise<TBaselineFrame[]> => {
+	// Read before the server attempt: a blocked yt-dlp can take long enough to
+	// fail that frames that are fresh now would have aged out afterwards.
+	const extensionFrames = getRecentExtensionFrames(stream.id);
+
 	const capture = await captureLiveFrames({
 		platform: stream.platform,
 		identifier: stream.identifier,
@@ -66,7 +83,7 @@ const captureBaselineFrames = async (
 		}));
 	}
 
-	return getRecentExtensionFrames(stream.id).map((frame) => ({
+	return extensionFrames.map((frame) => ({
 		...frame,
 		source: "extension",
 	}));
@@ -123,12 +140,22 @@ const createCheckpointMarket = async ({
 	const expiresAt = new Date(marketAccount.endTs.toNumber() * 1000);
 	const observeAt = computeObserveAt(expiresAt);
 
+	// The same observeAt is persisted, drives capture and is written into the text.
+	const text = buildCheckpointMarketText(
+		{
+			marketType,
+			question: market.question,
+			resolutionCriteria: market.resolutionCriteria,
+		},
+		observeAt,
+	);
+
 	const insertedMarket = await insertMarket({
 		streamId,
-		question: market.question,
+		question: text.question,
 		onChainName: market.onChainName,
 		expiresAt,
-		resolutionCriteria: market.resolutionCriteria,
+		resolutionCriteria: text.resolutionCriteria,
 		resolutionSource: market.resolutionSource,
 		marketId: String(onChainMarket.marketId),
 		marketPda: onChainMarket.marketPda,
@@ -158,6 +185,7 @@ const createCheckpointMarket = async ({
 
 	return {
 		...market,
+		...text,
 		...onChainMarket,
 		expiresAt: expiresAt.toISOString(),
 		marketType,
@@ -165,23 +193,31 @@ const createCheckpointMarket = async ({
 	};
 };
 
-export const executeInsightsGeneration = async (streamId: string) => {
+type TSlots = ReturnType<typeof freeCheckpointSlots>;
+
+const executeInsightsGeneration = async (streamId: string, slots: TSlots) => {
 	const stream = await findStreamKeyById(streamId);
 
 	if (!stream) {
 		throw new Error("Stream not found");
 	}
 
+	// No frames (so no visual drafts) while a visual market is still open.
 	const [existingMarkets, baselineFrames] = await Promise.all([
 		getMarketsByStreamId(streamId),
-		captureBaselineFrames(stream),
+		slots.visual ? captureBaselineFrames(stream) : [],
 	]);
+
+	// Newest first. Shown to the generator and used to drop repeated drafts.
+	const recentVisualMarkets = existingMarkets
+		.filter((market) => market.marketType === "visual_checkpoint")
+		.slice(0, RECENT_VISUAL_HISTORY);
 
 	const result = await app.invoke({
 		streamId,
-		existingMarkets: existingMarkets.map((market) => ({
+		existingMarkets: recentVisualMarkets.map((market) => ({
 			onChainName: market.onChainName,
-			question: market.question,
+			question: stripObservationTime(market.question),
 			resolutionCriteria: market.resolutionCriteria,
 			resolutionSource: market.resolutionSource,
 			expiresAt: market.expiresAt.toISOString(),
@@ -197,17 +233,41 @@ export const executeInsightsGeneration = async (streamId: string) => {
 		analysis: result.analysis,
 	});
 
+	const viewerReading =
+		slots.viewer && stream.platform === "youtube" && isViewerCountAvailable()
+			? await getConcurrentViewers(stream.identifier)
+			: null;
+
+	// At most one visual and one viewer market per cycle.
+	const plan = planCheckpointMarkets({
+		drafts: result.checkpointMarkets ?? [],
+		hasBaselineFrames: baselineFrames.length > 0,
+		recentVisualQuestions: recentVisualMarkets.map((market) => market.question),
+		viewers: viewerReading?.status === "live" ? viewerReading.viewers : null,
+		slots,
+	});
+
+	console.info("[markets] Generation plan", {
+		streamId,
+		slots,
+		baselineFrames: baselineFrames.length,
+		baselineSource: baselineFrames[0]?.source ?? null,
+		visualDrafts: result.checkpointMarkets?.length ?? 0,
+		visual: plan.visual
+			? {
+					question: plan.visual.question,
+					visibleElement: plan.visual.visibleElement,
+					currentState: plan.visual.currentState,
+				}
+			: null,
+		viewerReading,
+		viewer: plan.viewer?.question ?? null,
+	});
+
 	const createdMarkets: TCreatedMarket[] = [];
 
-	for (const draft of result.checkpointMarkets ?? []) {
-		console.info("[markets] Visual draft", {
-			streamId,
-			question: draft.question,
-			visibleElement: draft.visibleElement,
-			currentState: draft.currentState,
-		});
-
-		if (createdMarkets.length >= MAX_MARKETS_PER_GENERATION) break;
+	if (plan.visual) {
+		const draft = plan.visual;
 
 		try {
 			const created = await createCheckpointMarket({
@@ -228,34 +288,21 @@ export const executeInsightsGeneration = async (streamId: string) => {
 		}
 	}
 
-	if (
-		createdMarkets.length < MAX_MARKETS_PER_GENERATION &&
-		stream.platform === "youtube" &&
-		isViewerCountAvailable()
-	) {
-		const reading = await getConcurrentViewers(stream.identifier);
+	if (plan.viewer && viewerReading?.status === "live") {
+		const viewerMarket = plan.viewer;
 
-		if (reading.status === "live" && reading.viewers >= MIN_BASELINE_VIEWERS) {
-			const viewerMarket = buildViewerMarket(reading.viewers);
-
-			try {
-				const created = await createCheckpointMarket({
-					streamId: result.streamId,
-					market: viewerMarket,
-					marketType: "viewer_count",
-					baselineViewers: reading.viewers,
-					targetViewers: viewerMarket.targetViewers,
-				});
-
-				if (created) createdMarkets.push(created);
-			} catch (error) {
-				console.error("Market creation failed:", viewerMarket.question, error);
-			}
-		} else {
-			console.info("[markets] Skipping viewer market", {
-				streamId,
-				reading,
+		try {
+			const created = await createCheckpointMarket({
+				streamId: result.streamId,
+				market: viewerMarket,
+				marketType: "viewer_count",
+				baselineViewers: viewerReading.viewers,
+				targetViewers: viewerMarket.targetViewers,
 			});
+
+			if (created) createdMarkets.push(created);
+		} catch (error) {
+			console.error("Market creation failed:", viewerMarket.question, error);
 		}
 	}
 
@@ -265,11 +312,14 @@ export const executeInsightsGeneration = async (streamId: string) => {
 	};
 };
 
-const hasOpenMarket = async (streamId: string) => {
-	const existingMarkets = await getMarketsByStreamId(streamId);
-	const now = new Date();
+/** Null when the stream already has an open market of every type. */
+const getFreeSlots = async (streamId: string) => {
+	const slots = freeCheckpointSlots(
+		await getMarketsByStreamId(streamId),
+		new Date(),
+	);
 
-	return existingMarkets.some((market) => isMarketOpen(market, now));
+	return slots.visual || slots.viewer ? slots : null;
 };
 
 export const generateInsights = async (streamId: string) => {
@@ -280,16 +330,18 @@ export const generateInsights = async (streamId: string) => {
 	generatingStreams.add(streamId);
 
 	try {
-		// Each market costs the server wallet liquidity; never stack them.
-		if (await hasOpenMarket(streamId)) {
+		// Each market costs the server wallet liquidity; never stack a type.
+		const slots = await getFreeSlots(streamId);
+
+		if (!slots) {
 			throw new TRPCError({
 				code: "CONFLICT",
 				message:
-					"This stream already has an open market. Wait for it to reach its checkpoint before generating new ones.",
+					"This stream already has its open markets. Wait for them to reach their checkpoint before generating new ones.",
 			});
 		}
 
-		return await executeInsightsGeneration(streamId);
+		return await executeInsightsGeneration(streamId, slots);
 	} finally {
 		generatingStreams.delete(streamId);
 	}
@@ -299,7 +351,10 @@ const MIN_CHAT_MESSAGES = 20;
 
 const AUTO_GENERATION_COOLDOWN = 5 * 60 * 1000;
 
-const lastAutoGeneration = new Map<string, number>();
+const lastAutoGeneration: Map<string, number> =
+	globalForGeneration.lastAutoGeneration ?? new Map();
+
+globalForGeneration.lastAutoGeneration = lastAutoGeneration;
 
 export const autoGenerateInsights = async (streamId: string) => {
 	if (generatingStreams.has(streamId)) {
@@ -318,7 +373,9 @@ export const autoGenerateInsights = async (streamId: string) => {
 	generatingStreams.add(streamId);
 
 	try {
-		if (await hasOpenMarket(streamId)) {
+		const slots = await getFreeSlots(streamId);
+
+		if (!slots) {
 			return null;
 		}
 
@@ -330,7 +387,7 @@ export const autoGenerateInsights = async (streamId: string) => {
 
 		lastAutoGeneration.set(streamId, Date.now());
 
-		return await executeInsightsGeneration(streamId);
+		return await executeInsightsGeneration(streamId, slots);
 	} finally {
 		generatingStreams.delete(streamId);
 	}

@@ -40,6 +40,9 @@ export const CHECKPOINT_RESOLUTION_GRACE_MS = 90_000;
  */
 export const VIEWER_GROWTH_THRESHOLD_BPS = 500;
 
+/** Most in-window frames judged for a visual checkpoint. */
+export const MAX_CHECKPOINT_EVIDENCE_FRAMES = 3;
+
 /** Viewer markets are skipped below this baseline (counts are too noisy). */
 export const MIN_BASELINE_VIEWERS = 10;
 
@@ -101,6 +104,27 @@ export const isMarketOpen = (
 	market: TTimedMarket & { status: "active" | "expired" | "resolved" },
 	now: Date,
 ) => market.status === "active" && marketDecisionTime(market) > now;
+
+/**
+ * Which checkpoint market types a stream may open right now: at most one open
+ * market per type. An open legacy market blocks both, as it always did.
+ */
+export const freeCheckpointSlots = (
+	markets: (TTimedMarket & { status: "active" | "expired" | "resolved" })[],
+	now: Date,
+) => {
+	const open = new Set(
+		markets
+			.filter((market) => isMarketOpen(market, now))
+			.map((market) => market.marketType),
+	);
+	const legacy = open.has("legacy");
+
+	return {
+		visual: !legacy && !open.has("visual_checkpoint"),
+		viewer: !legacy && !open.has("viewer_count"),
+	};
+};
 
 /** Integer ceil of baseline × (1 + threshold); always strictly above baseline. */
 export const computeViewerTarget = (
@@ -178,11 +202,152 @@ export const buildViewerMarket = (
 
 	return {
 		targetViewers,
+		// Draft wording: the exact observation time only exists once the market
+		// is on-chain, so `buildCheckpointMarketText` writes the final text.
 		question: `At the 10-minute mark, will this stream have at least ${target} concurrent viewers?`,
 		onChainName: `${target}+ viewers at 10 min?`,
-		resolutionCriteria: `Resolves YES if the YouTube Data API reports at least ${target} concurrent viewers for this live stream at the 10-minute checkpoint (a reading taken within ${CHECKPOINT_WINDOW_MS / 1000} seconds after the checkpoint). Resolves NO if it reports fewer. The count was ${formatCount(baselineViewers)} when the market opened; the target is +${percent}%. If no reading is available at the checkpoint, the market goes to manual review.`,
+		resolutionCriteria: `Resolves YES if the YouTube Data API reports at least ${target} concurrent viewers for this live stream. Resolves NO if it reports fewer. The count was ${formatCount(baselineViewers)} when the market opened; the target is +${percent}%.`,
 		resolutionSource:
-			"YouTube Data API v3 liveStreamingDetails.concurrentViewers, read server-side at the checkpoint",
+			"YouTube Data API v3 liveStreamingDetails.concurrentViewers, read server-side inside the evidence window",
+	};
+};
+
+const OBSERVATION_TIME_ZONE = "Asia/Kolkata";
+const OBSERVATION_TIME_ZONE_LABEL = "IST";
+
+const observationTimeFormatter = new Intl.DateTimeFormat("en-US", {
+	timeZone: OBSERVATION_TIME_ZONE,
+	hourCycle: "h12",
+	hour: "numeric",
+	minute: "2-digit",
+	second: "2-digit",
+	month: "long",
+	day: "numeric",
+	year: "numeric",
+});
+
+/**
+ * Exact, timezone-explicit timestamp for market text, e.g.
+ * "10:09:35 PM IST on December 8, 2026". Independent of the server timezone;
+ * sub-second precision is kept rather than dropped.
+ */
+export const formatObservationTime = (date: Date) => {
+	const parts = Object.fromEntries(
+		observationTimeFormatter
+			.formatToParts(date)
+			.map((part) => [part.type, part.value]),
+	);
+	const ms = date.getUTCMilliseconds();
+	const seconds =
+		ms === 0 ? parts.second : `${parts.second}.${String(ms).padStart(3, "0")}`;
+
+	return `${parts.hour}:${parts.minute}:${seconds} ${parts.dayPeriod} ${OBSERVATION_TIME_ZONE_LABEL} on ${parts.month} ${parts.day}, ${parts.year}`;
+};
+
+const DRAFT_QUESTION = /^at the 10-minute mark,?\s+will\s+([^?\s].*?)[?\s]*$/is;
+const RELATIVE_CHECKPOINT = /the 10-minute (?:mark|checkpoint)/gi;
+
+/**
+ * Draft questions read "At the 10-minute mark, will <state>?". Returns the
+ * <state> clause, or null when the draft does not have that shape.
+ */
+export const parseCheckpointDraftQuestion = (question: string) =>
+	question.trim().match(DRAFT_QUESTION)?.[1]?.trim() || null;
+
+const OBSERVATION_TIME_SUFFIX =
+	/\s+at \d{1,2}:\d{2}:\d{2}(?:\.\d+)? [AP]M [A-Z]+ on [A-Za-z]+ \d{1,2}, \d{4}(?=\?*\s*$)/;
+
+/** A stored question without its observation timestamp ("Will X?"). */
+export const stripObservationTime = (question: string) =>
+	question.trim().replace(OBSERVATION_TIME_SUFFIX, "");
+
+/** Comparison key that ignores the timestamp, draft prefix, case and punctuation. */
+const questionKey = (question: string) =>
+	(parseCheckpointDraftQuestion(question) ?? stripObservationTime(question))
+		.toLowerCase()
+		.replace(/^will\s+/, "")
+		.replace(/[^a-z0-9]+/g, " ")
+		.trim();
+
+/**
+ * First draft (the model ranks best first) that does not repeat one of the
+ * stream's recent visual questions. Null when every draft is a repeat.
+ */
+export const pickVisualDraft = <T extends { question: string }>(
+	drafts: T[],
+	recentQuestions: string[],
+) => {
+	const recent = new Set(recentQuestions.map(questionKey));
+
+	return (
+		drafts.find((draft) => !recent.has(questionKey(draft.question))) ?? null
+	);
+};
+
+/**
+ * One generation cycle creates at most one visual and one viewer market, and
+ * never a type that already has an open market on the stream.
+ * A source that is unavailable yields no market of that type: no frames means
+ * no visual market, and a missing viewer count is never read as zero.
+ */
+export const planCheckpointMarkets = <T extends { question: string }>({
+	drafts,
+	hasBaselineFrames,
+	recentVisualQuestions,
+	viewers,
+	slots = { visual: true, viewer: true },
+}: {
+	drafts: T[];
+	hasBaselineFrames: boolean;
+	recentVisualQuestions: string[];
+	/** Live concurrent viewers, or null when no valid reading exists. */
+	viewers: number | null;
+	/** Types with no open market on the stream (see `freeCheckpointSlots`). */
+	slots?: { visual: boolean; viewer: boolean };
+}) => ({
+	visual:
+		slots.visual && hasBaselineFrames
+			? pickVisualDraft(drafts, recentVisualQuestions)
+			: null,
+	viewer:
+		slots.viewer && viewers !== null && viewers >= MIN_BASELINE_VIEWERS
+			? buildViewerMarket(viewers)
+			: null,
+});
+
+/**
+ * Final question and resolution criteria for a checkpoint market. Every
+ * timestamp is formatted from the one `observeAt` that is persisted and that
+ * drives checkpoint capture, so the text can never disagree with the schedule.
+ */
+export const buildCheckpointMarketText = (
+	draft: {
+		marketType: "visual_checkpoint" | "viewer_count";
+		question: string;
+		resolutionCriteria: string;
+	},
+	observeAt: Date,
+) => {
+	const { start, end } = checkpointWindow(observeAt);
+	const at = formatObservationTime(start);
+	const state = parseCheckpointDraftQuestion(draft.question);
+	const exact = "the scheduled observation time";
+
+	const window = `Scheduled observation time: ${at}. Evidence window: ${at} to ${formatObservationTime(end)}, inclusive (${CHECKPOINT_WINDOW_MS / 1000} seconds).`;
+
+	const rules =
+		draft.marketType === "viewer_count"
+			? "Only a YouTube Data API reading taken inside this window counts; the first successful reading is used. The reading may be taken after the scheduled observation time; its actual time is recorded and shown with the resolution. If no reading is taken inside the window, the market goes to manual review."
+			: `Only screenshots captured inside this window count. Server-captured screenshots are used when any exist; screenshots uploaded by the viewer extension are a fallback only when no server screenshot exists, and a resolution based on them requires manual approval. At most the ${MAX_CHECKPOINT_EVIDENCE_FRAMES} earliest qualifying screenshots are judged. A screenshot may be captured after the scheduled observation time; its actual capture time is recorded and shown with the resolution. If no screenshot was captured inside the window, the market goes to manual review.`;
+
+	return {
+		question: state
+			? `Will ${state} at ${at}?`
+			: `${draft.question
+					.trim()
+					.replace(RELATIVE_CHECKPOINT, exact)
+					.replace(/[?\s]+$/, "")} at ${at}?`,
+		resolutionCriteria: `${draft.resolutionCriteria.trim().replace(RELATIVE_CHECKPOINT, exact)} ${window} ${rules}`,
 	};
 };
 
@@ -283,7 +448,7 @@ export const selectCheckpointEvidenceFrames = <
 >(
 	frames: T[],
 	observeAt: Date,
-	maxFrames = 3,
+	maxFrames = MAX_CHECKPOINT_EVIDENCE_FRAMES,
 ) => {
 	const inWindow = frames
 		.filter((frame) => isWithinCheckpointWindow(frame.capturedAt, observeAt))

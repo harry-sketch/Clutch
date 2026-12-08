@@ -31,6 +31,9 @@ export type TMarket = z.infer<typeof createMarketSchema>;
  * Timing (trading close, checkpoint) is set by the backend, not the model.
  */
 export const createCheckpointMarketSchema = z.object({
+	// Game (or sport/show) identified from the frames and metadata; "unknown"
+	// when it cannot be told. Filled first so the questions follow from it.
+	game: z.string(),
 	markets: z
 		.array(
 			z.object({

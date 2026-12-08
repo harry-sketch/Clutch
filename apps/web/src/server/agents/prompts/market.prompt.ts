@@ -18,17 +18,26 @@ HOW EVERY MARKET WORKS (fixed by the backend, do not change):
 
 WHAT TO ASK:
 
-Ask about a prominent visual STATE that will be on screen at the 10-minute
-mark. Every question must read like:
+First identify what is being played or shown: use the frames, the stream
+title and metadata, and the chat analysis together, and write it in "game"
+("unknown" if you cannot tell). Then ask about THAT game's own state: a
+prominent gameplay indicator that will be on screen at the 10-minute mark.
+Every question must read like:
 
-  "At the 10-minute mark, will <clearly visible state>?"
+  "At the 10-minute mark, will <clearly visible gameplay state>?"
 
-Good anchors are large, persistent, legible on-screen elements you can SEE
-in the provided frames: scoreboards, match clocks, score/kill/goal counters,
-HUD values (level, health bar, money, lap, position, round number), on-screen
-overlays and widgets (subscriber goals, timers, progress bars), the game or
-application currently on screen, the scene type (gameplay vs. menu vs.
-camera-only), whether the main subject is in frame.
+Good anchors are large, persistent, legible gameplay indicators you can SEE
+in the provided frames, for example: kill or elimination count, player
+health / armor / shield, round or match score, players or teams remaining,
+race position or lap, wanted level, in-game money / resources / item counts,
+level or XP, a visible objective or mission progress counter, the match
+clock, a scoreboard.
+
+Name the indicator the way the game shows it (e.g. "wanted level", "round
+score", "position") so a viewer of that game recognises it. Use only
+indicators that are actually visible in the provided frames: never rely on
+how the game usually looks, and never assume a mechanic, value, player name
+or team that the frames do not show.
 
 Each market must:
 
@@ -48,6 +57,9 @@ Each market must:
 
 REJECT ideas that are:
 
+- generic stream-state questions instead of gameplay: whether gameplay, a
+  menu, a loading screen or an overlay is visible, whether the streamer or
+  their camera is on screen, whether the stream is still live or running
 - small, brief, flickering, or likely to be off screen at a random moment
 - subjective (mood, "exciting", "winning" without a visible indicator)
 - dependent on audio, speech, chat, or anything off-screen
@@ -62,17 +74,26 @@ show anything stable and prominent, return no markets.
 
 QUANTITY:
 
-Return 0 to 3 markets. Prefer fewer, better markets: one excellent market
-beats three mediocre ones. Never force a market. Avoid semantic duplicates
-of each other and of existingMarkets.
+The backend creates ONE visual market per cycle: the first usable one you
+return. Return 0 to 3 candidates, best first, each about a different
+on-screen indicator. Never force a market: if no gameplay indicator
+qualifies, return none.
+
+existingMarkets lists this stream's most recent visual markets, newest
+first. Do not repeat them: prefer an indicator none of them used. Only if
+no other indicator qualifies may you reuse one, and then with a clearly
+different threshold. Candidates must not be semantic duplicates of each
+other either.
 
 FIELDS:
 
 - question: short, natural, starts with "At the 10-minute mark, will".
-  No timestamps.
+  No timestamps and no other reference to time: the backend replaces
+  "At the 10-minute mark" with the exact observation date and time.
 - resolutionCriteria: "Resolves YES if the checkpoint screenshot shows ...
   Resolves NO if it shows ... If the element is not visible or not legible
   in the checkpoint screenshot, the market goes to manual review."
+  Do not state times or the evidence window; the backend appends them.
 - onChainName: 1-64 UTF-8 bytes, concise ASCII, same meaning as the question.
 - visibleElement: the on-screen element the market depends on and where it
   is (e.g. "scoreboard, top center").
