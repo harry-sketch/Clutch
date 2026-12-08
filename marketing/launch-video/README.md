@@ -37,8 +37,8 @@ Rendering needs a local Chrome Headless Shell, which Remotion downloads on first
 
 ## Swap copy and URL
 
-All on-screen text lives in [`src/copy.ts`](src/copy.ts): the CTA URL
-(`clutch.example` is a placeholder), the button label, the tagline, the
+All on-screen text lives in [`src/copy.ts`](src/copy.ts): the CTA domain
+(`tryclutch.xyz`), the button label, the tagline, the
 market question and its numbers, the chat lines, the round questions, the
 ticker items and the fine print. Edit it and re-render. Nothing else needs
 to change for copy edits.
@@ -46,7 +46,60 @@ to change for copy edits.
 Design tokens are in [`src/theme.ts`](src/theme.ts) and
 [`src/style.css`](src/style.css), copied from `apps/web/src/styles/globals.css`.
 
-## Beat grid and music
+## Audio
+
+Both cuts ship with sound: a music bed plus a layer of synthesized sound
+effects, mixed to about -16 LUFS with peaks around -1 dBFS.
+
+### Music
+
+[`public/music.mp3`](public/music.mp3) is a 35.6 s slice of "Apex Launch
+Trailer", an AI-generated instrumental (Google Lyria) the team made for this
+video. It is cut from **24.395 s to 60.02 s** of the original 63.5 s track,
+with a 0.4 s fade at the end. That slice is chosen so the track's phrasing sits
+on the video's bar lines:
+
+- the bar rise at the title slam (0:03.75), with the kicks returning under
+  the "EVERY MOMENT IS A MARKET." lockup
+- a lift under the BACK YES tap and the "BACKED YES" confirm
+- the track's big drop on **TRADING CLOSED** (0:16.875), carrying the energy
+  through the checkpoint, RESOLVED: YES, the montage and the CTA
+- the track's own ending as the video fades out
+
+The original track is about 128 BPM and matched the grid with no stretching;
+measured drift against the source is 0 ms across the whole cut.
+
+To swap the track, put a new file in `public/` and set the `music` prop
+(Studio props panel, or `--props` on the CLI). `musicVolume` sets its level;
+an empty `music` renders without music. If the new track is a different
+tempo, change `BPM` in `src/beat.ts`: every timing is written in beats, so the
+edit stretches to match. Re-cut the music so a bar downbeat lands on frame 0.
+
+To re-cut from a longer source (here, from `source.mp3`):
+
+```bash
+ffmpeg -i source.mp3 -map 0:a -af "atrim=start=24.395:duration=35.625,asetpts=PTS-STARTPTS,afade=t=out:st=35.2:d=0.425" -c:a libmp3lame -b:a 192k -ar 48000 public/music.mp3
+```
+
+### Sound effects
+
+Every effect is synthesized from scratch by
+[`scripts/make-sfx.mjs`](scripts/make-sfx.mjs) (no samples, no licensing):
+impact, boom, whoosh, swish, click, tick, pop, glitch, camera shutter,
+confirm chime, payout coin, and an AI "scan" sweep. They are committed in
+`public/sfx/`. Regenerate them with:
+
+```bash
+node scripts/make-sfx.mjs
+```
+
+[`src/sfx.ts`](src/sfx.ts) is the cue sheet: each cue is a beat, a sound and
+a volume, so effects land on the same grid as the cuts (word slams, whip pans,
+the BACK YES tap, countdown ticks that speed up, the checkpoint shutter, payout
+coins, the logo boom). Turn the whole layer off with the `sfx` prop, or change
+its overall level with `SFX_GAIN` in `src/Video.tsx`.
+
+## Beat grid
 
 Every cut sits on a **128 BPM** grid, starting on the downbeat at frame 0.
 
@@ -65,35 +118,13 @@ Every cut sits on a **128 BPM** grid, starting on the downbeat at frame 0.
 | 7. CTA: logo, BET THE MOMENT., Add to Chrome            | 60–76 | 16–19  | 0:28.125  | 844   |
 
 Inside each section, hits land on whole or half beats (word slams, odds snaps,
-the BACK YES tap at beat 27.75, the checkpoint shutter at beat 38.5). The
-biggest hits, good places for drops or risers in the track:
-
-- beat 6: cut to the "CLUTCH??" chat quotes
-- beat 8: title words start (one per beat)
-- beat 28.5: "BACKED YES" confirm
-- beat 41: RESOLVED: YES
-- beat 60: logo slam into the CTA
-
-To add music:
-
-1. Use a track you have the rights to (no copyrighted music in the repo).
-   Cut or pick it at 128 BPM with the first downbeat at 0:00, ideally ~36 s long.
-2. Put it in `public/`, e.g. `public/music.mp3` (`public/*.mp3` and `public/*.wav` are gitignored).
-3. Set the `music` prop to `"music.mp3"`, either in the Studio props panel or on the CLI:
-
-   ```bash
-   npx remotion render ClutchLaunch out/clutch-launch-1920x1080.mp4 --props='{"orientation":"landscape","showBeatGrid":false,"music":"music.mp3"}'
-   ```
-
-With `music` empty (the default) the video renders silent.
-
-If your track is not exactly 128 BPM, change `BPM` in `src/beat.ts`. All
-timings are written in beats, so the whole edit stretches to the new tempo.
+the BACK YES tap at beat 27.75, the checkpoint shutter at beat 38.5). Turn on
+the `showBeatGrid` prop in the Studio to see the bar/beat counter.
 
 ## How it is built
 
 - `src/Video.tsx`: the seven sections as `<Sequence>`s on the beat grid, plus
-  scanlines, the beat counter and the audio slot.
+  scanlines, the beat counter, the music and the sound-effect cues.
 - `src/scenes/`: one file per section. Each scene reads `useLayout()` and
   reflows for the vertical cut.
 - `src/product/`: static copies of the real UI (`OddsBar`, `MarketCard`,

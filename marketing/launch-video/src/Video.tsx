@@ -5,7 +5,7 @@ import {
 	staticFile,
 	useCurrentFrame,
 } from "remotion";
-import { b, FPB, SECTIONS } from "./beat";
+import { b, DURATION, FPB, FPS, SECTIONS } from "./beat";
 import { GlitchDefs } from "./fx/Glitch";
 import { Scanlines } from "./fx/Overlays";
 import { type Orientation, OrientationContext } from "./layout";
@@ -16,14 +16,22 @@ import { TradeScene } from "./scenes/S4Trade";
 import { ResolveScene } from "./scenes/S5Resolve";
 import { MontageScene } from "./scenes/S6Montage";
 import { CtaScene } from "./scenes/S7Cta";
+import { CUES, SFX_LENGTH_SECONDS } from "./sfx";
 import { C } from "./theme";
+
+/** Overall level of the effects bed under the music. */
+const SFX_GAIN = 0.75;
 
 export type VideoProps = {
 	orientation: Orientation;
 	/** Overlay beat/bar counter (for timing music in the Studio). */
 	showBeatGrid: boolean;
-	/** Optional music file in public/, e.g. "music.mp3". Empty = silent. */
+	/** Music file in public/ (e.g. "music.mp3"). Empty = no music. */
 	music: string;
+	/** Music level, 0–1. */
+	musicVolume: number;
+	/** Play the synthesized sound effects (public/sfx/). */
+	sfx: boolean;
 };
 
 const scenes = [
@@ -64,6 +72,8 @@ export const Video: React.FC<VideoProps> = ({
 	orientation,
 	showBeatGrid,
 	music,
+	musicVolume,
+	sfx,
 }) => (
 	<OrientationContext.Provider value={orientation}>
 		<AbsoluteFill style={{ backgroundColor: C.page, overflow: "hidden" }}>
@@ -83,7 +93,29 @@ export const Video: React.FC<VideoProps> = ({
 			})}
 			<Scanlines />
 			{showBeatGrid && <BeatGrid />}
-			{music ? <Audio src={staticFile(music)} /> : null}
+			{music ? <Audio src={staticFile(music)} volume={musicVolume} /> : null}
+			{sfx &&
+				CUES.map((c, i) => {
+					const from = b(c.beat);
+					const len = Math.min(
+						Math.ceil(SFX_LENGTH_SECONDS[c.sfx] * FPS) + 1,
+						DURATION - from,
+					);
+					return (
+						<Sequence
+							durationInFrames={len}
+							from={from}
+							key={`${c.sfx}-${i}`}
+							layout="none"
+							name={`sfx:${c.sfx}`}
+						>
+							<Audio
+								src={staticFile(`sfx/${c.sfx}.wav`)}
+								volume={c.volume * SFX_GAIN}
+							/>
+						</Sequence>
+					);
+				})}
 		</AbsoluteFill>
 	</OrientationContext.Provider>
 );

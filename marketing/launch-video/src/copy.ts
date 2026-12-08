@@ -2,7 +2,7 @@
  * All on-screen copy in one place. Swap the URL and CTA here.
  */
 export const COPY = {
-	url: "clutch.example",
+	url: "tryclutch.xyz",
 	cta: "Add to Chrome",
 	tagline: ["BET THE", "MOMENT."],
 	title: ["EVERY", "MOMENT", "IS A", "MARKET."],

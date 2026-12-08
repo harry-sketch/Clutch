@@ -7,7 +7,9 @@ import { Video, type VideoProps } from "./Video";
 const defaults: VideoProps = {
 	orientation: "landscape",
 	showBeatGrid: false,
-	music: "",
+	music: "music.mp3",
+	musicVolume: 1,
+	sfx: true,
 };
 
 export const RemotionRoot: React.FC = () => (
