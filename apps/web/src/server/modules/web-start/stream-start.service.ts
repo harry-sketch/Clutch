@@ -256,6 +256,8 @@ export const getWebStartStatus = async (videoId: string) => {
 		autoRounds: isAutoRoundsEnabled(),
 		viewerMarketsAvailable: Boolean(env.YOUTUBE_API_KEY),
 		generating: stream ? roundsState.inFlight.has(stream.id) : false,
+		// Step of the round being created (null when none, or on another instance).
+		phase: stream ? (roundsState.creationPhase.get(stream.id) ?? null) : null,
 		// The latest start found the stream offline (no viewer reading, no frame).
 		offlineRetryAt:
 			offlineUntil && offlineUntil > now ? new Date(offlineUntil) : null,
