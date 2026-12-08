@@ -1,8 +1,8 @@
 {
-  "name": "wxt-react-starter",
-  "version": "0.1.0",
+  "name": "phix",
+  "version": "0.1.2",
   "private": true,
-  "description": "manifest.json description",
+  "description": "AI-powered prediction markets for livestreams on YouTube, Twitch, and Kick.",
   "type": "module",
   "scripts": {
     "dev": "wxt",
