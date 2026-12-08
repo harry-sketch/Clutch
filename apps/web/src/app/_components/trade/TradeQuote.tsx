@@ -27,20 +27,22 @@ const TradeQuote = ({
 }: Props) => {
 	return (
 		<>
-			<div className="mt-7 space-y-4 border-t border-zinc-800 pt-6">
-				<div className="flex justify-between text-sm">
-					<span className="text-zinc-400">Selected side</span>
+			<div className="border-line mt-5 flex flex-col border-b">
+				<div className="border-line flex justify-between gap-3 border-t py-2 text-base tabular-nums">
+					<span className="text-muted">Selected side</span>
 					<span
 						className={
-							selectedSide === "yes" ? "text-emerald-400" : "text-red-400"
+							selectedSide === "yes"
+								? "text-yes-ink font-bold"
+								: "text-no-ink font-bold"
 						}
 					>
 						{selectedSide.toUpperCase()}
 					</span>
 				</div>
 
-				<div className="flex justify-between text-sm">
-					<span className="text-zinc-400">Share price</span>
+				<div className="border-line flex justify-between gap-3 border-t py-2 text-base tabular-nums">
+					<span className="text-muted">Share price</span>
 
 					<span>
 						{isError || selectedPrice == null || !Number.isFinite(selectedPrice)
@@ -49,8 +51,8 @@ const TradeQuote = ({
 					</span>
 				</div>
 
-				<div className="flex justify-between text-sm">
-					<span className="text-zinc-400">
+				<div className="border-line flex justify-between gap-3 border-t py-2 text-base tabular-nums">
+					<span className="text-muted">
 						{tradeType === "buy"
 							? "Estimated shares"
 							: "Estimated USDC received"}
@@ -65,8 +67,8 @@ const TradeQuote = ({
 					</span>
 				</div>
 
-				<div className="flex justify-between text-sm">
-					<span className="text-zinc-400">Average price</span>
+				<div className="border-line flex justify-between gap-3 border-t py-2 text-base tabular-nums">
+					<span className="text-muted">Average price</span>
 					<span>
 						{validQuote
 							? `${(validQuote.averagePrice * 100).toFixed(2)}¢`
@@ -74,29 +76,29 @@ const TradeQuote = ({
 					</span>
 				</div>
 
-				<div className="flex justify-between text-sm">
-					<span className="text-zinc-400">Trading fee</span>
+				<div className="border-line flex justify-between gap-3 border-t py-2 text-base tabular-nums">
+					<span className="text-muted">Trading fee</span>
 					<span>{validQuote ? `${validQuote.fee.toFixed(4)} USDC` : "—"}</span>
 				</div>
 			</div>
 
-			<div className="mt-6 rounded-xl border border-emerald-500/10 bg-emerald-500/5 p-4">
-				<p className="text-xs text-zinc-400">
+			<div className="bg-page mt-4 p-4">
+				<p className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
 					{tradeType === "buy"
 						? `Potential payout if ${selectedSide.toUpperCase()} wins`
 						: "Estimated amount received"}
 				</p>
 
 				{isQuotePending ? (
-					<div className="mt-2 h-9 w-28 animate-pulse rounded-md bg-zinc-800" />
+					<div className="bg-line mt-2 h-10 w-28 animate-pulse" />
 				) : (
-					<p className="mt-2 text-3xl font-semibold text-emerald-400">
+					<p className="font-display text-accent mt-1 text-4xl leading-tight uppercase tabular-nums">
 						{potentialPayout !== null ? `$${potentialPayout.toFixed(2)}` : "—"}
 					</p>
 				)}
 
 				{isQuoteError && !isQuotePending && amount > 0 && (
-					<p className="mt-2 text-xs text-red-400">
+					<p className="text-live-ink mt-2 text-sm">
 						Unable to calculate trade quote.
 					</p>
 				)}

@@ -12,19 +12,19 @@ import PortfolioClaimAction from "./PortfolioClaimAction";
 const STATUS_CONFIG = {
 	active: {
 		label: "Active",
-		className: "bg-emerald-500/10 text-emerald-400",
+		className: "bg-yes/10 text-yes-ink",
 	},
 	awaitingResolution: {
 		label: "Awaiting resolution",
-		className: "bg-amber-500/10 text-amber-400",
+		className: "bg-accent/10 text-accent",
 	},
 	resolved: {
 		label: "Resolved",
-		className: "bg-blue-500/10 text-blue-400",
+		className: "bg-viewers/20 text-viewers-ink",
 	},
 	closed: {
 		label: "Position closed",
-		className: "bg-zinc-800 text-zinc-300",
+		className: "bg-line text-soft",
 	},
 } as const;
 
@@ -34,11 +34,7 @@ const formatPnL = (amount: number, decimals = 2) =>
 	`${amount < 0 ? "-" : amount > 0 ? "+" : ""}$${Math.abs(amount).toFixed(decimals)}`;
 
 const getPnLColor = (amount: number) =>
-	amount === 0
-		? "text-zinc-400"
-		: amount > 0
-			? "text-emerald-400"
-			: "text-red-400";
+	amount === 0 ? "text-muted" : amount > 0 ? "text-yes-ink" : "text-live-ink";
 
 const PortfolioPositions = () => {
 	const {
@@ -84,14 +80,16 @@ const PortfolioPositions = () => {
 		<section className="mt-10">
 			<div className="mb-5 flex items-center justify-between gap-3">
 				<div>
-					<h2 className="text-xl font-semibold text-white">Your positions</h2>
+					<h2 className="font-display text-2xl leading-tight text-white uppercase">
+						Your positions
+					</h2>
 
-					<p className="mt-1 text-sm text-zinc-500">
+					<p className="text-muted mt-1 text-sm">
 						Monitor your market holdings.
 					</p>
 				</div>
 
-				<span className="shrink-0 rounded-lg border border-zinc-800 px-3 py-2 text-xs text-zinc-400">
+				<span className="border-line text-muted shrink-0 border px-3 py-2 text-xs">
 					{isLoading || isError || !isConnected
 						? "—"
 						: `${totalPositions} ${totalPositions === 1 ? "position" : "positions"}`}
@@ -101,26 +99,25 @@ const PortfolioPositions = () => {
 			{isLoading ? (
 				<div className="grid gap-5 lg:grid-cols-2">
 					{["first", "second"].map((key) => (
-						<div
-							className="h-80 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900"
-							key={key}
-						/>
+						<div className="bg-surface h-80 animate-pulse" key={key} />
 					))}
 				</div>
 			) : !isConnected ? (
-				<div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-950 p-6 text-center">
-					<p className="font-medium text-white">Connect your wallet</p>
+				<div className="bg-surface flex min-h-52 flex-col items-center justify-center p-6 text-center">
+					<p className="font-display text-xl text-white uppercase">
+						Connect your wallet
+					</p>
 
-					<p className="mt-2 text-sm text-zinc-500">
+					<p className="text-muted mt-2 text-sm">
 						Connect your wallet to view your market positions.
 					</p>
 				</div>
 			) : isError ? (
-				<div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-950 p-6 text-center">
-					<p className="font-medium text-red-400">Unable to load positions</p>
+				<div className="bg-surface flex min-h-52 flex-col items-center justify-center p-6 text-center">
+					<p className="text-live-ink font-medium">Unable to load positions</p>
 
 					<button
-						className="mt-4 cursor-pointer rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
+						className="border-line-strong text-soft hover:bg-line hover:border-accent mt-4 inline-flex min-h-11 cursor-pointer items-center justify-center border px-4 py-2 text-sm font-bold tracking-wider uppercase"
 						onClick={() => void refetch()}
 						type="button"
 					>
@@ -128,10 +125,12 @@ const PortfolioPositions = () => {
 					</button>
 				</div>
 			) : positions.length === 0 ? (
-				<div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-950 p-6 text-center">
-					<p className="font-medium text-white">No positions yet</p>
+				<div className="bg-surface flex min-h-52 flex-col items-center justify-center p-6 text-center">
+					<p className="font-display text-xl text-white uppercase">
+						No positions yet
+					</p>
 
-					<p className="mt-2 max-w-sm text-sm text-zinc-500">
+					<p className="text-muted mt-2 max-w-sm text-sm">
 						Your positions will appear here once you start trading on prediction
 						markets.
 					</p>
@@ -151,23 +150,20 @@ const PortfolioPositions = () => {
 								side: "YES" as const,
 								data: position.yes,
 								averageEntry: position.yesAverageEntry,
-								className: "bg-emerald-500/10 text-emerald-400",
+								className: "bg-yes/15 text-yes-ink",
 							},
 							{
 								side: "NO" as const,
 								data: position.no,
 								averageEntry: position.noAverageEntry,
-								className: "bg-red-500/10 text-red-400",
+								className: "bg-no/20 text-no-ink",
 							},
 						];
 
 						return (
-							<article
-								className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5"
-								key={position.marketId}
-							>
+							<article className="bg-surface p-5" key={position.marketId}>
 								<div className="flex flex-wrap items-center justify-between gap-3">
-									<span className="text-xs font-medium text-zinc-500">
+									<span className="text-muted text-xs font-bold tracking-[0.14em] uppercase">
 										PREDICTION MARKET
 									</span>
 
@@ -179,19 +175,19 @@ const PortfolioPositions = () => {
 										)}
 
 										<span
-											className={`rounded-md px-2 py-1 text-xs font-medium ${status.className}`}
+											className={`px-2 py-1 text-xs font-medium ${status.className}`}
 										>
 											{status.label}
 										</span>
 									</div>
 								</div>
 
-								<h3 className="mt-5 text-lg leading-relaxed font-medium text-white">
+								<h3 className="font-display text-page mt-4 bg-white px-3.5 py-3 text-xl leading-tight uppercase">
 									{position.market.question}
 								</h3>
 
 								{!isClosed && (
-									<p className="mt-2 text-xs text-zinc-500">
+									<p className="text-muted mt-2 text-xs">
 										{isActive ? "Expires on" : "Expired on"}{" "}
 										{new Date(position.market.expiresAt).toLocaleString(
 											"en-IN",
@@ -209,26 +205,26 @@ const PortfolioPositions = () => {
 								{isClosed ? (
 									<>
 										<div
-											className={`mt-5 rounded-xl border p-4 ${
+											className={`mt-5 border p-4 ${
 												position.realizedPnL > 0
-													? "border-emerald-500/10 bg-emerald-500/5"
+													? "border-yes/60 bg-yes/5"
 													: position.realizedPnL < 0
-														? "border-red-500/10 bg-red-500/5"
-														: "border-zinc-800 bg-zinc-900"
+														? "border-live/60 bg-live/5"
+														: "border-line bg-surface"
 											}`}
 										>
-											<p className="text-xs text-zinc-400">Realized P&L</p>
+											<p className="text-muted text-xs">Realized P&L</p>
 
 											<div className="mt-2 flex items-end justify-between gap-3">
 												<p
-													className={`text-3xl font-semibold tabular-nums ${pnlColor}`}
+													className={`font-display text-4xl uppercase tabular-nums ${pnlColor}`}
 												>
 													{formatPnL(position.realizedPnL)}
 												</p>
 
 												{position.realizedReturnPercentage !== null && (
 													<span
-														className={`rounded-md bg-zinc-900 px-2 py-1 text-xs ${pnlColor}`}
+														className={`bg-page px-2 py-1 text-xs ${pnlColor}`}
 													>
 														{position.realizedReturnPercentage > 0 ? "+" : ""}
 														{position.realizedReturnPercentage.toFixed(2)}%
@@ -239,7 +235,7 @@ const PortfolioPositions = () => {
 
 										<div className="mt-5 grid grid-cols-3 gap-3">
 											<div>
-												<p className="text-xs text-zinc-500">Invested</p>
+												<p className="text-muted text-xs">Invested</p>
 
 												<p className="mt-2 font-medium text-white">
 													{formatCurrency(position.totalInvested)}
@@ -247,7 +243,7 @@ const PortfolioPositions = () => {
 											</div>
 
 											<div>
-												<p className="text-xs text-zinc-500">Received</p>
+												<p className="text-muted text-xs">Received</p>
 
 												<p className="mt-2 font-medium text-white">
 													{formatCurrency(position.totalReceived)}
@@ -255,9 +251,7 @@ const PortfolioPositions = () => {
 											</div>
 
 											<div>
-												<p className="text-xs text-zinc-500">
-													Remaining shares
-												</p>
+												<p className="text-muted text-xs">Remaining shares</p>
 
 												<p className="mt-2 font-medium text-white">
 													{position.totalShares}
@@ -265,14 +259,14 @@ const PortfolioPositions = () => {
 											</div>
 										</div>
 
-										<div className="mt-5 space-y-3 border-t border-zinc-800 pt-4">
+										<div className="border-line mt-5 space-y-3 border-t pt-4">
 											{holdings.map(({ side, data }) =>
 												data ? (
 													<div
 														className="flex justify-between text-xs"
 														key={side}
 													>
-														<span className="text-zinc-500">
+														<span className="text-muted">
 															{side} realized P&L
 														</span>
 
@@ -286,7 +280,7 @@ const PortfolioPositions = () => {
 									</>
 								) : (
 									<>
-										<div className="mt-5 space-y-4 border-t border-zinc-800 pt-5">
+										<div className="border-line mt-5 space-y-4 border-t pt-5">
 											{holdings.map(
 												({ side, data, averageEntry, className }) => {
 													if (!data || data.shares <= 0) {
@@ -296,7 +290,7 @@ const PortfolioPositions = () => {
 													return (
 														<div className="flex items-center gap-3" key={side}>
 															<span
-																className={`rounded-lg px-3 py-2 text-xs font-semibold ${className}`}
+																className={`px-3 py-2 text-xs font-semibold ${className}`}
 															>
 																{side}
 															</span>
@@ -306,7 +300,7 @@ const PortfolioPositions = () => {
 																	{data.shares.toFixed(6)} shares
 																</p>
 
-																<p className="mt-1 text-xs text-zinc-500">
+																<p className="text-muted mt-1 text-xs">
 																	Avg. entry{" "}
 																	{averageEntry === null
 																		? "—"
@@ -319,7 +313,7 @@ const PortfolioPositions = () => {
 																	{formatCurrency(data.investedCost)}
 																</p>
 
-																<p className="mt-1 text-xs text-zinc-500">
+																<p className="text-muted mt-1 text-xs">
 																	Invested
 																</p>
 															</div>
@@ -329,10 +323,10 @@ const PortfolioPositions = () => {
 											)}
 										</div>
 
-										<div className="mt-6 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+										<div className="bg-page mt-6 p-4">
 											<div className="flex items-center justify-between gap-3">
 												<div>
-													<p className="text-xs text-zinc-400">
+													<p className="text-muted text-xs">
 														Remaining investment
 													</p>
 
@@ -342,7 +336,7 @@ const PortfolioPositions = () => {
 												</div>
 
 												<div className="text-right">
-													<p className="text-xs text-zinc-400">Realized P&L</p>
+													<p className="text-muted text-xs">Realized P&L</p>
 
 													<p className={`mt-1 font-medium ${pnlColor}`}>
 														{formatPnL(position.realizedPnL)}
@@ -352,10 +346,10 @@ const PortfolioPositions = () => {
 
 											{!isActive && (
 												<p
-													className={`mt-4 border-t border-zinc-800 pt-3 text-xs ${
+													className={`border-line mt-4 border-t pt-3 text-xs ${
 														position.status === "resolved"
-															? "text-emerald-400"
-															: "text-amber-400"
+															? "text-yes-ink"
+															: "text-accent"
 													}`}
 												>
 													{position.status === "resolved"
@@ -380,7 +374,7 @@ const PortfolioPositions = () => {
 								{(position.isClaimable ||
 									position.market.status === "resolved") && (
 									<Link
-										className="mt-5 flex w-full items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-3 text-sm font-medium text-zinc-300 transition hover:border-emerald-500/30 hover:text-emerald-400"
+										className="bg-page text-soft hover:text-accent mt-5 flex min-h-11 w-full items-center gap-2 px-4 py-3 text-sm font-bold tracking-wider uppercase transition"
 										href={`/markets/${position.market.marketPda}/resolution`}
 									>
 										<FiFileText size={16} />

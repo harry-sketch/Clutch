@@ -27,14 +27,14 @@ interface Props {
 const STAGE_CONFIG = {
 	settled: {
 		status: "Settled on-chain",
-		className: "text-emerald-400",
+		className: "text-yes-ink",
 		outcomeLabel: "Final outcome",
 		fallback: "—",
 		description: "This outcome has been approved and settled on Solana.",
 	},
 	approved: {
 		status: "Awaiting settlement",
-		className: "text-amber-400",
+		className: "text-accent",
 		outcomeLabel: "Approved outcome",
 		fallback: "—",
 		description:
@@ -42,14 +42,14 @@ const STAGE_CONFIG = {
 	},
 	recommended: {
 		status: "Pending approval",
-		className: "text-amber-400",
+		className: "text-accent",
 		outcomeLabel: "AI recommendation",
 		fallback: "—",
 		description: "This recommendation is not final and may change.",
 	},
 	needs_review: {
 		status: "Needs review",
-		className: "text-amber-400",
+		className: "text-accent",
 		outcomeLabel: "Market outcome",
 		fallback: "Needs review",
 		description:
@@ -57,7 +57,7 @@ const STAGE_CONFIG = {
 	},
 	rejected: {
 		status: "Recommendation rejected",
-		className: "text-red-400",
+		className: "text-live-ink",
 		outcomeLabel: "Market outcome",
 		fallback: "Rejected",
 		description:
@@ -65,14 +65,14 @@ const STAGE_CONFIG = {
 	},
 	awaiting_resolution: {
 		status: "Awaiting resolution",
-		className: "text-amber-400",
+		className: "text-accent",
 		outcomeLabel: "Market outcome",
 		fallback: "Pending",
 		description: "The market has expired and is awaiting resolution.",
 	},
 	active: {
 		status: "Active market",
-		className: "text-emerald-400",
+		className: "text-yes-ink",
 		outcomeLabel: "Market outcome",
 		fallback: "Active",
 		description:
@@ -99,32 +99,31 @@ const STEP_STYLE: Record<
 > = {
 	done: {
 		icon: <FiCheck size={16} />,
-		circle: "bg-emerald-500/10 text-emerald-400",
-		value: "text-emerald-400",
+		circle: "bg-yes/10 text-yes-ink",
+		value: "text-yes-ink",
 	},
 	attention: {
 		icon: <FiAlertCircle size={16} />,
-		circle: "bg-amber-500/10 text-amber-400",
-		value: "text-amber-400",
+		circle: "bg-accent/10 text-accent",
+		value: "text-accent",
 	},
 	failed: {
 		icon: <FiX size={16} />,
-		circle: "bg-red-500/10 text-red-400",
-		value: "text-red-400",
+		circle: "bg-live/10 text-live-ink",
+		value: "text-live-ink",
 	},
 	pending: {
 		icon: <FiClock size={16} />,
-		circle: "bg-zinc-800 text-zinc-500",
-		value: "text-zinc-500",
+		circle: "bg-line text-muted",
+		value: "text-muted",
 	},
 };
 
-const SECTION =
-	"min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 sm:p-6";
+const SECTION = "min-w-0 bg-surface p-5 sm:p-6";
 
-const LABEL = "text-xs font-medium uppercase tracking-wide text-zinc-500";
+const LABEL = "text-xs font-bold uppercase tracking-[0.14em] text-muted";
 
-const PROSE = "break-words whitespace-pre-wrap text-sm leading-7 text-zinc-300";
+const PROSE = "break-words whitespace-pre-wrap text-sm leading-7 text-soft";
 
 const dateFormatter = new Intl.DateTimeFormat("en-IN", {
 	dateStyle: "medium",
@@ -144,10 +143,10 @@ const formatDate = (value: Date | string | null | undefined) => {
 
 const outcomeClassName = (outcome: string | null | undefined) =>
 	outcome === "YES"
-		? "text-emerald-400"
+		? "text-yes-ink"
 		: outcome === "NO"
-			? "text-red-400"
-			: "text-zinc-400";
+			? "text-no-ink"
+			: "text-muted";
 
 const Message = ({
 	title,
@@ -158,14 +157,16 @@ const Message = ({
 	description: string;
 	children?: React.ReactNode;
 }) => (
-	<div className="flex min-h-[calc(100dvh-64px)] flex-col items-center justify-center px-6 text-center">
-		<div className="mb-5 flex size-14 items-center justify-center rounded-2xl bg-zinc-900 text-zinc-400">
+	<div className="flex min-h-[calc(100dvh-3.5rem)] flex-col items-center justify-center px-6 text-center">
+		<div className="bg-surface text-muted mb-5 flex size-14 items-center justify-center">
 			<FiAlertCircle size={26} />
 		</div>
 
-		<h1 className="text-xl font-semibold text-zinc-100">{title}</h1>
+		<h1 className="font-display text-2xl leading-tight text-white uppercase">
+			{title}
+		</h1>
 
-		<p className="mt-2 max-w-sm text-sm leading-relaxed text-zinc-400">
+		<p className="text-muted mt-2 max-w-sm text-sm leading-relaxed">
 			{description}
 		</p>
 
@@ -183,7 +184,7 @@ const Field = ({
 	<div className="min-w-0">
 		<dt className={LABEL}>{label}</dt>
 
-		<dd className="mt-2 text-sm wrap-break-word text-zinc-200">{children}</dd>
+		<dd className="mt-2 text-sm wrap-break-word text-white">{children}</dd>
 	</div>
 );
 
@@ -205,18 +206,18 @@ const ResolutionPage = ({ marketPda }: Props) => {
 				aria-busy="true"
 				className="mx-auto w-full max-w-7xl animate-pulse space-y-6 px-4 py-8 sm:px-6 lg:px-8"
 			>
-				<div className="h-4 w-32 rounded-md bg-zinc-800" />
+				<div className="bg-line h-4 w-32" />
 
-				<div className="h-20 rounded-xl bg-zinc-900" />
+				<div className="bg-surface h-20" />
 
 				<div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
 					<div className="space-y-6">
-						<div className="h-80 rounded-2xl bg-zinc-900" />
+						<div className="bg-surface h-80" />
 
-						<div className="h-96 rounded-2xl bg-zinc-900" />
+						<div className="bg-surface h-96" />
 					</div>
 
-					<div className="h-125 rounded-2xl bg-zinc-900" />
+					<div className="bg-surface h-125" />
 				</div>
 			</div>
 		);
@@ -247,7 +248,7 @@ const ResolutionPage = ({ marketPda }: Props) => {
 				title="Unable to load resolution details"
 			>
 				<button
-					className="mt-5 cursor-pointer rounded-lg border border-zinc-700 px-5 py-2 text-sm transition hover:bg-zinc-800"
+					className="border-line-strong hover:bg-line hover:border-accent mt-5 inline-flex min-h-11 cursor-pointer items-center justify-center border px-5 py-2 text-sm font-bold tracking-wider uppercase transition"
 					onClick={() => void refetch()}
 					type="button"
 				>
@@ -357,29 +358,29 @@ const ResolutionPage = ({ marketPda }: Props) => {
 	);
 
 	return (
-		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 text-zinc-100 sm:px-6 sm:py-8 lg:px-8">
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 text-white sm:px-6 sm:py-8 lg:px-8">
 			{/* Header */}
 			<header className="flex flex-col gap-5">
 				<Link
-					className="flex w-fit items-center gap-2 text-sm text-zinc-400 transition hover:text-zinc-100"
+					className="text-muted hover:text-accent flex min-h-11 w-fit items-center gap-2 text-sm font-bold tracking-[0.12em] uppercase transition"
 					href={`/markets/${market.marketPda}`}
 				>
 					<FiArrowLeft size={16} />
 					Back to market
 				</Link>
 
-				<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-					<div className="min-w-0">
-						<p className="flex items-center gap-2 text-xs font-semibold tracking-widest text-emerald-400">
+				<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+					<div className="min-w-0 flex-1">
+						<p className="bg-live flex w-fit items-center gap-2 px-2.5 py-1 text-xs font-bold tracking-[0.14em] text-white">
 							<FiShield size={15} />
 							MARKET RESOLUTION
 						</p>
 
-						<h1 className="mt-3 text-2xl leading-snug font-semibold tracking-tight sm:text-3xl">
+						<h1 className="font-display text-page bg-white px-3.5 py-3 text-2xl leading-tight uppercase sm:px-5 sm:py-4 sm:text-4xl">
 							{formatMarketQuestion(market.question)}
 						</h1>
 
-						<div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-500">
+						<div className="text-muted mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold">
 							<span className="flex items-center gap-1.5">
 								<FiClock size={13} />
 								Created {formatDate(market.createdAt)}
@@ -400,7 +401,7 @@ const ResolutionPage = ({ marketPda }: Props) => {
 					</div>
 
 					<div
-						className={`flex w-fit shrink-0 items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium ${config.className}`}
+						className={`bg-surface flex min-h-11 w-fit shrink-0 items-center gap-2 px-4 text-sm font-bold tracking-[0.14em] uppercase ${config.className}`}
 					>
 						<span className="size-2 rounded-full bg-current" />
 
@@ -416,14 +417,16 @@ const ResolutionPage = ({ marketPda }: Props) => {
 					{/* Resolution Overview */}
 					<section className={SECTION}>
 						<div className="flex items-center gap-3">
-							<div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+							<div className="bg-accent text-page flex size-10 shrink-0 items-center justify-center">
 								<FiFileText size={20} />
 							</div>
 
 							<div>
-								<h2 className="text-lg font-semibold">Resolution overview</h2>
+								<h2 className="font-display text-2xl leading-tight uppercase">
+									Resolution overview
+								</h2>
 
-								<p className="mt-0.5 text-xs text-zinc-500">
+								<p className="text-muted mt-0.5 text-xs">
 									How the market outcome was determined
 								</p>
 							</div>
@@ -432,34 +435,34 @@ const ResolutionPage = ({ marketPda }: Props) => {
 						{/* Evidence Metrics (legacy markets) */}
 						{!checkpoint && (
 							<div className="mt-6 grid grid-cols-2 gap-3">
-								<div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
-									<div className="flex items-center gap-2 text-zinc-400">
+								<div className="bg-page p-4">
+									<div className="text-muted flex items-center gap-2">
 										<FiEye size={15} />
 
 										<p className="text-xs">Referenced observations</p>
 									</div>
 
-									<p className="mt-3 text-3xl font-semibold tabular-nums">
+									<p className="font-display mt-3 text-4xl uppercase tabular-nums">
 										{evidence.observations.length}
 									</p>
 
-									<p className="mt-1 text-xs text-zinc-500">
+									<p className="text-muted mt-1 text-xs">
 										Of {evidence.referencedCount} referenced
 									</p>
 								</div>
 
-								<div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
-									<div className="flex items-center gap-2 text-zinc-400">
+								<div className="bg-page p-4">
+									<div className="text-muted flex items-center gap-2">
 										<FiLayers size={15} />
 
 										<p className="text-xs">Frame references</p>
 									</div>
 
-									<p className="mt-3 text-3xl font-semibold tabular-nums">
+									<p className="font-display mt-3 text-4xl uppercase tabular-nums">
 										{frameCount}
 									</p>
 
-									<p className="mt-1 text-xs text-zinc-500">
+									<p className="text-muted mt-1 text-xs">
 										Sampled livestream frames
 									</p>
 								</div>
@@ -469,7 +472,7 @@ const ResolutionPage = ({ marketPda }: Props) => {
 						{/* Resolution Reasoning */}
 						<div className="mt-6 space-y-5">
 							<div>
-								<h3 className="text-sm font-semibold text-zinc-100">
+								<h3 className="font-display text-xl leading-tight text-white uppercase">
 									{stage === "settled" || stage === "approved"
 										? "Why was this outcome selected?"
 										: "AI recommendation reasoning"}
@@ -482,8 +485,8 @@ const ResolutionPage = ({ marketPda }: Props) => {
 							</div>
 
 							{recommendation?.uncertainty && (
-								<div className="rounded-xl border border-amber-500/10 bg-amber-500/5 p-4">
-									<div className="flex items-center gap-2 text-sm font-medium text-amber-400">
+								<div className="border-accent bg-accent/10 border-l-4 p-4">
+									<div className="text-accent flex items-center gap-2 text-sm font-medium">
 										<FiAlertCircle size={16} />
 										Uncertainty
 									</div>
@@ -495,8 +498,10 @@ const ResolutionPage = ({ marketPda }: Props) => {
 							)}
 
 							{approval?.reason && (
-								<div className="border-t border-zinc-800 pt-5">
-									<h3 className="text-sm font-semibold">Approval reasoning</h3>
+								<div className="border-line border-t pt-5">
+									<h3 className="text-sm font-bold tracking-[0.14em] uppercase">
+										Approval reasoning
+									</h3>
 
 									<p className={`mt-3 ${PROSE}`}>{approval.reason}</p>
 								</div>
@@ -504,13 +509,13 @@ const ResolutionPage = ({ marketPda }: Props) => {
 						</div>
 
 						{/* Resolution Rules */}
-						<div className="mt-6 space-y-5 border-t border-zinc-800 pt-5">
+						<div className="border-line mt-6 space-y-5 border-t pt-5">
 							<Field label="Original resolution criteria">
 								<p className={PROSE}>{market.resolutionCriteria}</p>
 							</Field>
 
 							<Field label="Resolution source">
-								<p className="text-sm leading-relaxed wrap-break-word text-emerald-400">
+								<p className="text-yes-ink text-sm leading-relaxed wrap-break-word">
 									{market.resolutionSource}
 								</p>
 							</Field>
@@ -524,31 +529,31 @@ const ResolutionPage = ({ marketPda }: Props) => {
 						<section className={SECTION}>
 							<div className="flex flex-wrap items-center justify-between gap-3">
 								<div className="flex items-center gap-3">
-									<div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+									<div className="bg-accent text-page flex size-10 shrink-0 items-center justify-center">
 										<FiLayers size={20} />
 									</div>
 
 									<div>
-										<h2 className="text-lg font-semibold">
+										<h2 className="font-display text-2xl leading-tight uppercase">
 											Supporting evidence
 										</h2>
 
-										<p className="mt-0.5 text-xs text-zinc-500">
+										<p className="text-muted mt-0.5 text-xs">
 											Observations referenced during resolution
 										</p>
 									</div>
 								</div>
 
-								<span className="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300">
+								<span className="bg-line text-soft px-3 py-1.5 text-xs">
 									{evidence.observations.length} observations
 								</span>
 							</div>
 
 							{/* Evidence Limitation */}
-							<div className="mt-5 flex items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
-								<FiInfo className="mt-0.5 shrink-0 text-zinc-400" size={16} />
+							<div className="bg-page mt-5 flex items-start gap-3 p-4">
+								<FiInfo className="text-muted mt-0.5 shrink-0" size={16} />
 
-								<p className="text-xs leading-6 text-zinc-400">
+								<p className="text-muted text-xs leading-6">
 									Resolution evidence is based on AI analysis of sampled
 									livestream frames. Original images are not currently retained
 									for independent visual verification.
@@ -556,7 +561,7 @@ const ResolutionPage = ({ marketPda }: Props) => {
 							</div>
 
 							{evidence.unavailableCount > 0 && (
-								<div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-500/10 p-4 text-sm text-amber-300">
+								<div className="bg-accent/10 text-accent mt-4 flex items-start gap-2 p-4 text-sm">
 									<FiAlertCircle className="mt-0.5 shrink-0" size={16} />
 
 									<p>
@@ -570,10 +575,10 @@ const ResolutionPage = ({ marketPda }: Props) => {
 							)}
 
 							{evidence.referencedCount === 0 && (
-								<div className="mt-5 rounded-xl border border-dashed border-zinc-800 p-8 text-center">
-									<FiLayers className="mx-auto text-zinc-600" size={24} />
+								<div className="border-line mt-5 border border-dashed p-8 text-center">
+									<FiLayers className="text-muted mx-auto" size={24} />
 
-									<p className="mt-3 text-sm text-zinc-400">
+									<p className="text-muted mt-3 text-sm">
 										{recommendation
 											? "The resolution record does not reference any supporting observations."
 											: "No evidence is available because no resolution record exists."}
@@ -585,20 +590,20 @@ const ResolutionPage = ({ marketPda }: Props) => {
 							<div className="mt-5 flex flex-col gap-3">
 								{evidence.observations.map((observation, index) => (
 									<details
-										className="group overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950/50 transition hover:border-zinc-700"
+										className="group bg-page hover:bg-surface-2 overflow-hidden transition"
 										key={observation.id}
 									>
 										<summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
-											<div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-zinc-300">
+											<div className="bg-line text-soft flex size-10 shrink-0 items-center justify-center">
 												<FiEye size={18} />
 											</div>
 
 											<div className="min-w-0 flex-1">
-												<p className="text-sm font-medium text-zinc-100">
+												<p className="text-sm font-medium text-white">
 													Observation {String(index + 1).padStart(2, "0")}
 												</p>
 
-												<p className="mt-1 text-xs leading-relaxed text-zinc-500">
+												<p className="text-muted mt-1 text-xs leading-relaxed">
 													{formatDate(
 														observation.eventAt ?? observation.windowStart,
 													)}
@@ -607,7 +612,7 @@ const ResolutionPage = ({ marketPda }: Props) => {
 													{observation.frameRefs.length} frame references
 												</p>
 
-												<p className="mt-1 text-xs text-zinc-400">
+												<p className="text-muted mt-1 text-xs">
 													{OBSERVATION_STATUS_LABEL[observation.status]}
 												</p>
 											</div>
@@ -623,14 +628,14 @@ const ResolutionPage = ({ marketPda }: Props) => {
 											</span>
 
 											<FiChevronDown
-												className="shrink-0 text-zinc-500 transition-transform group-open:rotate-180"
+												className="text-muted shrink-0 transition-transform group-open:rotate-180"
 												size={17}
 											/>
 										</summary>
 
-										<div className="space-y-5 border-t border-zinc-800 p-4 sm:p-5">
+										<div className="border-line space-y-5 border-t p-4 sm:p-5">
 											<div className="flex flex-wrap items-center gap-2">
-												<span className="rounded-md bg-zinc-800 px-2 py-1 text-xs text-zinc-300">
+												<span className="bg-line text-soft px-2 py-1 text-xs">
 													{OBSERVATION_STATUS_LABEL[observation.status]}
 												</span>
 
@@ -669,7 +674,7 @@ const ResolutionPage = ({ marketPda }: Props) => {
 												</p>
 											</div>
 
-											<dl className="grid gap-4 rounded-xl bg-zinc-900/70 p-4 sm:grid-cols-2">
+											<dl className="bg-surface grid gap-4 p-4 sm:grid-cols-2">
 												<Field label="Event timestamp">
 													{observation.eventAt
 														? formatDate(observation.eventAt)
@@ -692,10 +697,10 @@ const ResolutionPage = ({ marketPda }: Props) => {
 													<div className="mt-3 grid gap-2 sm:grid-cols-2">
 														{observation.frameRefs.map((frame) => (
 															<div
-																className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"
+																className="bg-surface flex items-center gap-3 p-3"
 																key={`${frame.index}-${frame.capturedAt}`}
 															>
-																<div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-zinc-400">
+																<div className="bg-line text-muted flex size-8 shrink-0 items-center justify-center">
 																	<FiLayers size={15} />
 																</div>
 
@@ -704,7 +709,7 @@ const ResolutionPage = ({ marketPda }: Props) => {
 																		Frame #{frame.index}
 																	</p>
 
-																	<p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+																	<p className="text-muted mt-1 text-[11px] leading-relaxed">
 																		{formatDate(frame.capturedAt)}
 																	</p>
 																</div>
@@ -712,14 +717,14 @@ const ResolutionPage = ({ marketPda }: Props) => {
 														))}
 													</div>
 												) : (
-													<p className="mt-2 text-sm text-zinc-500">
+													<p className="text-muted mt-2 text-sm">
 														No frame references recorded.
 													</p>
 												)}
 
 												{/* TODO: Render retained frame images after object storage integration. */}
 
-												<p className="mt-3 text-xs text-zinc-500">
+												<p className="text-muted mt-3 text-xs">
 													Original frame images are not retained.
 												</p>
 											</div>
@@ -734,12 +739,14 @@ const ResolutionPage = ({ marketPda }: Props) => {
 				{/* Right Sidebar */}
 				<aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-20 lg:self-start">
 					<section className={SECTION}>
-						<h2 className="text-sm font-semibold">Market settlement</h2>
+						<h2 className="text-sm font-bold tracking-[0.14em] uppercase">
+							Market settlement
+						</h2>
 
 						{/* Outcome */}
-						<div className="mt-5 flex flex-col items-center rounded-xl border border-zinc-800 bg-zinc-950/60 px-4 py-7 text-center">
+						<div className="bg-page mt-5 flex flex-col items-center px-4 py-7 text-center">
 							<div
-								className={`flex size-14 items-center justify-center rounded-full bg-zinc-800 ${
+								className={`bg-line flex size-14 items-center justify-center ${
 									headlineOutcome
 										? outcomeClassName(headlineOutcome)
 										: config.className
@@ -748,23 +755,23 @@ const ResolutionPage = ({ marketPda }: Props) => {
 								<FiShield size={27} />
 							</div>
 
-							<p className="mt-4 text-xs font-medium tracking-wider text-zinc-500 uppercase">
+							<p className="text-muted mt-4 text-xs font-medium tracking-wider uppercase">
 								{config.outcomeLabel}
 							</p>
 
 							<p
 								className={
 									headlineOutcome
-										? `mt-2 text-5xl font-bold tracking-tight ${outcomeClassName(
+										? `font-display mt-2 text-6xl uppercase ${outcomeClassName(
 												headlineOutcome,
 											)}`
-										: `mt-2 text-2xl font-semibold ${config.className}`
+										: `font-display mt-2 text-3xl uppercase ${config.className}`
 								}
 							>
 								{headlineOutcome ?? config.fallback}
 							</p>
 
-							<p className="mt-3 text-xs leading-6 text-zinc-400">
+							<p className="text-muted mt-3 text-xs leading-6">
 								{config.description}
 							</p>
 						</div>
@@ -783,17 +790,17 @@ const ResolutionPage = ({ marketPda }: Props) => {
 											key={step.title}
 										>
 											{index < steps.length - 1 && (
-												<div className="absolute top-9 bottom-0 left-4.25 w-px bg-zinc-800" />
+												<div className="bg-line absolute top-9 bottom-0 left-4.25 w-px" />
 											)}
 
 											<div
-												className={`relative flex size-9 shrink-0 items-center justify-center rounded-full ${style.circle}`}
+												className={`relative flex size-9 shrink-0 items-center justify-center ${style.circle}`}
 											>
 												{style.icon}
 											</div>
 
 											<div className="min-w-0 pt-0.5">
-												<p className="text-sm font-medium text-zinc-200">
+												<p className="text-sm font-medium text-white">
 													{step.title}
 												</p>
 
@@ -804,7 +811,7 @@ const ResolutionPage = ({ marketPda }: Props) => {
 												</p>
 
 												{step.detail && (
-													<p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+													<p className="text-muted mt-1 text-[11px] leading-relaxed">
 														{step.detail}
 													</p>
 												)}
@@ -816,10 +823,10 @@ const ResolutionPage = ({ marketPda }: Props) => {
 						</div>
 
 						{/* Approval Details */}
-						<div className="mt-6 border-t border-zinc-800 pt-5">
+						<div className="border-line mt-6 border-t pt-5">
 							<dl className="space-y-4">
 								<div className="flex items-center justify-between gap-3">
-									<dt className="text-xs text-zinc-500">Approved by</dt>
+									<dt className="text-muted text-xs">Approved by</dt>
 
 									<dd className="text-right text-xs font-medium">
 										{authority}
@@ -827,7 +834,7 @@ const ResolutionPage = ({ marketPda }: Props) => {
 								</div>
 
 								<div className="flex items-center justify-between gap-3">
-									<dt className="text-xs text-zinc-500">Approved outcome</dt>
+									<dt className="text-muted text-xs">Approved outcome</dt>
 
 									<dd
 										className={`text-xs font-semibold ${outcomeClassName(
@@ -839,7 +846,7 @@ const ResolutionPage = ({ marketPda }: Props) => {
 								</div>
 
 								<div className="flex items-center justify-between gap-3">
-									<dt className="text-xs text-zinc-500">Network</dt>
+									<dt className="text-muted text-xs">Network</dt>
 
 									<dd className="text-xs font-medium">Solana Devnet</dd>
 								</div>
@@ -851,32 +858,34 @@ const ResolutionPage = ({ marketPda }: Props) => {
 						</div>
 
 						{/* Blockchain Settlement */}
-						<div className="mt-6 border-t border-zinc-800 pt-5">
+						<div className="border-line mt-6 border-t pt-5">
 							<div className="flex items-center gap-2">
-								<FiShield className="text-zinc-400" size={16} />
+								<FiShield className="text-muted" size={16} />
 
-								<h3 className="text-sm font-medium">On-chain settlement</h3>
+								<h3 className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
+									On-chain settlement
+								</h3>
 							</div>
 
 							{settlement ? (
 								<div className="mt-4 space-y-3">
-									<p className="flex items-center gap-2 text-xs text-emerald-400">
+									<p className="text-yes-ink flex items-center gap-2 text-xs">
 										<FiCheck size={14} />
 										Settled on Solana
 									</p>
 
 									{settlement.signature ? (
 										<>
-											<div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
+											<div className="bg-page p-3">
 												<p className={LABEL}>Transaction signature</p>
 
-												<p className="mt-2 font-mono text-[11px] leading-5 break-all text-zinc-400">
+												<p className="text-muted mt-2 font-mono text-[11px] leading-5 break-all">
 													{settlement.signature}
 												</p>
 											</div>
 
 											<a
-												className="flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-xs font-medium text-emerald-400 transition hover:bg-emerald-500/10"
+												className="bg-accent text-page flex min-h-11 w-full items-center justify-center gap-2 px-4 text-sm font-bold tracking-[0.12em] uppercase transition hover:bg-white"
 												href={`https://explorer.solana.com/tx/${settlement.signature}?cluster=devnet`}
 												rel="noopener noreferrer"
 												target="_blank"
@@ -886,13 +895,13 @@ const ResolutionPage = ({ marketPda }: Props) => {
 											</a>
 										</>
 									) : (
-										<p className="text-xs text-zinc-500">
+										<p className="text-muted text-xs">
 											Transaction signature unavailable.
 										</p>
 									)}
 								</div>
 							) : (
-								<p className="mt-3 text-xs leading-relaxed text-zinc-500">
+								<p className="text-muted mt-3 text-xs leading-relaxed">
 									This market has not been settled on-chain.
 								</p>
 							)}

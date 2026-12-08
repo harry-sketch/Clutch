@@ -21,9 +21,9 @@ export const formatTime = (date: Date) =>
 	}).format(date)} IST`;
 
 const qualityStyles = {
-	low: "border-red-500/20 bg-red-500/10 text-red-400",
-	moderate: "border-amber-500/20 bg-amber-500/10 text-amber-400",
-	high: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
+	low: "border-live/60 bg-live/10 text-live-ink",
+	moderate: "border-accent/50 bg-accent/10 text-accent",
+	high: "border-yes/60 bg-yes/10 text-yes-ink",
 };
 
 const MarketAssistant = ({ marketId }: Props) => {
@@ -53,31 +53,33 @@ const MarketAssistant = ({ marketId }: Props) => {
 	};
 
 	return (
-		<section className="flex shrink-0 flex-col gap-5 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-6">
+		<section className="bg-surface flex shrink-0 flex-col gap-5 p-4 sm:p-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="flex items-center gap-3">
-					<span className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
+					<span className="bg-accent text-page flex size-10 items-center justify-center">
 						<HiOutlineSparkles size={18} />
 					</span>
 
 					<div>
-						<h2 className="text-lg leading-tight font-semibold">
+						<h2 className="font-display text-2xl leading-tight uppercase">
 							Clutch Market Assistant
 						</h2>
 
-						<p className="text-xs text-zinc-500">Market intelligence</p>
+						<p className="text-muted text-xs font-bold tracking-[0.14em] uppercase">
+							Market intelligence
+						</p>
 					</div>
 				</div>
 
 				{saved && (
 					<div className="flex items-center gap-3">
-						<span className="text-xs text-zinc-500">
+						<span className="text-muted text-xs">
 							Last updated {formatTime(saved.updatedAt)}
 						</span>
 
 						<button
 							aria-busy={isPending}
-							className="flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+							className="border-line-strong text-soft hover:bg-line hover:border-accent flex min-h-11 cursor-pointer items-center gap-1.5 border px-3 py-2 text-sm font-bold tracking-wider uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-50"
 							disabled={isPending}
 							onClick={analyze}
 							type="button"
@@ -97,7 +99,7 @@ const MarketAssistant = ({ marketId }: Props) => {
 				<>
 					{isError && (
 						<p
-							className="rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-xs text-red-400"
+							className="border-live bg-live/10 text-live-ink border-l-4 p-3 text-xs"
 							role="alert"
 						>
 							Refresh failed. Showing the previous analysis.
@@ -105,18 +107,18 @@ const MarketAssistant = ({ marketId }: Props) => {
 					)}
 
 					{analysis.insufficientEvidence && (
-						<div className="flex items-start gap-2.5 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
+						<div className="border-accent bg-accent/10 flex items-start gap-2.5 border-l-4 p-3">
 							<FiAlertTriangle
-								className="mt-0.5 shrink-0 text-amber-400"
+								className="text-accent mt-0.5 shrink-0"
 								size={16}
 							/>
 
 							<div>
-								<p className="text-sm font-medium text-amber-400">
+								<p className="text-accent text-sm font-bold tracking-wider uppercase">
 									Insufficient evidence
 								</p>
 
-								<p className="mt-1 text-xs text-zinc-400">
+								<p className="text-muted mt-1 text-xs">
 									There is not enough evidence yet to meaningfully assess this
 									market.
 								</p>
@@ -125,9 +127,11 @@ const MarketAssistant = ({ marketId }: Props) => {
 					)}
 
 					<div>
-						<h3 className="text-sm font-medium">Market overview</h3>
+						<h3 className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
+							Market overview
+						</h3>
 
-						<p className="mt-2 text-sm leading-7 wrap-break-word text-zinc-400">
+						<p className="text-soft mt-2 text-base leading-7 wrap-break-word">
 							{analysis.summary}
 						</p>
 					</div>
@@ -138,18 +142,18 @@ const MarketAssistant = ({ marketId }: Props) => {
 					</div>
 
 					{analysis.uncertainties.length > 0 && (
-						<div className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
-							<h3 className="flex items-center gap-2 text-sm font-medium">
-								<FiAlertTriangle className="text-amber-400" size={14} />
+						<div className="bg-page p-4">
+							<h3 className="text-muted flex items-center gap-2 text-sm font-bold tracking-[0.14em] uppercase">
+								<FiAlertTriangle className="text-accent" size={14} />
 								Uncertainty
 							</h3>
 
 							<ul className="mt-3 flex flex-col gap-2">
 								{analysis.uncertainties.map((item) => (
 									<li className="flex gap-2.5" key={item}>
-										<span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
+										<span className="bg-accent mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" />
 
-										<p className="text-sm leading-relaxed wrap-break-word text-zinc-400">
+										<p className="text-muted text-sm leading-relaxed wrap-break-word">
 											{item}
 										</p>
 									</li>
@@ -158,33 +162,39 @@ const MarketAssistant = ({ marketId }: Props) => {
 						</div>
 					)}
 
-					<div className="grid gap-4 border-t border-zinc-800 pt-5 md:grid-cols-2">
+					<div className="border-line grid gap-4 border-t pt-5 md:grid-cols-2">
 						<div>
-							<p className="text-xs text-zinc-500">Evidence quality</p>
+							<p className="text-muted text-xs font-bold tracking-[0.14em] uppercase">
+								Evidence quality
+							</p>
 
 							<span
-								className={`mt-2 inline-block rounded-md border px-3 py-1 text-xs font-medium capitalize ${qualityStyles[analysis.evidenceQuality]}`}
+								className={`mt-2 inline-block border px-3 py-1 text-xs font-bold tracking-wider uppercase ${qualityStyles[analysis.evidenceQuality]}`}
 							>
 								{analysis.evidenceQuality}
 							</span>
 
-							<p className="mt-2 text-xs leading-relaxed wrap-break-word text-zinc-400">
+							<p className="text-muted mt-2 text-xs leading-relaxed wrap-break-word">
 								{analysis.evidenceQualityReason}
 							</p>
 						</div>
 
 						<div>
-							<p className="text-xs text-zinc-500">Sources</p>
+							<p className="text-muted text-xs font-bold tracking-[0.14em] uppercase">
+								Sources
+							</p>
 
 							{analysis.sources.length === 0 ? (
-								<p className="mt-2 text-xs text-zinc-400">
+								<p className="text-muted mt-2 text-xs">
 									No evidence sources available.
 								</p>
 							) : (
 								<ul className="mt-2 flex flex-col gap-2">
 									{analysis.sources.map((source) => (
-										<li className="text-xs text-zinc-400" key={source.type}>
-											<span className="text-emerald-400">{source.label}</span>
+										<li className="text-muted text-xs" key={source.type}>
+											<span className="font-semibold text-white">
+												{source.label}
+											</span>
 											{` · ${source.detail}`}
 											{source.timestamp && ` · ${formatTime(source.timestamp)}`}
 										</li>
@@ -197,27 +207,27 @@ const MarketAssistant = ({ marketId }: Props) => {
 			) : isPending || isLoading ? (
 				<div className="flex animate-pulse flex-col gap-4">
 					<div className="flex flex-col gap-2">
-						<div className="h-3 w-full rounded bg-zinc-800" />
-						<div className="h-3 w-3/4 rounded bg-zinc-800" />
+						<div className="bg-line h-3 w-full" />
+						<div className="bg-line h-3 w-3/4" />
 					</div>
 
 					<div className="grid gap-4 md:grid-cols-2">
-						<div className="h-28 rounded-xl bg-zinc-800" />
-						<div className="h-28 rounded-xl bg-zinc-800" />
+						<div className="bg-line h-28" />
+						<div className="bg-line h-28" />
 					</div>
 
-					<div className="h-16 rounded-xl bg-zinc-800" />
+					<div className="bg-line h-16" />
 				</div>
 			) : isError ? (
-				<div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/50 py-8 text-center">
-					<FiAlertCircle className="text-red-400" size={24} />
+				<div className="bg-page flex flex-col items-center justify-center gap-3 py-8 text-center">
+					<FiAlertCircle className="text-live-ink" size={24} />
 
-					<p className="text-sm text-zinc-400">
+					<p className="text-muted text-sm">
 						Unable to analyze this market right now.
 					</p>
 
 					<button
-						className="cursor-pointer rounded-md border border-zinc-700 px-4 py-1.5 text-xs text-zinc-300 transition-colors hover:bg-zinc-800"
+						className="border-line-strong text-soft hover:bg-line hover:border-accent inline-flex min-h-11 cursor-pointer items-center justify-center border px-4 py-2 text-sm font-bold tracking-wider uppercase transition-colors"
 						onClick={analyze}
 						type="button"
 					>
@@ -225,14 +235,14 @@ const MarketAssistant = ({ marketId }: Props) => {
 					</button>
 				</div>
 			) : (
-				<div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-zinc-800 py-8 text-center">
-					<p className="max-w-md text-sm text-zinc-400">
+				<div className="border-line flex flex-col items-center justify-center gap-3 border border-dashed py-8 text-center">
+					<p className="text-muted max-w-md text-sm">
 						Get a neutral, evidence-based breakdown of this market from
 						livestream chat, stream insights and video observations.
 					</p>
 
 					<button
-						className="flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+						className="bg-accent text-page flex min-h-11 cursor-pointer items-center gap-2 px-5 text-sm font-bold tracking-[0.12em] uppercase transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
 						disabled={!ready}
 						onClick={analyze}
 						type="button"
@@ -246,7 +256,7 @@ const MarketAssistant = ({ marketId }: Props) => {
 				</div>
 			)}
 
-			<p className="text-xs text-zinc-500">
+			<p className="text-muted text-xs">
 				AI-generated analysis based on available evidence. Not a trading
 				recommendation.
 			</p>

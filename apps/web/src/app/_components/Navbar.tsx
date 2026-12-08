@@ -64,28 +64,38 @@ export const Navbar = () => {
 	};
 
 	return (
-		<header className="sticky top-0 z-50 w-full shrink-0 border-b border-zinc-800 bg-[#09090b]">
-			<div className="flex h-14 items-center justify-between px-4 sm:h-16 sm:px-6">
+		<header className="border-line bg-page sticky top-0 z-50 w-full shrink-0 border-b">
+			<div className="flex h-14 items-stretch justify-between">
 				<Link
-					className="flex items-center gap-2 text-xl font-black tracking-tight text-emerald-400 sm:text-2xl"
+					aria-label="Clutch home"
+					className="clip-slant bg-live font-display flex items-center pr-8 pl-4 text-2xl leading-none text-white uppercase transition-colors hover:bg-[#c81d28] sm:pr-10 sm:pl-6 sm:text-[1.7rem]"
 					href="/"
 				>
-					{/* biome-ignore lint/performance/noImgElement: static SVG logo */}
-					<img alt="" className="size-7 sm:size-8" src="/logo.svg" />
 					Clutch
 				</Link>
 
-				<nav className="flex items-center gap-3 sm:gap-6">
+				<nav className="flex items-center gap-2 pr-3 sm:gap-5 sm:pr-6">
+					<span
+						aria-label="On air"
+						className="flex items-center gap-1.5 text-sm font-bold tracking-[0.12em] text-white uppercase"
+						role="img"
+					>
+						<span className="bg-live size-2.5 rounded-full motion-safe:animate-pulse" />
+						<span aria-hidden="true" className="hidden min-[400px]:inline">
+							On air
+						</span>
+					</span>
+
 					<Link
-						className="hidden cursor-pointer border-b border-emerald-400 text-sm text-emerald-400 transition hover:text-white md:block"
+						className="text-muted hover:border-accent hidden min-h-11 items-center border-b-2 border-transparent px-1 text-sm font-bold tracking-[0.12em] uppercase transition hover:text-white md:flex"
 						href="/portfolio"
 					>
 						Portfolio
 					</Link>
 
 					{isConnected && (
-						<div className="hidden rounded-lg border border-emerald-400 bg-zinc-900/50 px-3 py-1.5 sm:flex">
-							<span className="text-sm font-semibold text-emerald-400 tabular-nums">
+						<div className="bg-surface hidden px-3 py-1.5 sm:flex">
+							<span className="text-sm font-semibold text-white tabular-nums">
 								{usdcBalance}
 								{!isBalanceError && balance && " USDC"}
 							</span>
@@ -95,7 +105,7 @@ export const Navbar = () => {
 					<div className="relative">
 						{!isConnected ? (
 							<button
-								className="flex cursor-pointer items-center gap-2 rounded-lg bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60 sm:px-4 sm:text-sm"
+								className="bg-accent text-page flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm font-bold tracking-wider uppercase transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 sm:px-4"
 								disabled={!ready || authenticated}
 								onClick={login}
 								type="button"
@@ -112,7 +122,7 @@ export const Navbar = () => {
 							<>
 								<button
 									aria-expanded={isOpen}
-									className="flex cursor-pointer items-center gap-2 rounded-lg border-2 border-emerald-400 bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-emerald-950 transition hover:bg-emerald-300 sm:px-4 sm:text-sm"
+									className="bg-accent text-page flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm font-bold tracking-wider uppercase transition hover:bg-white sm:px-4"
 									onClick={() => setIsOpen((prev) => !prev)}
 									type="button"
 								>
@@ -135,54 +145,52 @@ export const Navbar = () => {
 											type="button"
 										/>
 
-										<div className="absolute top-full right-0 z-20 mt-2 w-64 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 shadow-xl">
-											<div className="flex flex-col gap-1 border-b border-zinc-800 p-4">
-												<span className="text-xs text-zinc-200">
+										<div className="border-accent bg-surface absolute top-full right-0 z-20 mt-px w-64 overflow-hidden border-t-4">
+											<div className="border-line flex flex-col gap-1 border-b p-4">
+												<span className="text-muted text-xs font-bold tracking-[0.14em] uppercase">
 													Connected Wallet
 												</span>
 												<div className="flex w-full items-center justify-between">
-													<span className="text-sm font-semibold text-zinc-200">
+													<span className="font-display text-xl leading-tight text-white uppercase">
 														{truncatedAddress}
 													</span>
 
-													<span className="text-xs text-emerald-400">
+													<span className="bg-line text-soft px-1.5 py-0.5 text-xs font-bold tracking-wider uppercase">
 														Solana
 													</span>
 												</div>
 											</div>
 
-											<div className="flex flex-col gap-3 border-b border-zinc-800 p-4">
-												<span className="text-xs font-medium text-zinc-200">
+											<div className="border-line flex flex-col gap-3 border-b p-4">
+												<span className="text-muted text-xs font-bold tracking-[0.14em] uppercase">
 													Wallet Balances
 												</span>
 
 												<div className="flex items-center justify-between gap-2">
-													<span className="text-xs text-emerald-400">SOL</span>
+													<span className="text-soft text-sm">SOL</span>
 
-													<span className="text-sm font-medium text-emerald-400 tabular-nums">
+													<span className="font-display text-lg text-white uppercase tabular-nums">
 														{solBalance}
 													</span>
 												</div>
 
 												<div className="flex items-center justify-between gap-2">
-													<span className="text-xs text-emerald-400">
-														Mock USDC
-													</span>
+													<span className="text-soft text-sm">Mock USDC</span>
 
-													<span className="text-sm font-semibold text-emerald-400 tabular-nums">
+													<span className="font-display text-accent text-lg uppercase tabular-nums">
 														{usdcBalance}
 													</span>
 												</div>
 											</div>
 
-											<div className="flex flex-col gap-1 p-1.5">
+											<div className="flex flex-col">
 												<button
-													className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm text-zinc-300 transition hover:bg-zinc-800"
+													className="hover:bg-line flex min-h-11 w-full cursor-pointer items-center gap-2 px-4 text-left text-sm font-bold tracking-wider text-white uppercase transition"
 													onClick={handleCopy}
 													type="button"
 												>
 													{copied ? (
-														<FiCheck className="text-emerald-400" size={15} />
+														<FiCheck className="text-yes-ink" size={15} />
 													) : (
 														<FiCopy size={15} />
 													)}
@@ -191,7 +199,7 @@ export const Navbar = () => {
 												</button>
 
 												<button
-													className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm text-red-400 transition hover:bg-red-400/10"
+													className="border-line text-live-ink hover:bg-live/15 flex min-h-11 w-full cursor-pointer items-center gap-2 border-t px-4 text-left text-sm font-bold tracking-wider uppercase transition"
 													onClick={handleDisconnect}
 													type="button"
 												>

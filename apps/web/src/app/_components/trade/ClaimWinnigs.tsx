@@ -100,75 +100,81 @@ const ClaimWinnings = ({
 		<aside className={className}>
 			<div className="flex flex-col gap-5">
 				<div className="flex items-center justify-between">
-					<h2 className="text-lg font-semibold">Market resolved</h2>
+					<h2 className="font-display text-2xl leading-tight uppercase">
+						Market resolved
+					</h2>
 
-					<span className="rounded-lg bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
+					<span className="text-page bg-white px-2.5 py-1 text-xs font-bold tracking-[0.14em] uppercase">
 						Resolved
 					</span>
 				</div>
 
 				<div className="flex flex-col items-center gap-3 py-6 text-center">
-					<div className="flex size-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400">
+					<div className="bg-accent text-page flex size-16 items-center justify-center">
 						<FiAward size={30} />
 					</div>
 
-					<h2 className="text-2xl font-semibold">
+					<h2 className="font-display text-3xl leading-tight uppercase">
 						{isConnected && hasWon ? "You won!" : "Market settled"}
 					</h2>
 
-					<p className="text-sm text-zinc-400">
+					<p className="text-muted text-sm">
 						Winning outcome: {outcome?.toUpperCase() ?? "Unavailable"}
 					</p>
 				</div>
 
-				<div className="space-y-4 rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
+				<div className="bg-page space-y-3 p-4">
 					<div className="flex items-center justify-between">
-						<span className="text-sm text-zinc-400">Winning outcome</span>
+						<span className="text-muted text-sm">Winning outcome</span>
 
-						<span className="font-semibold text-emerald-400">
+						<span className="font-display text-xl text-white uppercase">
 							{outcome?.toUpperCase() ?? "—"}
 						</span>
 					</div>
 
 					<div className="flex items-center justify-between">
-						<span className="text-sm text-zinc-400">Your winning shares</span>
+						<span className="text-muted text-sm">Your winning shares</span>
 
-						<span className="font-medium">
+						<span className="font-semibold tabular-nums">
 							{address && winningBalance !== null
 								? winningBalance.toFixed(2)
 								: "—"}
 						</span>
 					</div>
 
-					<div className="border-t border-zinc-800 pt-4">
-						<p className="text-sm text-zinc-400">Claimable winnings</p>
+					<div className="border-line border-t pt-4">
+						<p className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
+							Claimable winnings
+						</p>
 
 						<div className="mt-2 flex items-baseline gap-2">
-							<span className="text-3xl font-semibold text-emerald-400">
+							<span className="font-display text-accent text-4xl uppercase tabular-nums">
 								{address && winningBalance !== null
 									? winningBalance.toFixed(2)
 									: "—"}
 							</span>
 
-							<span className="text-sm text-zinc-400">USDC</span>
+							<span className="text-muted text-sm">USDC</span>
 						</div>
 					</div>
 				</div>
 
-				{error && <p className="text-sm text-red-400">{error}</p>}
+				{error && <p className="text-live-ink text-sm">{error}</p>}
 
 				{isClaimed && (
-					<div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4">
-						<p className="text-sm text-emerald-400">Successfully claimed</p>
+					<div className="border-yes bg-yes/10 border-l-4 p-4">
+						<p className="text-yes-ink text-sm font-bold tracking-wider uppercase">
+							Successfully claimed
+						</p>
 
-						<p className="mt-1 text-xl font-semibold text-emerald-400">
+						<p className="font-display mt-1 text-2xl text-white uppercase">
 							{(Number(totalClaimed) / 1_000_000).toFixed(2)} USDC
 						</p>
 					</div>
 				)}
 
 				<button
-					className="w-full cursor-pointer rounded-xl bg-emerald-600 py-3 font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+					className="bg-accent text-page disabled:hover:bg-accent min-h-14 w-full cursor-pointer px-4 text-lg font-bold tracking-[0.12em] uppercase transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
 					disabled={!ready || (isConnected && !canClaim)}
 					onClick={() => {
 						if (!isConnected) {
@@ -183,13 +189,13 @@ const ClaimWinnings = ({
 					{getButtonLabel()}
 				</button>
 
-				<div className="flex items-center justify-center gap-2 text-xs text-zinc-500">
+				<div className="text-muted flex items-center justify-center gap-2 text-sm">
 					<FiCheckCircle />
 					Settled on Solana
 				</div>
 
 				<Link
-					className="block w-full rounded-xl border border-zinc-700 py-3 text-center text-sm text-zinc-200 transition hover:bg-zinc-800"
+					className="border-line-strong hover:bg-line hover:border-accent block min-h-11 w-full border py-3 text-center text-sm font-bold tracking-wider text-white uppercase transition"
 					href={`/markets/${marketPda}/resolution`}
 				>
 					View Resolution Details →

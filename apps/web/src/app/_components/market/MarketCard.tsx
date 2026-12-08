@@ -3,14 +3,23 @@
 import type { IMarketView } from "@phix/shared";
 import { useMarketData } from "@web/app/_hooks/useMarketData";
 import Link from "next/link";
-import { FiArrowRight, FiClock } from "react-icons/fi";
+import { FiArrowRight } from "react-icons/fi";
+import OddsBar from "./OddsBar";
 
 interface Props {
 	market: IMarketView;
 	now: number | null;
+	/** Optional lower-third tag (e.g. stream name) shown above the question. */
+	tag?: React.ReactNode;
 }
 
-const MarketCard: React.FC<Props> = ({ market, now }) => {
+const statusTags = {
+	active: { label: "Live", className: "bg-live text-white" },
+	expired: { label: "Trading closed", className: "bg-line text-soft" },
+	resolved: { label: "Resolved", className: "bg-white text-page" },
+};
+
+const MarketCard: React.FC<Props> = ({ market, now, tag }) => {
 	const { data, isError, isLoading } = useMarketData(market.marketPda);
 
 	const expiresAt =
@@ -27,8 +36,10 @@ const MarketCard: React.FC<Props> = ({ market, now }) => {
 
 	const remainingTime =
 		remainingSeconds === null
-			? "—"
-			: `${Math.floor(remainingSeconds / 60)}m ${remainingSeconds % 60}s`;
+			? "--:--"
+			: `${String(Math.floor(remainingSeconds / 60)).padStart(2, "0")}:${String(
+					remainingSeconds % 60,
+				).padStart(2, "0")}`;
 
 	const probability = data?.probability;
 	const yesPrice = data?.yesPrice;
@@ -44,69 +55,58 @@ const MarketCard: React.FC<Props> = ({ market, now }) => {
 
 	const showPrice = status === "active" && hasPrice && !isError;
 
+	const statusTag = statusTags[status];
+
 	return (
-		<article className="flex shrink-0 flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 transition hover:border-zinc-700 sm:p-4">
-			<div className="flex items-center justify-between gap-2">
+		<article className="group flex shrink-0 flex-col">
+			<div className="flex items-end justify-between gap-2">
+				{tag ?? (
+					<span
+						className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold tracking-[0.14em] uppercase ${statusTag.className}`}
+					>
+						{status === "active" && (
+							<span className="size-1.5 rounded-full bg-white" />
+						)}
+						{statusTag.label}
+					</span>
+				)}
+
 				<span
-					className={`flex items-center gap-1.5 text-xs capitalize ${
-						status === "active" ? "text-emerald-400" : "text-zinc-300"
+					className={`shrink-0 pb-1 text-sm font-bold tracking-wider whitespace-nowrap uppercase tabular-nums ${
+						status === "active" ? "text-accent" : "text-muted"
 					}`}
 				>
-					{status}
-				</span>
-
-				<span className="flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-zinc-300 tabular-nums">
-					<FiClock className="shrink-0" size={13} />
-
-					{isResolved ? "Resolved" : isExpired ? "Ended" : remainingTime}
+					{isResolved
+						? market.outcome
+							? `Result · ${market.outcome}`
+							: "Resolved"
+						: isExpired
+							? "Ended"
+							: `Closes ${remainingTime}`}
 				</span>
 			</div>
 
-			<h3 className="text-sm leading-relaxed font-medium">{market.question}</h3>
+			<h3 className="font-display text-page group-hover:bg-accent bg-white px-3.5 py-3 text-xl leading-tight uppercase transition-colors">
+				{market.question}
+			</h3>
 
 			{isLoading ? (
-				<div className="flex animate-pulse items-center justify-between">
-					<div className="h-8 w-20 rounded-md bg-zinc-800" />
-					<div className="h-3 w-24 rounded-md bg-zinc-800" />
-				</div>
+				<div className="bg-line h-11 animate-pulse" />
 			) : showPrice ? (
-				<div className="flex items-center justify-between">
-					<span className="text-2xl font-semibold text-emerald-400">
-						{probability.toFixed(2)}%
-					</span>
-
-					<span className="text-xs text-zinc-500">YES probability</span>
-				</div>
+				<OddsBar noPrice={noPrice} yesPrice={yesPrice} />
 			) : (
-				<p className="text-xs text-zinc-500">
+				<p className="bg-surface text-muted flex h-11 items-center px-3 text-sm font-bold tracking-wider uppercase">
 					{status === "active" ? "Price unavailable" : "Market closed"}
 				</p>
 			)}
 
-			{showPrice ? (
-				<div className="h-1.5 overflow-hidden rounded-full bg-red-500/50">
-					<div
-						className="h-full rounded-full bg-emerald-400 transition-all duration-500"
-						style={{
-							width: `${Math.min(100, Math.max(0, probability))}%`,
-						}}
-					/>
-				</div>
-			) : (
-				<div
-					className={`h-1.5 rounded-full bg-zinc-800 ${
-						isLoading ? "animate-pulse" : ""
-					}`}
-				/>
-			)}
-
 			{status === "active" && (
 				<Link
-					className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-emerald-400"
+					className="bg-surface hover:bg-accent hover:text-page flex min-h-11 w-full items-center justify-between gap-2 px-3.5 text-sm font-bold tracking-[0.12em] text-white uppercase transition-colors"
 					href={`/markets/${market.marketPda}`}
 				>
-					Trade Market
-					<FiArrowRight className="size-4" />
+					Trade market
+					<FiArrowRight aria-hidden="true" className="size-4" />
 				</Link>
 			)}
 		</article>

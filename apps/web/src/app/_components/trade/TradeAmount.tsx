@@ -46,24 +46,24 @@ const TradeAmount = ({
 	};
 
 	return (
-		<div className="mt-7">
+		<div className="mt-5">
 			<div className="flex items-center justify-between gap-2">
-				<p className="text-sm text-zinc-300">
-					{isBuy ? "Amount" : "Shares to sell"}
+				<p className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
+					{isBuy ? "Stake" : "Shares to sell"}
 				</p>
 
 				<div
 					aria-live="polite"
-					className="flex items-center gap-1 text-xs text-zinc-500"
+					className="text-muted flex items-center gap-1 text-sm"
 				>
 					<span>Balance:</span>
 
 					{isBalanceLoading ? (
-						<span className="h-3 w-20 animate-pulse rounded bg-zinc-800" />
+						<span className="bg-line h-3 w-20 animate-pulse" />
 					) : isBalanceError ? (
-						<span className="text-red-400">Unavailable</span>
+						<span className="text-live-ink">Unavailable</span>
 					) : hasValidBalance ? (
-						<span className="font-medium text-zinc-300 tabular-nums">
+						<span className="font-semibold text-white tabular-nums">
 							{balance.toFixed(isBuy ? 2 : 6)} {unit}
 						</span>
 					) : (
@@ -72,10 +72,10 @@ const TradeAmount = ({
 				</div>
 			</div>
 
-			<div className="mt-3 flex items-center rounded-xl border border-zinc-800 bg-zinc-950 p-4 transition-colors focus-within:border-emerald-500/50">
+			<div className="bg-page focus-within:border-accent mt-2 flex items-center gap-3 border-2 border-transparent px-4 py-3 transition-colors">
 				<input
 					aria-label={isBuy ? "USDC amount" : "Shares to sell"}
-					className="w-full min-w-0 appearance-none bg-transparent text-3xl font-medium outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+					className="font-display w-full min-w-0 appearance-none bg-transparent text-4xl leading-tight uppercase tabular-nums outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 					inputMode="decimal"
 					min={0}
 					onChange={(e) => handleAmountChange(e.target.value)}
@@ -84,10 +84,12 @@ const TradeAmount = ({
 					value={amount}
 				/>
 
-				<span className="text-sm text-zinc-500">{unit}</span>
+				<span className="text-muted text-base font-bold tracking-wider uppercase">
+					{unit}
+				</span>
 			</div>
 
-			<div className="mt-3 grid grid-cols-4 gap-2">
+			<div className="mt-2 grid grid-cols-4 gap-1.5">
 				{presets.map(({ label, value }) => {
 					const disabled =
 						!isBuy &&
@@ -102,10 +104,10 @@ const TradeAmount = ({
 					return (
 						<button
 							aria-pressed={isSelected}
-							className={`cursor-pointer rounded-lg border py-2 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${
+							className={`min-h-11 cursor-pointer border-2 text-sm font-bold tracking-wider transition disabled:cursor-not-allowed disabled:opacity-40 ${
 								isSelected
-									? "border-emerald-500 bg-emerald-500/10 text-emerald-400"
-									: "border-zinc-800 text-zinc-400 hover:bg-zinc-800"
+									? "border-accent bg-accent text-page"
+									: "bg-page text-soft hover:border-line-strong border-transparent"
 							}`}
 							disabled={disabled}
 							key={label}

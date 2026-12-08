@@ -59,39 +59,40 @@ const PortfolioTradeHistory = () => {
 	return (
 		<section className="mt-10">
 			<div className="mb-5">
-				<h2 className="text-xl font-semibold text-white">Trade history</h2>
+				<h2 className="font-display text-2xl leading-tight text-white uppercase">
+					Trade history
+				</h2>
 
-				<p className="mt-1 text-sm text-zinc-500">
+				<p className="text-muted mt-1 text-sm">
 					Your recent confirmed transactions.
 				</p>
 			</div>
 
-			<div className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
+			<div className="bg-surface overflow-hidden">
 				{isLoading ? (
 					<div className="space-y-4 p-5">
 						{["first", "second", "third", "fourth", "fifth"].map((key) => (
-							<div
-								className="h-12 animate-pulse rounded-lg bg-zinc-900"
-								key={key}
-							/>
+							<div className="bg-line h-12 animate-pulse" key={key} />
 						))}
 					</div>
 				) : !isConnected ? (
 					<div className="flex min-h-52 flex-col items-center justify-center p-6 text-center">
-						<p className="font-medium text-white">Connect your wallet</p>
+						<p className="font-display text-xl text-white uppercase">
+							Connect your wallet
+						</p>
 
-						<p className="mt-2 text-sm text-zinc-500">
+						<p className="text-muted mt-2 text-sm">
 							Connect your wallet to view your trade history.
 						</p>
 					</div>
 				) : isError && transactions.length === 0 ? (
 					<div className="flex min-h-52 flex-col items-center justify-center p-6">
-						<p className="font-medium text-red-400">
+						<p className="text-live-ink font-medium">
 							Unable to load transactions
 						</p>
 
 						<button
-							className="mt-4 cursor-pointer rounded-lg border border-zinc-800 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-900"
+							className="border-line-strong text-soft hover:border-accent mt-4 inline-flex min-h-11 cursor-pointer items-center border px-4 text-sm font-bold tracking-wider uppercase"
 							onClick={() => void refetch()}
 							type="button"
 						>
@@ -100,9 +101,11 @@ const PortfolioTradeHistory = () => {
 					</div>
 				) : transactions.length === 0 ? (
 					<div className="flex min-h-52 flex-col items-center justify-center p-6 text-center">
-						<p className="font-medium text-white">No transactions yet</p>
+						<p className="font-display text-xl text-white uppercase">
+							No transactions yet
+						</p>
 
-						<p className="mt-2 text-sm text-zinc-500">
+						<p className="text-muted mt-2 text-sm">
 							Your confirmed trades will appear here.
 						</p>
 					</div>
@@ -110,7 +113,7 @@ const PortfolioTradeHistory = () => {
 					<>
 						<div className="overflow-x-auto">
 							<table className="w-full min-w-162.5 text-left text-sm">
-								<thead className="border-b border-zinc-800 bg-zinc-900/50 text-xs text-zinc-500">
+								<thead className="border-line bg-page text-muted border-b text-xs font-bold tracking-[0.14em] uppercase">
 									<tr>
 										<th className="px-5 py-4 font-medium">Transaction</th>
 										<th className="px-5 py-4 font-medium">Side</th>
@@ -121,13 +124,13 @@ const PortfolioTradeHistory = () => {
 									</tr>
 								</thead>
 
-								<tbody className="divide-y divide-zinc-800">
+								<tbody className="divide-line divide-y">
 									{transactions.map((transaction) => {
 										const isSell = transaction.type === "SELL";
 
 										return (
 											<tr
-												className="transition hover:bg-zinc-900/50"
+												className="hover:bg-surface-2 transition"
 												key={transaction.id}
 											>
 												<td className="px-5 py-5">
@@ -136,7 +139,7 @@ const PortfolioTradeHistory = () => {
 													</span>
 
 													<p
-														className="mt-1 max-w-48 truncate text-xs text-zinc-500"
+														className="text-muted mt-1 max-w-48 truncate text-xs"
 														title={transaction.question}
 													>
 														{transaction.question}
@@ -145,23 +148,23 @@ const PortfolioTradeHistory = () => {
 
 												<td className="px-5 py-5">
 													<span
-														className={`rounded-md px-2 py-1 text-xs font-medium ${
+														className={`px-2 py-1 text-xs font-medium ${
 															transaction.side === "YES"
-																? "bg-emerald-500/10 text-emerald-400"
-																: "bg-red-500/10 text-red-400"
+																? "bg-yes/15 text-yes-ink"
+																: "bg-no/20 text-no-ink"
 														}`}
 													>
 														{transaction.side}
 													</span>
 												</td>
 
-												<td className="px-5 py-5 text-zinc-300 tabular-nums">
+												<td className="text-soft px-5 py-5 tabular-nums">
 													{transaction.shares.toFixed(6)}
 												</td>
 
 												<td
 													className={`px-5 py-5 font-medium whitespace-nowrap tabular-nums ${
-														isSell ? "text-emerald-400" : "text-zinc-300"
+														isSell ? "text-yes-ink" : "text-soft"
 													}`}
 												>
 													{isSell ? "+" : "-"}
@@ -169,13 +172,13 @@ const PortfolioTradeHistory = () => {
 												</td>
 
 												<td className="px-5 py-5">
-													<span className="flex items-center gap-2 text-xs text-emerald-400">
-														<span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+													<span className="text-yes-ink flex items-center gap-2 text-xs">
+														<span className="bg-yes h-1.5 w-1.5 rounded-full" />
 														Confirmed
 													</span>
 												</td>
 
-												<td className="px-5 py-5 text-xs whitespace-nowrap text-zinc-500">
+												<td className="text-muted px-5 py-5 text-xs whitespace-nowrap">
 													{new Date(transaction.executedAt).toLocaleDateString(
 														"en-IN",
 														{
@@ -207,10 +210,10 @@ const PortfolioTradeHistory = () => {
 
 						{/* Pagination loading state */}
 						{isFetchingNextPage && (
-							<div className="flex items-center justify-center gap-3 border-t border-zinc-800 p-5">
-								<span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-700 border-t-white" />
+							<div className="border-line flex items-center justify-center gap-3 border-t p-5">
+								<span className="border-line-strong border-t-accent h-4 w-4 animate-spin rounded-full border-2" />
 
-								<p className="text-xs text-zinc-500">
+								<p className="text-muted text-xs">
 									Loading more transactions...
 								</p>
 							</div>
@@ -218,8 +221,8 @@ const PortfolioTradeHistory = () => {
 
 						{/* Pagination error state */}
 						{isFetchNextPageError && !isFetchingNextPage && (
-							<div className="flex items-center justify-center gap-4 border-t border-zinc-800 p-5">
-								<p className="text-xs text-red-400">
+							<div className="border-line flex items-center justify-center gap-4 border-t p-5">
+								<p className="text-live-ink text-xs">
 									Unable to load more transactions.
 								</p>
 
@@ -235,8 +238,8 @@ const PortfolioTradeHistory = () => {
 
 						{/* End of transaction history */}
 						{!hasNextPage && !isFetchingNextPage && (
-							<div className="border-t border-zinc-800 p-4 text-center">
-								<p className="text-xs text-zinc-600">All transactions loaded</p>
+							<div className="border-line border-t p-4 text-center">
+								<p className="text-muted text-xs">All transactions loaded</p>
 							</div>
 						)}
 					</>

@@ -14,28 +14,30 @@ const sourceLabels = {
 const sideStyles = {
 	yes: {
 		title: "Factors supporting YES",
-		card: "border-emerald-500/20 bg-emerald-500/5",
-		text: "text-emerald-400",
-		dot: "bg-emerald-400",
+		card: "border-t-4 border-yes bg-page",
+		text: "text-yes-ink",
+		dot: "bg-yes",
 	},
 	no: {
 		title: "Factors supporting NO",
-		card: "border-red-500/20 bg-red-500/5",
-		text: "text-red-400",
-		dot: "bg-red-400",
+		card: "border-t-4 border-no bg-page",
+		text: "text-no-ink",
+		dot: "bg-no",
 	},
 };
 
 const MarketFactor = ({ factors, side }: Props) => {
 	const styles = sideStyles[side];
 	return (
-		<div className={`flex flex-col gap-3 rounded-xl border p-4 ${styles.card}`}>
-			<h3 className={`text-sm font-semibold ${styles.text}`}>{styles.title}</h3>
+		<div className={`flex flex-col gap-3 p-4 ${styles.card}`}>
+			<h3
+				className={`text-sm font-bold tracking-[0.14em] uppercase ${styles.text}`}
+			>
+				{styles.title}
+			</h3>
 
 			{factors.length === 0 ? (
-				<p className="text-xs text-zinc-500">
-					No supporting evidence available.
-				</p>
+				<p className="text-muted text-xs">No supporting evidence available.</p>
 			) : (
 				<ul className="flex flex-col gap-3">
 					{factors.map((factor) => (
@@ -45,11 +47,11 @@ const MarketFactor = ({ factors, side }: Props) => {
 							/>
 
 							<div className="flex min-w-0 flex-col gap-1">
-								<p className="text-sm leading-relaxed wrap-break-word text-zinc-300">
+								<p className="text-soft text-sm leading-relaxed wrap-break-word">
 									{factor.text}
 								</p>
 
-								<p className="text-xs text-zinc-500">
+								<p className="text-muted text-xs">
 									{sourceLabels[factor.source]}
 									{factor.timestamp && ` · ${formatTime(factor.timestamp)}`}
 								</p>

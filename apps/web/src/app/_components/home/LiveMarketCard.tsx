@@ -30,37 +30,24 @@ const LiveMarketCard: React.FC<Props> = ({ market, stream, now }) => {
 	const channel = stream.channelName ?? stream.identifier;
 
 	return (
-		<div className="flex min-w-0 flex-col gap-2 rounded-xl border border-zinc-800 bg-zinc-900/30 p-2">
-			<Link
-				className="group flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1 transition hover:bg-zinc-900"
-				href={streamHref}
-			>
-				<div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-[11px] font-bold text-emerald-400">
-					{channel.slice(0, 2).toUpperCase()}
-				</div>
-
-				<div className="flex min-w-0 flex-1 flex-col">
-					<span className="truncate text-xs font-medium text-zinc-200">
-						{stream.title ?? channel}
+		<MarketCard
+			market={market}
+			now={now}
+			tag={
+				<Link
+					aria-label={`Watch ${stream.title ?? channel} on ${platformLabels[stream.platform]}`}
+					className="bg-live relative flex min-w-0 items-center gap-1.5 px-2.5 py-1 text-xs font-bold tracking-[0.14em] text-white uppercase transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:bg-[#c81d28]"
+					href={streamHref}
+					title={stream.title ?? channel}
+				>
+					<span className="truncate">{channel}</span>
+					<span aria-hidden="true" className="shrink-0">
+						· {platformLabels[stream.platform]}
 					</span>
-
-					<span className="flex min-w-0 items-center gap-1.5 text-[11px] text-zinc-500">
-						<span className="shrink-0 rounded border border-zinc-700 px-1 py-px text-[10px] text-zinc-400">
-							{platformLabels[stream.platform]}
-						</span>
-
-						<span className="truncate">{channel}</span>
-					</span>
-				</div>
-
-				<FiChevronRight
-					className="shrink-0 text-zinc-600 transition group-hover:text-emerald-400"
-					size={16}
-				/>
-			</Link>
-
-			<MarketCard market={market} now={now} />
-		</div>
+					<FiChevronRight aria-hidden="true" className="shrink-0" size={14} />
+				</Link>
+			}
+		/>
 	);
 };
 

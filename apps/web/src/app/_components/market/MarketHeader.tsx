@@ -9,20 +9,21 @@ interface Props {
 	question: string;
 	status: "active" | "expired" | "resolved";
 	marketPda: string;
+	marketType?: "legacy" | "visual_checkpoint" | "viewer_count";
 }
 
 const statusConfig = {
 	active: {
 		label: "Active Market",
-		className: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
+		className: "bg-live text-white",
 	},
 	expired: {
 		label: "Awaiting Resolution",
-		className: "border-amber-500/20 bg-amber-500/10 text-amber-400",
+		className: "bg-accent text-page",
 	},
 	resolved: {
 		label: "Resolved Market",
-		className: "border-blue-500/20 bg-blue-500/10 text-blue-400",
+		className: "bg-white text-page",
 	},
 };
 
@@ -34,7 +35,13 @@ const expiredLabels = {
 	rejected: "Recommendation Rejected",
 };
 
-const MarketHeader = ({ question, expiresAt, status, marketPda }: Props) => {
+const MarketHeader = ({
+	question,
+	expiresAt,
+	status,
+	marketPda,
+	marketType,
+}: Props) => {
 	const { data } = useMarketData(marketPda);
 
 	const marketStatus = data?.status ?? status;
@@ -69,25 +76,47 @@ const MarketHeader = ({ question, expiresAt, status, marketPda }: Props) => {
 		timeZone: "Asia/Kolkata",
 	}).format(expiry);
 
+	const isViewerMarket = marketType === "viewer_count";
+
 	return (
-		<div className="mb-4 flex shrink-0 flex-col gap-2">
-			<div className="flex flex-wrap items-center gap-3">
+		<div className="mb-4 flex shrink-0 flex-col">
+			<div className="bg-surface flex min-h-12 items-stretch justify-between">
 				<span
-					className={`rounded-md border px-3 py-1 text-xs font-medium ${config.className}`}
+					className={`flex items-center gap-2 px-3 text-sm font-bold tracking-[0.14em] uppercase sm:px-4 ${config.className}`}
 				>
+					{effectiveStatus === "active" && (
+						<span className="size-2 rounded-full bg-white motion-safe:animate-pulse" />
+					)}
 					{effectiveStatus === "expired" && data?.resolutionStage
 						? expiredLabels[data.resolutionStage]
 						: config.label}
 				</span>
 
-				{effectiveStatus === "active" && <MarketCountdown expiresAt={expiry} />}
+				{effectiveStatus === "active" && (
+					<div className="bg-accent flex items-center px-3 sm:px-4">
+						<MarketCountdown
+							className="font-display text-page! gap-2! text-xl! leading-none uppercase sm:text-2xl!"
+							expiresAt={expiry}
+						/>
+					</div>
+				)}
 			</div>
 
-			<h1 className="max-w-5xl text-xl leading-snug font-semibold sm:text-2xl">
-				{formatMarketQuestion(question)}
-			</h1>
+			<div className="mt-4 flex flex-col">
+				<span
+					className={`self-start px-2.5 py-1 text-xs font-bold tracking-[0.14em] text-white uppercase ${
+						isViewerMarket ? "bg-viewers" : "bg-live"
+					}`}
+				>
+					{isViewerMarket ? "Viewers call" : "The call"}
+				</span>
 
-			<p className="text-xs text-zinc-400 sm:text-sm">
+				<h1 className="font-display text-page bg-white px-3.5 py-3 text-2xl leading-tight uppercase sm:px-5 sm:py-4 sm:text-4xl">
+					{formatMarketQuestion(question)}
+				</h1>
+			</div>
+
+			<p className="text-muted mt-2 text-sm font-semibold tracking-wider uppercase">
 				{effectiveStatus === "resolved"
 					? "Market resolved"
 					: `${effectiveStatus === "active" ? "Ends on" : "Expired on"}: ${formattedExpiry} IST`}

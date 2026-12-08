@@ -224,39 +224,39 @@ const TransferPage = () => {
 	};
 
 	const inputClassName =
-		"w-full rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500/50 disabled:opacity-50";
+		"min-h-12 w-full border-2 border-transparent bg-page px-4 py-3 text-base text-white outline-none transition placeholder:text-muted focus:border-accent disabled:opacity-50";
 
 	const chipClassName =
-		"flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-700 px-4 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50";
+		"flex min-h-12 shrink-0 cursor-pointer items-center gap-1.5 border border-line-strong px-4 text-sm font-bold uppercase tracking-wider text-soft transition hover:border-accent hover:text-white disabled:cursor-not-allowed disabled:opacity-50";
 
 	return (
 		<section className="mx-auto w-full max-w-xl px-5 py-8 lg:px-8">
-			<h1 className="text-4xl font-bold tracking-tight text-white">
+			<h1 className="font-display text-5xl leading-none text-white uppercase">
 				Send Mock USDC
 			</h1>
 
-			<p className="mt-2 text-sm text-zinc-500">
+			<p className="text-muted mt-2 text-sm">
 				Transfer Devnet Mock USDC from your trading wallet to another wallet.
 			</p>
 
 			{!ready ? (
-				<div className="mt-8 h-80 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900" />
+				<div className="bg-surface mt-8 h-80 animate-pulse" />
 			) : !authenticated || !isConnected ? (
-				<div className="mt-8 flex flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-950 p-8 text-center">
-					<div className="mb-5 flex size-16 items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900">
-						<FiCreditCard className="size-7 text-zinc-400" />
+				<div className="bg-surface mt-8 flex flex-col items-center justify-center p-8 text-center">
+					<div className="bg-page mb-5 flex size-16 items-center justify-center">
+						<FiCreditCard className="text-muted size-7" />
 					</div>
 
-					<h2 className="text-xl font-semibold text-white">
+					<h2 className="font-display text-2xl leading-tight text-white uppercase">
 						Connect your wallet
 					</h2>
 
-					<p className="mt-3 max-w-sm text-sm leading-relaxed text-zinc-500">
+					<p className="text-muted mt-3 max-w-sm text-sm leading-relaxed">
 						Connect your wallet to send Mock USDC.
 					</p>
 
 					<button
-						className="mt-6 cursor-pointer rounded-xl bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-zinc-200"
+						className="text-page bg-accent mt-6 cursor-pointer px-6 py-3 text-sm font-bold tracking-[0.12em] uppercase transition hover:bg-white"
 						onClick={() => login()}
 						type="button"
 					>
@@ -265,16 +265,18 @@ const TransferPage = () => {
 				</div>
 			) : (
 				<form
-					className="mt-8 flex flex-col gap-5 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 sm:p-6"
+					className="bg-surface border-accent mt-8 flex flex-col gap-5 border-t-4 p-5 sm:p-6"
 					onSubmit={(event) => {
 						event.preventDefault();
 						void send();
 					}}
 				>
-					<div className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
-						<p className="text-xs text-zinc-500">From</p>
+					<div className="bg-page p-4">
+						<p className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
+							From
+						</p>
 
-						<p className="mt-1 font-mono text-xs break-all text-zinc-300">
+						<p className="text-soft mt-1 font-mono text-xs break-all">
 							{address}
 						</p>
 
@@ -282,7 +284,7 @@ const TransferPage = () => {
 							aria-live="polite"
 							className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm"
 						>
-							<span className="text-zinc-400">
+							<span className="text-muted">
 								Mock USDC:{" "}
 								<span className="font-semibold text-white">
 									{isBalanceLoading
@@ -293,7 +295,7 @@ const TransferPage = () => {
 								</span>
 							</span>
 
-							<span className="text-zinc-400">
+							<span className="text-muted">
 								SOL:{" "}
 								<span className="font-semibold text-white">
 									{isBalanceLoading
@@ -307,7 +309,9 @@ const TransferPage = () => {
 					</div>
 
 					<label className="flex flex-col gap-2">
-						<span className="text-sm text-zinc-300">Recipient wallet</span>
+						<span className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
+							Recipient wallet
+						</span>
 
 						<span className="flex gap-2">
 							<input
@@ -334,7 +338,9 @@ const TransferPage = () => {
 					</label>
 
 					<label className="flex flex-col gap-2">
-						<span className="text-sm text-zinc-300">Amount</span>
+						<span className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
+							Amount
+						</span>
 
 						<span className="flex gap-2">
 							<input
@@ -367,12 +373,12 @@ const TransferPage = () => {
 					</label>
 
 					{validationError && (
-						<p className="text-xs text-amber-400">{validationError}</p>
+						<p className="text-accent text-sm">{validationError}</p>
 					)}
 
 					<button
 						aria-busy={isPending}
-						className="cursor-pointer rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+						className="bg-accent text-page min-h-12 cursor-pointer px-5 text-sm font-bold tracking-[0.12em] uppercase transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
 						disabled={!canSubmit}
 						type="submit"
 					>
@@ -381,7 +387,7 @@ const TransferPage = () => {
 
 					{error && (
 						<p
-							className="rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-xs break-words text-red-400"
+							className="border-live bg-live/10 text-live-ink border-l-4 p-3 text-xs break-words"
 							role="alert"
 						>
 							{error}
@@ -389,16 +395,13 @@ const TransferPage = () => {
 					)}
 
 					{signature && (
-						<div
-							className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3"
-							role="status"
-						>
-							<p className="text-sm font-medium text-emerald-400">
+						<div className="border-yes bg-yes/10 border-l-4 p-3" role="status">
+							<p className="text-yes-ink text-sm font-bold tracking-wider uppercase">
 								Transfer confirmed
 							</p>
 
 							<a
-								className="mt-1 flex items-center gap-1.5 text-xs break-all text-zinc-300 underline-offset-2 hover:underline"
+								className="text-soft mt-1 flex items-center gap-1.5 text-xs break-all underline-offset-2 hover:underline"
 								href={`https://explorer.solana.com/tx/${signature}?cluster=devnet`}
 								rel="noopener noreferrer"
 								target="_blank"
@@ -409,7 +412,7 @@ const TransferPage = () => {
 						</div>
 					)}
 
-					<p className="text-xs text-zinc-500">
+					<p className="text-muted text-xs">
 						Solana Devnet only. Mock USDC has no real value. If the recipient
 						has never held Mock USDC, a small amount of SOL is used to create
 						their token account.
