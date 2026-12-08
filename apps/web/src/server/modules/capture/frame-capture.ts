@@ -116,7 +116,9 @@ const resolveHlsUrl = async (pageUrl: string, forceRefresh: boolean) => {
 			"--no-warnings",
 			"--no-playlist",
 			"-f",
-			"best[height<=720]/best",
+			// YouTube live often only offers video-only HLS renditions (no
+			// muxed "best"), so prefer a video-only stream; audio is unused.
+			"bestvideo[height<=720]/best[height<=720]/bestvideo/best",
 			"-g",
 			pageUrl,
 		],
