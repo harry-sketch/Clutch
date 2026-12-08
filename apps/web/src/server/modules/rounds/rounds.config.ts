@@ -22,14 +22,14 @@ export const ROUNDS_CONFIG = {
 	maxVisualMarketsPerRound: 1,
 
 	/** Streams that get rounds at the same time. */
-	maxTrackedStreams: 5,
+	maxTrackedStreams: 10,
 
 	/**
 	 * A stream keeps getting rounds while it had interest this recently:
 	 * a trade on one of its markets, extension chat/video ingestion, or a
 	 * manually generated market.
 	 */
-	interestWindowMs: 30 * 60 * 1000,
+	interestWindowMs: 5 * 60 * 1000,
 
 	/** Consecutive visual attempts with 0 markets before backing off. */
 	emptyVisualRoundsBeforeBackoff: 2,

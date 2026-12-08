@@ -12,7 +12,7 @@ const globalForScheduler = globalThis as typeof globalThis & {
  * PHIX_AUTO_ROUNDS_ENABLED="false" to turn it off (then nothing is scheduled).
  *
  * On startup nothing happens for streams without recent interest: each tick
- * only considers streams with an interest signal inside the 30-minute window
+ * only considers streams with an interest signal inside the 5-minute window
  * (capped at 5), so old streams in the database never start rounds.
  */
 const MIGRATION_MISSING =
