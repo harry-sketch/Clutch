@@ -2,6 +2,7 @@ import { chatRouter } from "@web/server/api/routers/chat";
 import { createCallerFactory, createTRPCRouter } from "@web/server/api/trpc";
 import { aiRouter } from "./routers/ai";
 import { claimRouter } from "./routers/claim";
+import { discoverRouter } from "./routers/discover";
 import { marketRouter } from "./routers/market";
 import { portfolioRouter } from "./routers/portfolio";
 import { resolutionRouter } from "./routers/resolution";
@@ -21,6 +22,7 @@ export const appRouter = createTRPCRouter({
 	resolution: resolutionRouter,
 	claim: claimRouter,
 	round: roundRouter,
+	discover: discoverRouter,
 });
 
 export type AppRouter = typeof appRouter;

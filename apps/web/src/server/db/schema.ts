@@ -548,3 +548,35 @@ export const claims = pgTable(
 		index("claims_wallet_market_idx").on(table.walletAddress, table.marketId),
 	],
 );
+
+/**
+ * "Start markets" requests from the website (no extension). Each row is an
+ * interest signal for automatic rounds (PHIX_AUTO_ROUNDS_ENABLED), and rows
+ * that started a round drive the per-user cooldown.
+ */
+export const streamStarts = createTable(
+	"stream_starts",
+	{
+		id: uuid("id").defaultRandom().primaryKey(),
+		streamId: uuid("stream_id")
+			.notNull()
+			.references(() => streams.id, { onDelete: "cascade" }),
+		// Privy user id of the signed-in user who pressed "Start markets".
+		userId: text("user_id").notNull(),
+		// True when the request started a round (false: it only renewed interest).
+		startedRound: boolean("started_round").notNull().default(false),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+	},
+	(table) => [
+		index("web_stream_starts_stream_created_idx").on(
+			table.streamId,
+			table.createdAt,
+		),
+		index("web_stream_starts_user_created_idx").on(
+			table.userId,
+			table.createdAt,
+		),
+	],
+);

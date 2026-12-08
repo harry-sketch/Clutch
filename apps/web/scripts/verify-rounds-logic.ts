@@ -5,6 +5,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+	type TQuotaBudget,
+	trySpendQuota,
+	YOUTUBE_NON_CRITICAL_DAILY_UNITS,
+} from "../src/server/modules/discovery/youtube-quota";
+import {
 	CHECKPOINT_TRADING_DURATION_SECS,
 	CHECKPOINT_WINDOW_MS,
 	computeObserveAt,
@@ -659,6 +664,37 @@ test('flag "false": the tick is a no-op and touches nothing', async () => {
 	);
 
 	assert.deepEqual(result, { tracked: [], started: [] });
+});
+
+test("youtube quota: discovery stays inside its daily budget, errors included", () => {
+	const budget: TQuotaBudget = { day: "", used: 0 };
+	const day1 = new Date("2026-12-09T20:00:00Z");
+
+	// A day of hourly refreshes (search 100 + videos 1) fits; the budget is a
+	// small share of the 10,000-unit quota, the rest is for viewer readings.
+	for (let refresh = 0; refresh < 24; refresh++) {
+		assert.equal(trySpendQuota(budget, 100, day1), true);
+		assert.equal(trySpendQuota(budget, 1, day1), true);
+	}
+	assert.ok(YOUTUBE_NON_CRITICAL_DAILY_UNITS <= 3_000);
+
+	// Spending is counted per attempt, so retries cannot exceed the budget.
+	let attempts = 0;
+	while (trySpendQuota(budget, 100, day1)) attempts++;
+	assert.ok(budget.used <= YOUTUBE_NON_CRITICAL_DAILY_UNITS);
+	assert.equal(trySpendQuota(budget, 100, day1), false);
+	assert.ok(attempts < 10);
+
+	// Still the same quota day at 07:59 UTC (23:59 Pacific); new day after.
+	assert.equal(
+		trySpendQuota(budget, 100, new Date("2026-12-10T07:59:00Z")),
+		false,
+	);
+	assert.equal(
+		trySpendQuota(budget, 100, new Date("2026-12-10T08:01:00Z")),
+		true,
+	);
+	assert.equal(budget.used, 100);
 });
 
 let failed = 0;

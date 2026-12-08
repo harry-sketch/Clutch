@@ -99,9 +99,15 @@ const LiveMarketsFeed = () => {
 					</h3>
 
 					<p className="text-muted max-w-sm text-xs leading-relaxed">
-						New predictions are generated while streams are live. Open a stream
-						with the Clutch extension, or check back in a moment — this feed
-						updates automatically.
+						New predictions are generated while streams are live.{" "}
+						<a
+							className="text-accent font-bold underline-offset-2 hover:underline"
+							href="#live-on-youtube"
+						>
+							Pick a live stream below
+						</a>{" "}
+						and start markets, open one with the Clutch extension, or check back
+						in a moment — this feed updates automatically.
 					</p>
 				</div>
 			) : (
