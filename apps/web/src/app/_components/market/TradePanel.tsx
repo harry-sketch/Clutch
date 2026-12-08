@@ -1,12 +1,13 @@
 "use client";
 
-import { MarketCountdown } from "@phix/shared";
+import { formatAmount, MarketCountdown } from "@phix/shared";
 import { useTradePanel } from "@web/app/_hooks/useTradePanel";
 import ClaimWinnings from "../trade/ClaimWinnigs";
 import TradeAction from "../trade/TradeAction";
 import TradeAmount from "../trade/TradeAmount";
 import TradeQuote from "../trade/TradeQuote";
 import TradeSelection from "../trade/TradeSelection";
+import OddsBar from "./OddsBar";
 
 interface Props {
 	marketPda: string;
@@ -48,30 +49,30 @@ const TradePanel = ({ marketPda }: Props) => {
 	} = useTradePanel(marketPda);
 
 	const panelClassName =
-		"min-h-0 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 lg:overflow-y-auto";
+		"shrink-0 border-t-4 border-accent bg-surface p-4 sm:p-5";
 
 	if (isLoading) {
 		return (
 			<aside aria-busy="true" className={panelClassName}>
 				<div className="animate-pulse space-y-6">
-					<div className="h-5 w-28 rounded-md bg-zinc-800" />
+					<div className="bg-line h-5 w-28" />
 
 					<div className="grid grid-cols-2 gap-3">
-						<div className="h-24 rounded-xl bg-zinc-800" />
-						<div className="h-24 rounded-xl bg-zinc-800" />
+						<div className="bg-line h-24" />
+						<div className="bg-line h-24" />
 					</div>
 
-					<div className="h-16 rounded-xl bg-zinc-800" />
-					<div className="h-10 rounded-xl bg-zinc-800" />
+					<div className="bg-line h-16" />
+					<div className="bg-line h-10" />
 
-					<div className="space-y-4 border-t border-zinc-800 pt-6">
-						<div className="h-4 rounded-md bg-zinc-800" />
-						<div className="h-4 rounded-md bg-zinc-800" />
-						<div className="h-4 rounded-md bg-zinc-800" />
+					<div className="border-line space-y-4 border-t pt-6">
+						<div className="bg-line h-4" />
+						<div className="bg-line h-4" />
+						<div className="bg-line h-4" />
 					</div>
 
-					<div className="h-24 rounded-xl bg-zinc-800" />
-					<div className="h-12 rounded-xl bg-zinc-800" />
+					<div className="bg-line h-24" />
+					<div className="bg-line h-12" />
 				</div>
 			</aside>
 		);
@@ -81,14 +82,16 @@ const TradePanel = ({ marketPda }: Props) => {
 		return (
 			<aside className={panelClassName}>
 				<div className="flex h-full flex-col items-center justify-center gap-4 py-12 text-center">
-					<h2 className="text-lg font-semibold">Unable to load market</h2>
+					<h2 className="font-display text-2xl leading-tight uppercase">
+						Unable to load market
+					</h2>
 
-					<p className="text-sm text-zinc-400">
+					<p className="text-muted text-sm">
 						Market information is currently unavailable.
 					</p>
 
 					<button
-						className="cursor-pointer rounded-lg border border-zinc-700 px-5 py-2 text-sm transition hover:bg-zinc-800"
+						className="border-line-strong hover:bg-line hover:border-accent inline-flex min-h-11 cursor-pointer items-center justify-center border px-5 py-2 text-sm font-bold tracking-wider uppercase transition"
 						onClick={() => void refetch()}
 						type="button"
 					>
@@ -103,18 +106,20 @@ const TradePanel = ({ marketPda }: Props) => {
 		return (
 			<aside className={panelClassName}>
 				<div className="flex h-full flex-col items-center justify-center gap-4 py-12 text-center">
-					<span className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-2 text-sm text-amber-400">
+					<span className="bg-accent text-page px-3 py-1 text-sm font-bold tracking-[0.14em] uppercase">
 						Trading closed
 					</span>
 
-					<h2 className="text-xl font-semibold">Market expired</h2>
+					<h2 className="font-display text-2xl leading-tight uppercase">
+						Market expired
+					</h2>
 
-					<p className="max-w-64 text-sm leading-relaxed text-zinc-400">
+					<p className="text-muted max-w-64 text-sm leading-relaxed">
 						The trading period has ended. New positions can no longer be opened.
 					</p>
 
-					<div className="mt-4 w-full border-t border-zinc-800 pt-5">
-						<p className="text-sm text-amber-400">
+					<div className="border-line mt-4 w-full border-t pt-5">
+						<p className="text-accent text-base font-semibold">
 							{data.resolutionStage === "needs_review"
 								? "Needs review: evidence was insufficient to determine an outcome"
 								: data.resolutionStage === "recommended"
@@ -149,12 +154,31 @@ const TradePanel = ({ marketPda }: Props) => {
 	return (
 		<aside className={panelClassName}>
 			<div className="mb-4 flex items-center justify-between gap-2">
-				<span className="text-sm font-medium text-zinc-400">
+				<span className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
 					Trading ends in
 				</span>
 
-				<MarketCountdown expiresAt={new Date(data.expiresAt)} />
+				<MarketCountdown
+					className="font-display text-accent! text-xl! leading-none uppercase"
+					expiresAt={new Date(data.expiresAt)}
+				/>
 			</div>
+
+			{yesPrice != null &&
+				noPrice != null &&
+				Number.isFinite(yesPrice) &&
+				Number.isFinite(noPrice) && (
+					<div className="mb-5 flex flex-col gap-1.5">
+						<div className="text-muted flex justify-between text-sm font-bold tracking-[0.14em] uppercase">
+							<span>Crowd says</span>
+							<span className="tabular-nums">
+								Liquidity {formatAmount(data.liquidity ?? null)}
+							</span>
+						</div>
+
+						<OddsBar noPrice={noPrice} size="lg" yesPrice={yesPrice} />
+					</div>
+				)}
 			<TradeSelection
 				isError={isError}
 				isLoading={isLoading}

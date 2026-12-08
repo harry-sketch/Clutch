@@ -19,10 +19,10 @@ const TradeAction = ({
 	label,
 }: Props) => {
 	return (
-		<div className="mt-6 flex flex-col gap-3">
+		<div className="mt-4 flex flex-col gap-3">
 			<button
 				aria-busy={isPending}
-				className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+				className="bg-accent text-page disabled:hover:bg-accent flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 px-4 text-lg font-bold tracking-[0.12em] uppercase transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
 				disabled={disabled || isPending}
 				onClick={onClick}
 				type="button"
@@ -33,27 +33,26 @@ const TradeAction = ({
 			</button>
 
 			{error && (
-				<div
-					className="rounded-lg border border-red-500/20 bg-red-500/5 p-3"
-					role="alert"
-				>
-					<p className="text-xs wrap-break-word text-red-400">{error}</p>
+				<div className="border-live bg-live/10 border-l-4 p-3" role="alert">
+					<p className="text-live-ink text-sm wrap-break-word">{error}</p>
 				</div>
 			)}
 
 			{signature && !error && (
 				<div
-					className="flex flex-col gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3"
+					className="border-yes bg-yes/10 flex flex-col gap-2 border-l-4 p-3"
 					role="status"
 				>
-					<div className="flex items-center gap-2 text-emerald-400">
+					<div className="text-yes-ink flex items-center gap-2">
 						<FiCheckCircle size={16} />
 
-						<p className="text-sm font-medium">Trade confirmed successfully</p>
+						<p className="text-sm font-bold tracking-wider uppercase">
+							Trade confirmed successfully
+						</p>
 					</div>
 
 					<Link
-						className="flex w-fit items-center gap-1.5 text-xs text-emerald-400 hover:underline"
+						className="hover:text-accent flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-white underline-offset-4 hover:underline"
 						href={`https://explorer.solana.com/tx/${signature}?cluster=devnet`}
 						rel="noopener noreferrer"
 						target="_blank"

@@ -10,30 +10,32 @@ const PortfolioClaimHistory = () => {
 		<section className="mt-10">
 			<div className="mb-5 flex items-center justify-between">
 				<div>
-					<h2 className="text-xl font-semibold text-white">Claim history</h2>
+					<h2 className="font-display text-2xl leading-tight text-white uppercase">
+						Claim history
+					</h2>
 
-					<p className="mt-1 text-sm text-zinc-500">
+					<p className="text-muted mt-1 text-sm">
 						Track your successfully claimed winnings.
 					</p>
 				</div>
 
-				<span className="rounded-lg border border-zinc-800 px-3 py-2 text-xs text-zinc-400">
+				<span className="border-line text-muted border px-3 py-2 text-xs">
 					{isLoading || isError || !isConnected ? "—" : `${totalClaims} claims`}
 				</span>
 			</div>
 
 			{isLoading ? (
-				<div className="h-40 animate-pulse rounded-xl bg-zinc-900" />
+				<div className="bg-surface h-40 animate-pulse" />
 			) : !isConnected ? (
-				<div className="rounded-xl border border-zinc-800 p-10 text-center text-sm text-zinc-400">
+				<div className="bg-surface text-muted p-10 text-center text-sm">
 					Connect your wallet to view claim history.
 				</div>
 			) : isError ? (
-				<div className="rounded-xl border border-zinc-800 p-10 text-center">
-					<p className="text-sm text-red-400">Unable to load claim history.</p>
+				<div className="bg-surface p-10 text-center">
+					<p className="text-live-ink text-sm">Unable to load claim history.</p>
 
 					<button
-						className="mt-4 cursor-pointer rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300"
+						className="border-line-strong text-soft hover:border-accent mt-4 inline-flex min-h-11 cursor-pointer items-center justify-center border px-4 py-2 text-sm font-bold tracking-wider uppercase"
 						onClick={() => void refetch()}
 						type="button"
 					>
@@ -41,17 +43,19 @@ const PortfolioClaimHistory = () => {
 					</button>
 				</div>
 			) : claims.length === 0 ? (
-				<div className="rounded-xl border border-zinc-800 p-10 text-center">
-					<p className="font-medium text-white">No claims yet</p>
+				<div className="bg-surface p-10 text-center">
+					<p className="font-display text-xl text-white uppercase">
+						No claims yet
+					</p>
 
-					<p className="mt-2 text-sm text-zinc-500">
+					<p className="text-muted mt-2 text-sm">
 						Your claimed winnings will appear here.
 					</p>
 				</div>
 			) : (
-				<div className="overflow-x-auto rounded-xl border border-zinc-800">
+				<div className="bg-surface overflow-x-auto">
 					<table className="w-full text-left text-sm whitespace-nowrap">
-						<thead className="border-b border-zinc-800 bg-zinc-900/50 text-xs text-zinc-400">
+						<thead className="border-line bg-page text-muted border-b text-xs font-bold tracking-[0.14em] uppercase">
 							<tr>
 								<th className="px-5 py-4">Type</th>
 								<th className="px-5 py-4">Outcome</th>
@@ -62,32 +66,32 @@ const PortfolioClaimHistory = () => {
 							</tr>
 						</thead>
 
-						<tbody className="divide-y divide-zinc-800">
+						<tbody className="divide-line divide-y">
 							{claims.map((claim) => (
 								<tr key={claim.id}>
 									<td className="px-5 py-4">
-										<span className="rounded-md bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-400">
+										<span className="bg-yes/10 text-yes-ink px-2 py-1 text-xs font-medium">
 											CLAIM
 										</span>
 									</td>
 
 									<td className="px-5 py-4 text-white">{claim.side}</td>
 
-									<td className="px-5 py-4 text-zinc-300">
+									<td className="text-soft px-5 py-4">
 										{claim.winningTokensBurned.toFixed(6)}
 									</td>
 
-									<td className="px-5 py-4 font-medium text-emerald-400">
+									<td className="text-yes-ink px-5 py-4 font-medium">
 										+{claim.amountClaimed.toFixed(2)} USDC
 									</td>
 
-									<td className="px-5 py-4 text-zinc-400">
+									<td className="text-muted px-5 py-4">
 										{new Date(claim.executedAt).toLocaleString("en-IN")}
 									</td>
 
 									<td className="px-5 py-4">
 										<a
-											className="text-blue-400 hover:underline"
+											className="text-viewers-ink hover:underline"
 											href={`https://explorer.solana.com/tx/${claim.signature}?cluster=devnet`}
 											rel="noopener noreferrer"
 											target="_blank"

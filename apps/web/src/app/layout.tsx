@@ -3,7 +3,7 @@ import { Navbar } from "@web/app/_components/Navbar";
 import { TRPCReactProvider } from "@web/trpc/react";
 import { HydrateClient } from "@web/trpc/server";
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Anton, Barlow_Condensed } from "next/font/google";
 import { PrivyProviderWrapper } from "./_providers/PrivyProvider";
 
 export const metadata: Metadata = {
@@ -17,21 +17,28 @@ export const metadata: Metadata = {
 	],
 };
 
-const geist = Geist({
+const anton = Anton({
 	subsets: ["latin"],
-	variable: "--font-geist-sans",
+	weight: "400",
+	variable: "--font-anton",
+});
+
+const barlowCondensed = Barlow_Condensed({
+	subsets: ["latin"],
+	weight: ["500", "600", "700"],
+	variable: "--font-barlow-condensed",
 });
 
 export default function RootLayout({
 	children,
 }: Readonly<{ children: React.ReactNode }>) {
 	return (
-		<html className={geist.variable} lang="en">
-			<body suppressHydrationWarning>
+		<html className={`${anton.variable} ${barlowCondensed.variable}`} lang="en">
+			<body className="font-sans font-medium" suppressHydrationWarning>
 				<TRPCReactProvider>
 					<PrivyProviderWrapper>
 						<HydrateClient>
-							<div className="flex min-h-screen w-full flex-col bg-[#09090b] text-white">
+							<div className="bg-page flex min-h-screen w-full flex-col text-white">
 								<Navbar />
 
 								<div className="flex w-full flex-1 flex-col">{children}</div>

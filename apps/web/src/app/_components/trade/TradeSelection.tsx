@@ -24,16 +24,18 @@ const TradeSelection = ({
 		{ side: "no" as const, label: "No", price: noPrice },
 	];
 
+	const verb = tradeType === "buy" ? "Back" : "Sell";
+
 	return (
 		<>
-			<div className="flex gap-6 border-b border-zinc-800">
+			<div className="grid grid-cols-2">
 				{(["buy", "sell"] as const).map((type) => (
 					<button
 						aria-pressed={tradeType === type}
-						className={`cursor-pointer border-b-2 pb-4 text-sm font-medium transition ${
+						className={`min-h-11 cursor-pointer text-sm font-bold tracking-[0.14em] uppercase transition ${
 							tradeType === type
-								? "border-emerald-400 text-zinc-100"
-								: "border-transparent text-zinc-500"
+								? "text-page bg-white"
+								: "bg-page text-muted hover:text-white"
 						}`}
 						key={type}
 						onClick={() => setTradeType(type)}
@@ -44,37 +46,47 @@ const TradeSelection = ({
 				))}
 			</div>
 
-			<div className="mt-6 grid grid-cols-2 gap-3">
-				{actions.map(({ label, price, side }) => (
-					<button
-						aria-pressed={selectedSide === side}
-						className={`cursor-pointer rounded-xl border p-4 transition-all ${
-							selectedSide === side
-								? side === "yes"
-									? "border-emerald-500 bg-emerald-500/15"
-									: "border-red-500 bg-red-500/15"
-								: "border-zinc-800 bg-zinc-900"
-						} ${
-							side === "yes" ? "text-emerald-400" : "text-red-400"
-						} disabled:cursor-not-allowed disabled:opacity-50`}
-						disabled={
-							isLoading || isError || price == null || !Number.isFinite(price)
-						}
-						key={side}
-						onClick={() => setSelectedSide(side)}
-						type="button"
-					>
-						<p className="text-sm font-medium">{label}</p>
+			<div className="mt-4 grid grid-cols-2 gap-2.5">
+				{actions.map(({ label, price, side }) => {
+					const isSelected = selectedSide === side;
 
-						<p className="mt-1 text-2xl font-semibold">
-							{isLoading
-								? "..."
-								: isError || price == null || !Number.isFinite(price)
-									? "—"
-									: `${(price * 100).toFixed(2)}¢`}
-						</p>
-					</button>
-				))}
+					return (
+						<button
+							aria-pressed={isSelected}
+							className={`flex min-h-16 cursor-pointer flex-col items-start justify-center border-3 px-3 py-2 text-left text-white transition-colors ${
+								isSelected
+									? `border-accent ${side === "yes" ? "bg-yes" : "bg-no"}`
+									: "bg-page hover:bg-surface-2 border-transparent"
+							} disabled:cursor-not-allowed disabled:opacity-50`}
+							disabled={
+								isLoading || isError || price == null || !Number.isFinite(price)
+							}
+							key={side}
+							onClick={() => setSelectedSide(side)}
+							type="button"
+						>
+							<span className="font-display text-2xl leading-none uppercase">
+								{verb} {label}
+							</span>
+
+							<span
+								className={`mt-1 text-[1.2rem] leading-tight font-bold tabular-nums ${
+									isSelected
+										? "text-white"
+										: side === "yes"
+											? "text-yes-ink"
+											: "text-no-ink"
+								}`}
+							>
+								{isLoading
+									? "..."
+									: isError || price == null || !Number.isFinite(price)
+										? "—"
+										: `${(price * 100).toFixed(2)}¢`}
+							</span>
+						</button>
+					);
+				})}
 			</div>
 		</>
 	);

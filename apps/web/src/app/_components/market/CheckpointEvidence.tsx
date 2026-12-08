@@ -7,10 +7,9 @@ type TCheckpoint = NonNullable<
 	RouterOutputs["resolution"]["getDetails"]["checkpoint"]
 >;
 
-const SECTION =
-	"min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 sm:p-6";
+const SECTION = "min-w-0 bg-surface p-5 sm:p-6";
 
-const LABEL = "text-xs font-medium uppercase tracking-wide text-zinc-500";
+const LABEL = "text-xs font-bold uppercase tracking-[0.14em] text-muted";
 
 const timeFormatter = new Intl.DateTimeFormat("en-IN", {
 	dateStyle: "medium",
@@ -41,14 +40,16 @@ const CheckpointEvidence = ({ checkpoint }: { checkpoint: TCheckpoint }) => {
 	return (
 		<section className={SECTION}>
 			<div className="flex items-center gap-3">
-				<div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+				<div className="bg-accent text-page flex size-10 shrink-0 items-center justify-center">
 					{checkpoint.viewers ? <FiUsers size={20} /> : <FiCamera size={20} />}
 				</div>
 
 				<div>
-					<h2 className="text-lg font-semibold">Checkpoint evidence</h2>
+					<h2 className="font-display text-2xl leading-tight uppercase">
+						Checkpoint evidence
+					</h2>
 
-					<p className="mt-0.5 text-xs text-zinc-500">
+					<p className="text-muted mt-0.5 text-xs">
 						This market is decided only by the stream state at the checkpoint
 					</p>
 				</div>
@@ -58,7 +59,7 @@ const CheckpointEvidence = ({ checkpoint }: { checkpoint: TCheckpoint }) => {
 				{timeline.map((item) => (
 					<div className="min-w-0" key={item.label}>
 						<dt className={LABEL}>{item.label}</dt>
-						<dd className="mt-2 text-sm text-zinc-200">
+						<dd className="mt-2 text-sm text-white">
 							{formatTime(item.value)}
 						</dd>
 					</div>
@@ -72,20 +73,17 @@ const CheckpointEvidence = ({ checkpoint }: { checkpoint: TCheckpoint }) => {
 						{ label: "Target", value: checkpoint.viewers.target },
 						{ label: "At checkpoint", value: checkpoint.viewers.observed },
 					].map((item) => (
-						<div
-							className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4"
-							key={item.label}
-						>
+						<div className="bg-page p-4" key={item.label}>
 							<dt className={LABEL}>{item.label}</dt>
-							<dd className="mt-2 text-xl font-semibold text-zinc-100">
+							<dd className="font-display mt-2 text-2xl text-white uppercase">
 								{formatCount(item.value)}
 							</dd>
 						</div>
 					))}
 
-					<div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
+					<div className="bg-page p-4">
 						<dt className={LABEL}>Read at</dt>
-						<dd className="mt-2 text-sm text-zinc-300">
+						<dd className="text-soft mt-2 text-sm">
 							{formatTime(checkpoint.viewers.observedAt)}
 						</dd>
 					</div>
@@ -94,10 +92,10 @@ const CheckpointEvidence = ({ checkpoint }: { checkpoint: TCheckpoint }) => {
 
 			{!checkpoint.viewers &&
 				(checkpoint.frames.length === 0 ? (
-					<div className="mt-6 flex items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
-						<FiInfo className="mt-0.5 shrink-0 text-zinc-400" size={16} />
+					<div className="bg-page mt-6 flex items-start gap-3 p-4">
+						<FiInfo className="text-muted mt-0.5 shrink-0" size={16} />
 
-						<p className="text-xs leading-6 text-zinc-400">
+						<p className="text-muted text-xs leading-6">
 							No frames have been stored for this market yet.
 						</p>
 					</div>
@@ -105,10 +103,8 @@ const CheckpointEvidence = ({ checkpoint }: { checkpoint: TCheckpoint }) => {
 					<div className="mt-6 grid gap-4 sm:grid-cols-2">
 						{checkpoint.frames.map((frame) => (
 							<figure
-								className={`overflow-hidden rounded-xl border bg-zinc-950/60 ${
-									frame.usedAsEvidence
-										? "border-emerald-500/60"
-										: "border-zinc-800"
+								className={`bg-page overflow-hidden border-2 ${
+									frame.usedAsEvidence ? "border-accent" : "border-transparent"
 								}`}
 								key={frame.id}
 							>
@@ -119,8 +115,8 @@ const CheckpointEvidence = ({ checkpoint }: { checkpoint: TCheckpoint }) => {
 									src={frame.dataUrl}
 								/>
 
-								<figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3 text-xs text-zinc-400">
-									<span className="font-medium text-zinc-200">
+								<figcaption className="text-muted flex flex-wrap items-center gap-x-3 gap-y-1 p-3 text-xs">
+									<span className="font-medium text-white">
 										{frame.kind === "baseline"
 											? "At market creation"
 											: "At checkpoint"}
@@ -132,7 +128,9 @@ const CheckpointEvidence = ({ checkpoint }: { checkpoint: TCheckpoint }) => {
 											: "Extension upload"}
 									</span>
 									{frame.usedAsEvidence && (
-										<span className="text-emerald-400">Used as evidence</span>
+										<span className="bg-accent text-page px-1.5 py-0.5 font-bold tracking-wider uppercase">
+											Used as evidence
+										</span>
 									)}
 								</figcaption>
 							</figure>

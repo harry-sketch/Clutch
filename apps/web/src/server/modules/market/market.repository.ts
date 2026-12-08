@@ -109,6 +109,75 @@ export const getLiveMarkets = async (limit = LIVE_MARKETS_LIMIT) => {
 		.limit(limit);
 };
 
+export const PAST_MARKETS_PAGE_SIZE = 24;
+
+export type TPastMarketsCursor = { expiresAt: Date; id: string };
+
+/**
+ * Markets that are no longer live (trading closed or resolved), across all
+ * streams, most recently closed first. Keyset-paginated on (expiresAt, id).
+ * Reads the DB only: no on-chain calls.
+ */
+export const getPastMarkets = async ({
+	cursor,
+	limit = PAST_MARKETS_PAGE_SIZE,
+}: {
+	cursor?: TPastMarketsCursor | null;
+	limit?: number;
+}) => {
+	const rows = await db
+		.select({
+			id: markets.id,
+			question: markets.question,
+			marketPda: markets.marketPda,
+			status: markets.status,
+			outcome: markets.outcome,
+			marketType: markets.marketType,
+			expiresAt: markets.expiresAt,
+			observeAt: markets.observeAt,
+			resolvedAt: markets.resolvedAt,
+			resolution: {
+				outcome: marketResolutions.outcome,
+				status: marketResolutions.status,
+			},
+			stream: {
+				platform: streams.platform,
+				identifier: streams.identifier,
+				title: streams.title,
+				channelName: streams.channelName,
+			},
+		})
+		.from(markets)
+		.innerJoin(streams, eq(markets.streamId, streams.id))
+		.leftJoin(marketResolutions, eq(markets.id, marketResolutions.marketId))
+		.where(
+			and(
+				or(lte(markets.expiresAt, new Date()), eq(markets.status, "resolved")),
+				cursor
+					? or(
+							lt(markets.expiresAt, cursor.expiresAt),
+							and(
+								eq(markets.expiresAt, cursor.expiresAt),
+								lt(markets.id, cursor.id),
+							),
+						)
+					: undefined,
+			),
+		)
+		.orderBy(desc(markets.expiresAt), desc(markets.id))
+		.limit(limit + 1);
+
+	const hasMore = rows.length > limit;
+	const items = hasMore ? rows.slice(0, limit) : rows;
+	const last = items[items.length - 1];
+
+	return {
+		items,
+		nextCursor:
+			hasMore && last ? { expiresAt: last.expiresAt, id: last.id } : null,
+	};
+};
+
 export const getMarketsForObservationWindow = async ({
 	streamId,
 	windowStart,

@@ -46,29 +46,29 @@ const PortfolioClaimAction = ({ marketId, marketPda, outcome }: Props) => {
 	};
 
 	return (
-		<div className="mt-5 space-y-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+		<div className="border-yes bg-yes/10 mt-5 space-y-4 border-l-4 p-4">
 			<div className="flex items-center justify-between">
-				<p className="text-sm text-zinc-400">Winning outcome</p>
+				<p className="text-muted text-sm">Winning outcome</p>
 
-				<span className="font-semibold text-emerald-400">
+				<span className="text-yes-ink font-semibold">
 					{outcome.toUpperCase()}
 				</span>
 			</div>
 
 			<div>
-				<p className="text-xs text-zinc-400">Claimable winnings</p>
+				<p className="text-muted text-xs">Claimable winnings</p>
 
-				<p className="mt-2 text-2xl font-semibold text-emerald-400">
+				<p className="font-display text-yes-ink mt-2 text-3xl uppercase">
 					{isLoading || isError || winningBalance == null
 						? "—"
 						: `${winningBalance.toFixed(2)} USDC`}
 				</p>
 			</div>
 
-			{error && <p className="text-xs text-red-400">{error}</p>}
+			{error && <p className="text-live-ink text-xs">{error}</p>}
 
 			<button
-				className="w-full cursor-pointer rounded-lg bg-emerald-600 py-3 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+				className="bg-accent text-page disabled:hover:bg-accent min-h-12 w-full cursor-pointer px-4 text-base font-bold tracking-[0.12em] uppercase transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
 				disabled={!canClaim}
 				onClick={() => void handleClaim()}
 				type="button"

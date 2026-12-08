@@ -2,7 +2,7 @@
 
 import type { TPeriod } from "@phix/shared";
 import { useMarketData } from "@web/app/_hooks/useMarketData";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useMarketPriceHistory } from "../../_hooks/useMarketPriceHistory";
 import MarketStats from "./MarketStats";
 
@@ -14,8 +14,6 @@ interface Props {
 
 export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 	const [period, setPeriod] = useState<TPeriod>("1H");
-
-	const gradientId = useId();
 
 	const {
 		data: graphData,
@@ -54,7 +52,7 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 	const firstPoint = points[0];
 	const lastPoint = points[points.length - 1];
 
-	// Dynamic gradient area.
+	// Filled area under the price line.
 	const areaPath =
 		hasHistory && firstPoint && lastPoint
 			? `M${linePoints.replaceAll(" ", " L")}
@@ -73,11 +71,11 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 		(isLoading || isPriceLoading) && !hasHistory && referenceY === null;
 
 	return (
-		<div className="shrink-0 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+		<div className="bg-surface shrink-0 p-4">
 			{/* Chart Header */}
 			<div className="flex items-start justify-between">
 				<div>
-					<p className="text-sm text-zinc-400">
+					<p className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
 						{liveProbability == null && lastSnapshot
 							? "Last recorded YES probability"
 							: "YES probability"}
@@ -85,16 +83,16 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 
 					<div className="mt-2 flex items-center gap-3">
 						{isPriceLoading && probability === null ? (
-							<div className="h-9 w-28 animate-pulse rounded-lg bg-zinc-800" />
+							<div className="bg-line h-9 w-28 animate-pulse" />
 						) : (
-							<h2 className="text-3xl font-semibold text-emerald-400">
+							<h2 className="font-display text-5xl leading-none text-white uppercase tabular-nums">
 								{probability != null ? `${probability.toFixed(2)}%` : "—"}
 							</h2>
 						)}
 					</div>
 				</div>
 
-				<span className="text-xs text-zinc-500">
+				<span className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
 					{hasHistory ? "Price history" : "Price reference"}
 				</span>
 			</div>
@@ -105,7 +103,7 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 					{showLoading ? (
 						<div className="flex h-full animate-pulse flex-col justify-between py-5">
 							{[0, 1, 2, 3, 4].map((item) => (
-								<div className="h-px w-full bg-zinc-800" key={item} />
+								<div className="bg-line h-px w-full" key={item} />
 							))}
 						</div>
 					) : (
@@ -115,19 +113,11 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 							role="img"
 							viewBox="0 0 760 300"
 						>
-							<defs>
-								<linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-									<stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
-
-									<stop offset="100%" stopColor="#10b981" stopOpacity="0" />
-								</linearGradient>
-							</defs>
-
 							{/* Grid Lines */}
 							{[0, 25, 50, 75, 100].map((value) => (
 								<g key={value}>
 									<line
-										stroke="#27272a"
+										stroke="#1e2742"
 										strokeDasharray="4 6"
 										x1="20"
 										x2="700"
@@ -136,7 +126,7 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 									/>
 
 									<text
-										fill="#71717a"
+										fill="#8fa0c8"
 										fontSize="12"
 										x="715"
 										y={275 - value * 2.5}
@@ -150,15 +140,15 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 							{hasHistory && (
 								<>
 									{areaPath && (
-										<path d={areaPath} fill={`url(#${gradientId})`} />
+										<path d={areaPath} fill="#1f9d55" fillOpacity="0.16" />
 									)}
 
 									<polyline
 										fill="none"
 										points={linePoints}
-										stroke="#34d399"
-										strokeLinecap="round"
-										strokeLinejoin="round"
+										stroke="#4fd18b"
+										strokeLinecap="square"
+										strokeLinejoin="miter"
 										strokeWidth="3"
 									/>
 
@@ -166,7 +156,7 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 										<circle
 											cx={lastPoint.x}
 											cy={lastPoint.y}
-											fill="#34d399"
+											fill="#f5d90a"
 											r="5"
 										/>
 									)}
@@ -176,7 +166,7 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 							{!hasHistory && referenceY !== null && (
 								<>
 									<line
-										stroke="#34d399"
+										stroke="#4fd18b"
 										strokeDasharray="8 6"
 										strokeLinecap="round"
 										strokeWidth="2.5"
@@ -186,7 +176,7 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 										y2={referenceY}
 									/>
 
-									<circle cx="700" cy={referenceY} fill="#34d399" r="5" />
+									<circle cx="700" cy={referenceY} fill="#f5d90a" r="5" />
 								</>
 							)}
 						</svg>
@@ -194,7 +184,7 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 
 					{!showLoading && !hasHistory && referenceY === null && (
 						<div className="absolute inset-0 flex items-center justify-center">
-							<p className="rounded-lg bg-zinc-950/80 px-4 py-2 text-sm text-zinc-400">
+							<p className="bg-page text-muted px-4 py-2 text-sm">
 								{isError
 									? "Unable to load price history"
 									: "No price data available"}
@@ -205,11 +195,11 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 
 				<div
 					aria-live="polite"
-					className="flex min-h-5 items-center justify-center text-xs text-zinc-500"
+					className="text-muted flex min-h-5 items-center justify-center text-xs"
 				>
 					{isError ? (
 						<button
-							className="cursor-pointer text-rose-400 hover:underline"
+							className="text-live-ink cursor-pointer hover:underline"
 							onClick={() => void refetch()}
 							type="button"
 						>
@@ -223,21 +213,21 @@ export const MarketChart: React.FC<Props> = ({ marketPda }) => {
 				</div>
 
 				{hasHistory && (
-					<div className="flex justify-between text-xs text-zinc-500">
+					<div className="text-muted flex justify-between text-xs">
 						<span>Earlier</span>
 						<span>Latest recorded</span>
 					</div>
 				)}
 			</div>
 
-			<div className="mt-3 flex gap-2">
+			<div className="mt-3 flex gap-1">
 				{PERIODS.map((item) => (
 					<button
 						aria-pressed={period === item}
-						className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+						className={`min-h-11 min-w-12 cursor-pointer px-3 text-sm font-bold tracking-wider transition-colors ${
 							period === item
-								? "bg-zinc-800 text-white"
-								: "text-zinc-500 hover:bg-zinc-800/50 hover:text-zinc-300"
+								? "text-page bg-white"
+								: "text-muted hover:bg-surface-2 hover:text-soft"
 						}`}
 						key={item}
 						onClick={() => setPeriod(item)}

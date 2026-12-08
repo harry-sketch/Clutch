@@ -5,6 +5,7 @@ import MarketAssistant from "./MarketAssistant";
 import { MarketChart } from "./MarketChart";
 import MarketHeader from "./MarketHeader";
 import ResolutionDetails from "./ResolutionDetails";
+import RunOfShow from "./RunOfShow";
 import TradePanel from "./TradePanel";
 
 interface Props {
@@ -21,15 +22,16 @@ const TradingPage: React.FC<Props> = async ({ marketPda }) => {
 		Boolean(await getMarketResolution(marketData.id));
 
 	return (
-		<div className="mx-auto flex w-full max-w-360 flex-col px-4 py-4 text-zinc-100 sm:px-6 lg:h-[calc(100dvh-64px)] lg:overflow-hidden">
+		<div className="mx-auto flex w-full max-w-360 flex-col px-4 py-4 text-white sm:px-6 lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
 			<MarketHeader
 				expiresAt={marketData.expiresAt}
 				marketPda={marketData.marketPda}
+				marketType={marketData.marketType}
 				question={marketData.question}
 				status={marketData.status}
 			/>
 
-			<div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:overflow-hidden">
+			<div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 lg:overflow-hidden">
 				<section className="flex min-h-0 min-w-0 flex-col gap-4 lg:overflow-y-auto">
 					<MarketChart marketPda={marketPda} />
 
@@ -46,7 +48,17 @@ const TradingPage: React.FC<Props> = async ({ marketPda }) => {
 					/>
 				</section>
 
-				<TradePanel marketPda={marketPda} />
+				<div className="flex min-h-0 min-w-0 flex-col gap-6 lg:overflow-y-auto">
+					<TradePanel marketPda={marketPda} />
+
+					<RunOfShow
+						createdAt={marketData.createdAt}
+						expiresAt={marketData.expiresAt}
+						marketType={marketData.marketType}
+						observeAt={marketData.observeAt}
+						status={marketData.status}
+					/>
+				</div>
 			</div>
 		</div>
 	);

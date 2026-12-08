@@ -66,10 +66,10 @@ const PortfolioPnL = ({
 
 	const pnlColor =
 		rangePnL === null || rangePnL === 0
-			? "text-zinc-400"
+			? "text-muted"
 			: rangePnL > 0
-				? "text-emerald-400"
-				: "text-red-400";
+				? "text-yes-ink"
+				: "text-live-ink";
 
 	const formattedPnL =
 		rangePnL === null
@@ -80,10 +80,10 @@ const PortfolioPnL = ({
 
 	const unrealizedPnLColor =
 		unrealizedPnlData === null || unrealizedPnlData === 0
-			? "text-zinc-400"
+			? "text-muted"
 			: unrealizedPnlData > 0
-				? "text-emerald-400"
-				: "text-red-400";
+				? "text-yes-ink"
+				: "text-live-ink";
 
 	const getUnrealizedPnLDisplay = () => {
 		if (!isConnected) {
@@ -91,7 +91,7 @@ const PortfolioPnL = ({
 		}
 
 		if (isUnrealizedPnLLoading) {
-			return <div className="h-7 w-24 animate-pulse rounded-md bg-zinc-800" />;
+			return <div className="bg-line h-7 w-24 animate-pulse" />;
 		}
 
 		if (isUnrealizedPnLError || unrealizedPnlData === null) {
@@ -102,20 +102,18 @@ const PortfolioPnL = ({
 	};
 
 	return (
-		<section className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
+		<section className="bg-surface min-w-0 p-4 sm:p-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<p className="text-sm font-medium text-zinc-200">
-					Realized Profit & Loss
-				</p>
+				<p className="text-sm font-medium text-white">Realized Profit & Loss</p>
 
 				<div className="flex items-center gap-1 sm:gap-2">
 					{TIME_RANGES.map((range) => (
 						<button
 							aria-pressed={timeRange === range}
-							className={`cursor-pointer rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+							className={`cursor-pointer px-3 py-2 text-xs font-medium transition-colors ${
 								timeRange === range
-									? "bg-zinc-800 text-white"
-									: "text-zinc-500 hover:bg-zinc-900 hover:text-white"
+									? "bg-line text-white"
+									: "text-muted hover:bg-surface hover:text-white"
 							}`}
 							key={range}
 							onClick={() => setTimeRange(range)}
@@ -129,29 +127,29 @@ const PortfolioPnL = ({
 
 			<div className="mt-5">
 				<h2
-					className={`text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl ${pnlColor}`}
+					className={`font-display text-5xl uppercase tabular-nums sm:text-6xl ${pnlColor}`}
 				>
 					{formattedPnL}
 				</h2>
 
 				<div className="mt-3 flex items-center gap-3">
-					<span className="text-xs text-zinc-500">
+					<span className="text-muted text-xs">
 						Realized returns for the selected period
 					</span>
 				</div>
 			</div>
 
 			{isLoading ? (
-				<div className="mt-8 h-52 animate-pulse rounded-xl bg-zinc-900" />
+				<div className="bg-line mt-8 h-52 animate-pulse" />
 			) : !isConnected ? (
 				<div className="flex h-52 items-center justify-center">
-					<p className="text-sm text-zinc-500">
+					<p className="text-muted text-sm">
 						Connect your wallet to view performance
 					</p>
 				</div>
 			) : isError ? (
 				<div className="flex h-52 items-center justify-center">
-					<p className="text-sm text-red-400">
+					<p className="text-live-ink text-sm">
 						Unable to load trading performance
 					</p>
 				</div>
@@ -159,27 +157,29 @@ const PortfolioPnL = ({
 				<PortfolioPnLChart chartData={filteredChartData} key={timeRange} />
 			)}
 
-			<div className="mt-6 grid grid-cols-2 divide-x divide-zinc-800 border-t border-zinc-800 pt-5">
+			<div className="divide-line border-line mt-6 grid grid-cols-2 divide-x border-t pt-5">
 				<div>
-					<p className="text-xs text-zinc-500">Realized P&L</p>
+					<p className="text-muted text-xs">Realized P&L</p>
 
-					<p className={`mt-2 text-xl font-semibold tabular-nums ${pnlColor}`}>
+					<p
+						className={`font-display mt-2 text-2xl uppercase tabular-nums ${pnlColor}`}
+					>
 						{formattedPnL}
 					</p>
 
-					<p className="mt-1 text-xs text-zinc-600">Selected period</p>
+					<p className="text-muted mt-1 text-xs">Selected period</p>
 				</div>
 
 				<div className="pl-4 sm:pl-6">
-					<p className="text-xs text-zinc-500">Unrealized P&L</p>
+					<p className="text-muted text-xs">Unrealized P&L</p>
 
 					<div
-						className={`mt-2 text-xl font-semibold tabular-nums ${unrealizedPnLColor}`}
+						className={`font-display mt-2 text-2xl uppercase tabular-nums ${unrealizedPnLColor}`}
 					>
 						{getUnrealizedPnLDisplay()}
 					</div>
 
-					<p className="mt-1 text-xs text-zinc-600">
+					<p className="text-muted mt-1 text-xs">
 						Based on current market prices
 					</p>
 				</div>

@@ -33,7 +33,7 @@ export default async function StreamPage({ params }: Props) {
 	}));
 
 	return (
-		<div className="flex min-h-0 w-full flex-col text-zinc-100 lg:h-[calc(100dvh-64px)] lg:overflow-hidden">
+		<div className="flex min-h-0 w-full flex-col text-white lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col p-3 sm:p-5 lg:overflow-hidden">
 				<div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:overflow-hidden xl:grid-cols-[minmax(0,1fr)_400px]">
 					<section className="flex min-h-0 min-w-0 flex-col gap-4 lg:gap-5">

@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from "react";
 import { FiZap } from "react-icons/fi";
 import { SiKick, SiTwitch, SiYoutube } from "react-icons/si";
 import { getStreamKey } from "@/utils";
+import { BASE_URL } from "../../types";
 import Header from "./components/Header";
 import { InsightsCard } from "./components/InsightsCard";
 import MarketCard from "./components/MarketCard";
@@ -12,7 +13,6 @@ import StreamCard from "./components/StreamCard";
 import { useActiveStream } from "./hooks/useActiveStream";
 import { useInsights } from "./hooks/useInsights";
 import { useMarkets } from "./hooks/useMarkets";
-import { BASE_URL } from "../../types";
 
 function App() {
   const { activeStream, isPhixPage, isLoading, error } = useActiveStream();
@@ -40,21 +40,21 @@ function App() {
     return (
       <main
         aria-busy="true"
-        className="flex min-h-screen flex-col gap-6 bg-zinc-950 p-4 text-zinc-50"
+        className="bg-page flex min-h-screen flex-col gap-6 p-4 text-white"
       >
         <Header />
 
         <div className="animate-pulse space-y-5">
-          <div className="h-32 rounded-xl border border-zinc-800 bg-zinc-900" />
+          <div className="bg-surface h-32" />
 
-          <div className="h-40 rounded-xl border border-zinc-800 bg-zinc-900" />
+          <div className="bg-surface h-40" />
 
-          <div className="h-10 rounded-lg bg-zinc-800" />
+          <div className="bg-surface-2 h-11" />
 
-          <div className="h-48 rounded-xl border border-zinc-800 bg-zinc-900" />
+          <div className="bg-surface h-48" />
         </div>
 
-        <p className="text-center text-xs text-zinc-500">
+        <p className="text-muted text-center text-sm font-bold tracking-[0.14em] uppercase">
           Detecting active stream...
         </p>
       </main>
@@ -63,18 +63,18 @@ function App() {
 
   if (error) {
     return (
-      <main className="flex min-h-screen flex-col gap-6 bg-zinc-950 p-4 text-zinc-50">
+      <main className="bg-page flex min-h-screen flex-col gap-6 p-4 text-white">
         <Header />
 
-        <section className="flex flex-col items-center gap-3 rounded-xl border border-red-500/20 bg-red-500/5 p-6 text-center">
-          <h3 className="text-sm font-semibold text-red-400">
+        <section className="border-live bg-live/10 flex flex-col items-center gap-3 border-l-4 p-6 text-center">
+          <h3 className="text-live-ink text-sm font-bold tracking-[0.14em] uppercase">
             Unable to detect stream
           </h3>
 
-          <p className="text-xs text-zinc-400">{error}</p>
+          <p className="text-soft text-sm">{error}</p>
 
           <button
-            className="cursor-pointer rounded-lg border border-zinc-700 px-4 py-2 text-xs font-medium hover:bg-zinc-800"
+            className="border-line-strong hover:border-accent min-h-11 cursor-pointer border px-4 text-sm font-bold tracking-[0.12em] text-white uppercase transition"
             onClick={() => window.location.reload()}
             type="button"
           >
@@ -90,18 +90,18 @@ function App() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col gap-6 bg-zinc-950 p-4 text-zinc-50">
+    <main className="bg-page flex min-h-screen flex-col gap-6 p-4 text-white">
       <Header />
 
       {activeStream ? (
         <StreamCard activeStream={activeStream} />
       ) : (
-        <section className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-zinc-800 p-6 text-center">
-          <h3 className="text-sm font-semibold text-zinc-200">
+        <section className="border-line-strong flex flex-col items-center gap-3 border border-dashed p-6 text-center">
+          <h3 className="font-display text-xl font-normal text-white uppercase">
             No stream detected
           </h3>
 
-          <p className="text-xs leading-relaxed text-zinc-200">
+          <p className="text-soft text-sm leading-relaxed">
             Open YouTube, Twitch or Kick to get started.
           </p>
 
@@ -116,19 +116,19 @@ function App() {
       {isInsightsLoading || isGenerating ? (
         <section
           aria-busy="true"
-          className="animate-pulse space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4"
+          className="bg-surface animate-pulse space-y-4 p-4"
         >
-          <div className="h-4 w-28 rounded bg-zinc-800" />
+          <div className="bg-surface-2 h-4 w-28" />
 
           <div className="space-y-3">
-            <div className="h-3 w-full rounded bg-zinc-800" />
+            <div className="bg-surface-2 h-3 w-full" />
 
-            <div className="h-3 w-5/6 rounded bg-zinc-800" />
+            <div className="bg-surface-2 h-3 w-5/6" />
 
-            <div className="h-3 w-3/4 rounded bg-zinc-800" />
+            <div className="bg-surface-2 h-3 w-3/4" />
           </div>
 
-          <p className="text-xs text-zinc-500">
+          <p className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
             {isGenerating
               ? "Analyzing livestream..."
               : "Loading saved insights..."}
@@ -137,14 +137,16 @@ function App() {
       ) : activeStreamInsights ? (
         <InsightsCard currentInsights={activeStreamInsights} />
       ) : (
-        <section className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+        <section className="border-viewers bg-surface flex flex-col gap-3 border-t-4 p-4">
           <div className="flex items-center gap-2">
-            <FiZap className="size-4 text-emerald-400" />
+            <FiZap className="text-viewers-ink size-4" />
 
-            <h2 className="text-sm font-semibold">AI Insights</h2>
+            <h2 className="text-sm font-bold tracking-[0.14em] text-white uppercase">
+              AI Insights
+            </h2>
           </div>
 
-          <p className="text-xs leading-relaxed text-zinc-400">
+          <p className="text-soft text-sm leading-relaxed">
             Discover audience sentiment, trending conversations and important
             events from your livestream.
           </p>
@@ -153,7 +155,7 @@ function App() {
 
       {activeStream && (
         <button
-          className="w-full cursor-pointer rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-accent text-page min-h-12 w-full cursor-pointer px-4 text-base font-bold tracking-[0.12em] uppercase transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
           disabled={isGenerating || isInsightsLoading}
           onClick={handleGenerateInsights}
           type="button"
@@ -163,7 +165,7 @@ function App() {
       )}
 
       {errorMessage && (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+        <p className="border-live bg-live/10 border-l-4 p-3 text-sm text-white">
           {errorMessage}
         </p>
       )}
@@ -171,40 +173,40 @@ function App() {
       {isMarketsLoading || isGenerating ? (
         <section
           aria-busy="true"
-          className="animate-pulse space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4"
+          className="bg-surface animate-pulse space-y-4 p-4"
         >
-          <div className="h-4 w-32 rounded bg-zinc-800" />
+          <div className="bg-surface-2 h-4 w-32" />
 
           <div className="space-y-2">
-            <div className="h-3 w-full rounded bg-zinc-800" />
+            <div className="bg-surface-2 h-3 w-full" />
 
-            <div className="h-3 w-3/4 rounded bg-zinc-800" />
+            <div className="bg-surface-2 h-3 w-3/4" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="h-16 rounded-lg bg-zinc-800" />
+            <div className="bg-surface-2 h-16" />
 
-            <div className="h-16 rounded-lg bg-zinc-800" />
+            <div className="bg-surface-2 h-16" />
           </div>
 
-          <div className="h-9 rounded-lg bg-zinc-800" />
+          <div className="bg-surface-2 h-11" />
 
-          <p className="text-xs text-zinc-500">
+          <p className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
             {isGenerating
               ? "Generating predictions..."
               : "Loading predictions..."}
           </p>
         </section>
       ) : marketsError ? (
-        <section className="space-y-3 rounded-xl border border-red-500/20 bg-red-500/5 p-4">
-          <p className="text-sm font-medium text-red-400">
+        <section className="border-live bg-live/10 space-y-3 border-l-4 p-4">
+          <p className="text-live-ink text-sm font-bold tracking-[0.14em] uppercase">
             Unable to load predictions
           </p>
 
-          <p className="text-xs text-zinc-400">{marketsError}</p>
+          <p className="text-soft text-sm">{marketsError}</p>
 
           <button
-            className="w-full cursor-pointer rounded-lg border border-zinc-700 py-2 text-xs transition hover:bg-zinc-800"
+            className="border-line-strong hover:border-accent min-h-11 w-full cursor-pointer border text-sm font-bold tracking-[0.12em] text-white uppercase transition"
             onClick={() => {
               if (activeStream) {
                 void fetchMarkets({
@@ -224,7 +226,7 @@ function App() {
 
           {activeStream && (
             <a
-              className="flex w-full items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 py-2.5 text-sm font-medium text-emerald-400 transition hover:bg-emerald-500/20"
+              className="border-line-strong hover:border-accent hover:text-accent flex min-h-12 w-full items-center justify-center border text-base font-bold tracking-[0.12em] text-white uppercase transition"
               href={`${BASE_URL}/streams/${activeStream.platform}/${activeStream.identifier}`}
               rel="noopener noreferrer"
               target="_blank"
@@ -241,8 +243,8 @@ function App() {
         />
       )}
 
-      <footer className="mt-auto border-t border-zinc-800 pt-4 text-center">
-        <p className="text-[10px] tracking-widest text-zinc-200">
+      <footer className="border-line mt-auto border-t pt-4 text-center">
+        <p className="text-muted text-xs font-bold tracking-[0.2em]">
           CLUTCH · SIMULATION MODE
         </p>
       </footer>

@@ -1,14 +1,22 @@
 const Header = () => (
-  <header className="flex flex-col gap-2 border-b border-zinc-800 pb-5">
-    <div className="flex items-center justify-between">
-      <h1 className="flex items-center gap-2 text-3xl font-black tracking-tight text-emerald-400">
-        <img alt="" className="size-8" src="/clutch-icon.svg" />
-        clutch
+  <header className="border-line -mx-4 -mt-4 flex flex-col border-b">
+    <div className="flex h-14 items-stretch justify-between">
+      <h1 className="bg-live font-display clip-slant flex items-center pr-8 pl-4 text-2xl leading-none font-normal text-white uppercase">
+        Clutch
       </h1>
+
+      <span
+        aria-label="On air"
+        className="flex items-center gap-1.5 pr-4 text-sm font-bold tracking-[0.12em] text-white uppercase"
+        role="img"
+      >
+        <span className="bg-live size-2.5 rounded-full motion-safe:animate-pulse" />
+        <span aria-hidden="true">On air</span>
+      </span>
     </div>
 
-    <p className="text-[10px] font-medium tracking-[0.2em] text-zinc-200">
-      PREDICT WHAT HAPPENS NEXT.
+    <p className="bg-accent text-page px-4 py-1 text-xs font-bold tracking-[0.2em] uppercase">
+      Predict what happens next.
     </p>
   </header>
 );

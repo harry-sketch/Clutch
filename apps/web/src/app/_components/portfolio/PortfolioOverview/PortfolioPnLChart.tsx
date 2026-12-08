@@ -14,9 +14,9 @@ const PortfolioPnLChart = ({ chartData }: Props) => {
 	if (chartData.length === 0) {
 		return (
 			<div className="flex h-40 flex-col items-center justify-center gap-2 sm:h-52">
-				<p className="text-sm font-medium text-zinc-300">No realized P&L yet</p>
+				<p className="text-soft text-sm font-medium">No realized P&L yet</p>
 
-				<p className="text-center text-xs text-zinc-500">
+				<p className="text-muted text-center text-xs">
 					No realized profit or loss for the selected period.
 				</p>
 			</div>
@@ -208,7 +208,7 @@ const PortfolioPnLChart = ({ chartData }: Props) => {
 				)}
 			</svg>
 
-			<div className="flex justify-between text-xs text-zinc-500">
+			<div className="text-muted flex justify-between text-xs">
 				<span>{chartData[0]?.time}</span>
 				<span>{chartData.at(-1)?.time}</span>
 			</div>

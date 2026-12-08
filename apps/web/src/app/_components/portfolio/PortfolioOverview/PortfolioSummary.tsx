@@ -33,7 +33,7 @@ const PortfolioSummary = ({
 }: Props) => {
 	const getBalanceDisplay = () => {
 		if (!isWalletReady || isBalanceLoading) {
-			return <div className="h-9 w-32 animate-pulse rounded-md bg-zinc-800" />;
+			return <div className="bg-line h-9 w-32 animate-pulse" />;
 		}
 
 		if (!isConnected) {
@@ -49,7 +49,7 @@ const PortfolioSummary = ({
 
 	const getTotalInvested = () => {
 		if (!isWalletReady || isInvestedLoading) {
-			return <div className="h-9 w-32 animate-pulse rounded-md bg-zinc-800" />;
+			return <div className="bg-line h-9 w-32 animate-pulse" />;
 		}
 
 		if (!isConnected) {
@@ -65,7 +65,7 @@ const PortfolioSummary = ({
 
 	const getUnsettledInvestment = () => {
 		if (!isWalletReady || isUnsettledLoading) {
-			return <div className="h-9 w-32 animate-pulse rounded-md bg-zinc-800" />;
+			return <div className="bg-line h-9 w-32 animate-pulse" />;
 		}
 
 		if (!isConnected) {
@@ -102,35 +102,33 @@ const PortfolioSummary = ({
 				},
 			].map((item) => (
 				<section
-					className="flex flex-col justify-center rounded-2xl border border-zinc-800 bg-zinc-950 p-6"
+					className="bg-surface border-accent flex flex-col justify-center border-t-4 p-6"
 					key={item.label}
 				>
-					<p className="text-sm text-zinc-200">{item.label}</p>
+					<p className="text-sm text-white">{item.label}</p>
 
-					<h3 className="mt-3 text-3xl font-semibold tracking-tight text-emerald-400">
+					<h3 className="font-display text-yes-ink mt-3 text-4xl uppercase">
 						{item.value}
 					</h3>
 
-					<p className="mt-2 text-xs text-zinc-400">{item.description}</p>
+					<p className="text-muted mt-2 text-xs">{item.description}</p>
 				</section>
 			))}
 
-			<div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
-				<p className="text-sm text-zinc-400">Total claimed</p>
+			<div className="bg-surface p-4">
+				<p className="text-muted text-sm">Total claimed</p>
 
 				{!isWalletReady || (isConnected && isClaimedLoading) ? (
-					<div className="mt-3 h-8 w-28 animate-pulse rounded-md bg-zinc-800" />
+					<div className="bg-line mt-3 h-8 w-28 animate-pulse" />
 				) : (
-					<p className="mt-2 text-2xl font-semibold text-emerald-400">
+					<p className="font-display text-yes-ink mt-2 text-3xl uppercase">
 						{!isConnected || isClaimedError || totalClaimed === null
 							? "—"
 							: `${totalClaimed.toFixed(2)} USDC`}
 					</p>
 				)}
 
-				<p className="mt-2 text-xs text-zinc-500">
-					Successfully claimed winnings
-				</p>
+				<p className="text-muted mt-2 text-xs">Successfully claimed winnings</p>
 			</div>
 		</div>
 	);

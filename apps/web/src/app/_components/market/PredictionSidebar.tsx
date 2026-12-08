@@ -67,21 +67,24 @@ const PredictionSidebar: React.FC<Props> = ({ marketView }) => {
 	}, []);
 
 	return (
-		<aside className="flex h-150 min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30 lg:h-auto">
-			<div className="shrink-0 border-b border-zinc-800 p-4">
-				<h2 className="text-base font-semibold">Prediction Markets</h2>
+		<aside className="border-live bg-surface flex h-150 min-h-0 min-w-0 flex-col overflow-hidden border-t-4 lg:h-auto">
+			<div className="border-line shrink-0 border-b p-4">
+				<h2 className="font-display text-2xl leading-tight uppercase">
+					Prediction Markets
+				</h2>
 
-				<p className="text-xs text-zinc-400">Predict what happens next.</p>
+				<p className="text-muted text-sm">Predict what happens next.</p>
 			</div>
 
-			<div className="flex shrink-0 gap-6 border-b border-zinc-800 px-4 pt-3">
+			<div className="border-line grid shrink-0 grid-cols-3 border-b">
 				{[
 					{ title: "Active", length: activeMarkets.length },
 					{ title: "Resolved", length: resolvedMarkets.length },
 					{ title: "Expired", length: expiredMarkets.length },
 				].map(({ length, title }) => (
 					<button
-						className={`${title.toLowerCase() === activeTab ? "border-emerald-400 text-emerald-400" : "border-transparent text-zinc-500 hover:text-zinc-200"} cursor-pointer border-b-2 pb-3 text-sm font-medium transition`}
+						aria-pressed={title.toLowerCase() === activeTab}
+						className={`${title.toLowerCase() === activeTab ? "text-page bg-white" : "bg-page text-muted hover:text-white"} min-h-11 cursor-pointer px-1 text-sm font-bold tracking-[0.12em] uppercase transition`}
 						key={title}
 						onClick={() => setActiveTab(title.toLowerCase() as TMarketTab)}
 						type="button"
@@ -91,22 +94,22 @@ const PredictionSidebar: React.FC<Props> = ({ marketView }) => {
 				))}
 			</div>
 
-			<div className="flex min-h-0 flex-1 scrollbar-thin [scrollbar-color:#3f3f46_transparent] flex-col gap-3 overflow-y-auto overscroll-contain p-3">
+			<div className="bg-page flex min-h-0 flex-1 scrollbar-thin [scrollbar-color:#2c3a63_transparent] flex-col gap-6 overflow-y-auto overscroll-contain p-4">
 				{flteredMarkets.length > 0 ? (
 					flteredMarkets.map((market) => (
 						<MarketCard key={market.id} market={market} now={now} />
 					))
 				) : (
 					<div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-						<div className="flex size-14 items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900">
-							<EmptyIcon className="size-6 text-emerald-400" />
+						<div className="bg-page flex size-14 items-center justify-center">
+							<EmptyIcon className="text-accent size-6" />
 						</div>
 
-						<h3 className="text-sm font-semibold text-zinc-200">
+						<h3 className="font-display text-xl leading-tight text-white uppercase">
 							{emptyStates[activeTab].title}
 						</h3>
 
-						<p className="max-w-60 text-xs leading-relaxed text-zinc-400">
+						<p className="text-muted max-w-60 text-xs leading-relaxed">
 							{emptyStates[activeTab].description}
 						</p>
 					</div>

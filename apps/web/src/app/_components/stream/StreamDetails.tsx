@@ -6,33 +6,24 @@ interface Props {
 }
 
 const StreamDetails: React.FC<Props> = ({ stream }) => (
-	<div className="flex shrink-0 flex-col gap-3 sm:gap-4">
-		<h1 className="text-lg font-semibold tracking-tight sm:text-xl xl:text-2xl">
-			{stream?.title ?? "Stream Title"}
-		</h1>
-
+	<div className="flex shrink-0 flex-col">
 		<div className="flex items-center justify-between gap-3">
-			<div className="flex min-w-0 items-center gap-3">
-				<div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-sm font-bold text-emerald-400 sm:size-11">
-					{stream?.channelName?.slice(0, 2).toUpperCase() ?? "YT"}
-				</div>
+			<span className="bg-live flex min-w-0 items-center gap-2 px-2.5 py-1 text-xs font-bold tracking-[0.14em] text-white uppercase">
+				<span className="size-1.5 shrink-0 rounded-full bg-white motion-safe:animate-pulse" />
+				<span className="truncate">
+					Live now · {stream?.channelName ?? "Channel Name"}
+				</span>
+			</span>
 
-				<div className="flex min-w-0 flex-col gap-1">
-					<h2 className="truncate text-sm font-semibold">
-						{stream?.channelName ?? "Channel Name"}
-					</h2>
-
-					<span className="flex items-center gap-1.5 text-xs text-zinc-500">
-						<FiUsers size={13} />
-						2,840 watching
-					</span>
-				</div>
-			</div>
-
-			<span className="shrink-0 rounded-full border border-red-500/20 bg-red-500/10 px-3 py-1 text-[10px] text-red-400 sm:text-xs">
-				Live now
+			<span className="text-muted flex shrink-0 items-center gap-1.5 text-sm font-semibold tabular-nums">
+				<FiUsers aria-hidden="true" size={14} />
+				2,840 watching
 			</span>
 		</div>
+
+		<h1 className="font-display text-page bg-white px-3.5 py-3 text-xl leading-tight uppercase sm:text-2xl xl:text-3xl">
+			{stream?.title ?? "Stream Title"}
+		</h1>
 	</div>
 );
 

@@ -25,43 +25,45 @@ const PortfolioFlow = () => {
 		{
 			label: "Active",
 			count: active,
-			textColor: "text-emerald-400",
-			barColor: "bg-emerald-400",
+			textColor: "text-yes-ink",
+			barColor: "bg-yes",
 		},
 		{
 			label: "Awaiting resolution",
 			count: awaitingResolution,
-			textColor: "text-amber-400",
-			barColor: "bg-amber-400",
+			textColor: "text-accent",
+			barColor: "bg-accent",
 		},
 		{
 			label: "Claimable",
 			count: claimable,
-			textColor: "text-blue-400",
-			barColor: "bg-blue-400",
+			textColor: "text-viewers-ink",
+			barColor: "bg-viewers",
 		},
 		{
 			label: "Closed",
 			count: closed,
 			textColor: "text-white",
-			barColor: "bg-zinc-600",
+			barColor: "bg-muted",
 		},
 	];
 
 	return (
-		<section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
-			<h2 className="text-sm font-medium text-zinc-300">Positions overview</h2>
+		<section className="bg-surface mt-6 p-4 sm:p-6">
+			<h2 className="text-muted text-sm font-bold tracking-[0.14em] uppercase">
+				Positions overview
+			</h2>
 
 			<div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
 				{positions.map((position) => (
 					<div key={position.label}>
-						<p className="text-xs text-zinc-500">{position.label}</p>
+						<p className="text-muted text-xs">{position.label}</p>
 
 						{showLoading ? (
-							<div className="mt-2 h-8 w-12 animate-pulse rounded-md bg-zinc-800" />
+							<div className="bg-line mt-2 h-8 w-12 animate-pulse" />
 						) : (
 							<p
-								className={`mt-2 text-2xl font-semibold tabular-nums ${position.textColor}`}
+								className={`font-display mt-2 text-3xl uppercase tabular-nums ${position.textColor}`}
 							>
 								{!isConnected || isError || !data ? "—" : position.count}
 							</p>
@@ -71,9 +73,9 @@ const PortfolioFlow = () => {
 			</div>
 
 			{showLoading ? (
-				<div className="mt-5 h-2 animate-pulse rounded-full bg-zinc-800" />
+				<div className="bg-line mt-5 h-2 animate-pulse" />
 			) : (
-				<div className="mt-5 flex h-2 gap-1 overflow-hidden rounded-full bg-zinc-800">
+				<div className="bg-line mt-5 flex h-2 gap-1 overflow-hidden">
 					{isConnected &&
 						!isError &&
 						data &&
@@ -82,7 +84,7 @@ const PortfolioFlow = () => {
 							.filter((position) => position.count > 0)
 							.map((position) => (
 								<div
-									className={`rounded-full transition-all duration-300 ${position.barColor}`}
+									className={`transition-all duration-300 ${position.barColor}`}
 									key={position.label}
 									style={{
 										flexGrow: position.count,
@@ -94,13 +96,13 @@ const PortfolioFlow = () => {
 			)}
 
 			{ready && !isConnected && (
-				<p className="mt-3 text-xs text-zinc-500">
+				<p className="text-muted mt-3 text-xs">
 					Connect your wallet to view positions.
 				</p>
 			)}
 
 			{isConnected && isError && (
-				<p className="mt-3 text-xs text-red-400">Unable to load positions.</p>
+				<p className="text-live-ink mt-3 text-xs">Unable to load positions.</p>
 			)}
 		</section>
 	);

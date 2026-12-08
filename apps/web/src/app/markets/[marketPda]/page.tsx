@@ -11,7 +11,7 @@ export default async function MarketPage({ params }: Props) {
 	return (
 		<Suspense
 			fallback={
-				<div className="p-8 text-center text-zinc-400">Loading market...</div>
+				<div className="text-muted p-8 text-center">Loading market...</div>
 			}
 		>
 			<TradingPage marketPda={marketPda} />
