@@ -8,6 +8,7 @@ import {
 	getMarketsByStreamId,
 	saveMarketPriceSnapshot,
 } from "../../modules/market/market.repository";
+import { getMarketResolution } from "../../modules/market/resolution.repository";
 import { findStream } from "../../modules/stream/stream.repository";
 import { getOnChainMarketData } from "../../solana/market-data";
 import { getTradeQuote } from "../../solana/quote";
@@ -75,11 +76,26 @@ export const marketRouter = createTRPCRouter({
 				}
 			}
 
+			// Read-only: lets the UI tell "needs review" / "pending approval"
+			// apart from a market that has not been processed yet.
+			const resolution = await getMarketResolution(dbMarket.id);
+
+			const resolutionStage = !resolution
+				? ("awaiting_resolution" as const)
+				: resolution.status === "approved"
+					? ("approved" as const)
+					: resolution.status === "rejected"
+						? ("rejected" as const)
+						: resolution.outcome === "NEEDS_REVIEW"
+							? ("needs_review" as const)
+							: ("recommended" as const);
+
 			return {
 				...market,
 				id: dbMarket.id,
 				outcome: dbMarket.outcome,
 				expiresAt: dbMarket.expiresAt,
+				resolutionStage,
 			};
 		}),
 

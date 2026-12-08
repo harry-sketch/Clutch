@@ -13,8 +13,7 @@ export default defineContentScript({
       window.location.hostname === "youtube.com" ||
       window.location.hostname.endsWith(".youtube.com");
 
-    const autoCapture =
-      isYouTube && import.meta.env.DEV ? createAutoCaptureService() : null;
+    const autoCapture = isYouTube ? createAutoCaptureService() : null;
 
     browser.runtime.onMessage.addListener((message, _, sendResponse) => {
       if (message.type === GET_STREAM_METADATA) {

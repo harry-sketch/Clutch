@@ -114,7 +114,17 @@ const TradePanel = ({ marketPda }: Props) => {
 					</p>
 
 					<div className="mt-4 w-full border-t border-zinc-800 pt-5">
-						<p className="text-sm text-amber-400">Awaiting resolution</p>
+						<p className="text-sm text-amber-400">
+							{data.resolutionStage === "needs_review"
+								? "Needs review: evidence was insufficient to determine an outcome"
+								: data.resolutionStage === "recommended"
+									? "Pending approval"
+									: data.resolutionStage === "approved"
+										? "Awaiting settlement"
+										: data.resolutionStage === "rejected"
+											? "Recommendation rejected"
+											: "Awaiting resolution"}
+						</p>
 					</div>
 				</div>
 			</aside>

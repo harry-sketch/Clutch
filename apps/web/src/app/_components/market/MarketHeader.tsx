@@ -26,6 +26,14 @@ const statusConfig = {
 	},
 };
 
+const expiredLabels = {
+	awaiting_resolution: "Awaiting Resolution",
+	needs_review: "Needs Review",
+	recommended: "Pending Approval",
+	approved: "Awaiting Settlement",
+	rejected: "Recommendation Rejected",
+};
+
 const MarketHeader = ({ question, expiresAt, status, marketPda }: Props) => {
 	const { data } = useMarketData(marketPda);
 
@@ -67,7 +75,9 @@ const MarketHeader = ({ question, expiresAt, status, marketPda }: Props) => {
 				<span
 					className={`rounded-md border px-3 py-1 text-xs font-medium ${config.className}`}
 				>
-					{config.label}
+					{effectiveStatus === "expired" && data?.resolutionStage
+						? expiredLabels[data.resolutionStage]
+						: config.label}
 				</span>
 
 				{effectiveStatus === "active" && <MarketCountdown expiresAt={expiry} />}
