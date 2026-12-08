@@ -107,11 +107,6 @@ const captureCheckpointForStream = async (
 type TDue = Awaited<ReturnType<typeof getDueCheckpointMarkets>>[number];
 
 /**
- * Collects checkpoint evidence for every market whose checkpoint window is
- * open. Idempotent: work is derived from the database each tick, captures
- * retry on the next tick until a frame/reading exists or the window closes.
- */
-/**
  * With automatic rounds, the next round's start captures a round's checkpoint
  * (one capture: evidence for this round, baseline for the next). This
  * scheduler steps in only as a fallback: when that capture is not under way
@@ -133,6 +128,11 @@ const isLeftToRounds = (
 	);
 };
 
+/**
+ * Collects checkpoint evidence for every market whose checkpoint window is
+ * open. Idempotent: work is derived from the database each tick, captures
+ * retry on the next tick until a frame/reading exists or the window closes.
+ */
 export const processDueCheckpoints = async (now = new Date()) => {
 	const due = (await getDueCheckpointMarkets(now)).filter(
 		(market) => !isLeftToRounds(market, now),
