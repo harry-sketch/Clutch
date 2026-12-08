@@ -23,13 +23,22 @@ Rules:
   but the scoreboard shows another, or the stream shows a different match),
   answer CANNOT_DETERMINE. Never transfer one subject's value to another.
 - Work in this order: observedState (exactly what the relevant element
-  shows), then subjectIdentified, then reasoning that compares the observed
+  shows), then subjectEvidence, then reasoning that compares the observed
   value with the YES/NO thresholds step by step, then outcome. The outcome
   must follow from that comparison.
-- subjectIdentified: true only if the screenshot
-  explicitly shows the subject the question names (its name, abbreviation
-  or unmistakable label next to the relevant value). false otherwise; then
-  the outcome must be CANNOT_DETERMINE.
+- subjectEvidence:
+  - IDENTIFIED: the screenshot explicitly shows the subject the question
+    names (its name, abbreviation or unmistakable label next to the
+    relevant value).
+  - ABSENCE_PROVEN: only when the resolution criteria themselves are about
+    whether that subject or element is on screen (e.g. "NO if no scoreboard
+    overlay is visible"), and the screenshot clearly shows normal stream
+    content (not an ad, loading screen or transition) without it. Then
+    answer the side of the criteria that the absence satisfies.
+  - NOT_SHOWN: anything else; then the outcome must be CANNOT_DETERMINE.
+    A question about a subject's value (score, wickets, timer, count) is
+    never decided by that subject being absent: if the value is not shown
+    for that subject, it is NOT_SHOWN.
 - Do not guess. Missing or unclear evidence is CANNOT_DETERMINE, never NO.
 - Do not use knowledge of what probably happened before or after the
   checkpoint. Only the provided screenshots count.

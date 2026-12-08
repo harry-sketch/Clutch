@@ -54,9 +54,12 @@ export type TCheckpointMarketDraft = z.infer<
 // for a "5 or more wickets" question.
 export const createCheckpointVerdictSchema = z.object({
 	observedState: z.string(),
-	// Is the subject the question names (team, player, element) clearly
-	// identified in the screenshot?
-	subjectIdentified: z.boolean(),
+	// How the screenshot relates to the subject the question names:
+	// IDENTIFIED - the subject is shown and labelled next to the relevant value.
+	// ABSENCE_PROVEN - the criteria are about whether the subject/element is on
+	//   screen, and the screenshot clearly shows normal content without it.
+	// NOT_SHOWN - anything else (absent, unlabelled, a different subject).
+	subjectEvidence: z.enum(["IDENTIFIED", "ABSENCE_PROVEN", "NOT_SHOWN"]),
 	reasoning: z.string(),
 	outcome: z.enum(["YES", "NO", "CANNOT_DETERMINE"]),
 	frameIds: z.array(z.string().uuid()),

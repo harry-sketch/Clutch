@@ -192,8 +192,12 @@ type TCheckpointFrame = {
 };
 
 export type TVisualCheckpointVerdict = {
-	/** False when the screenshot does not clearly show the subject the question names. */
-	subjectIdentified: boolean;
+	/**
+	 * IDENTIFIED: the subject the question names is shown and labelled.
+	 * ABSENCE_PROVEN: the criteria hinge on the subject being on screen and the
+	 * frame clearly shows it is not. NOT_SHOWN: neither.
+	 */
+	subjectEvidence: "IDENTIFIED" | "ABSENCE_PROVEN" | "NOT_SHOWN";
 	outcome: "YES" | "NO" | "CANNOT_DETERMINE";
 	frameIds: string[];
 	reasoning: string;
@@ -221,7 +225,7 @@ export const validateVisualCheckpointVerdict = (
 		evidenceIds: [],
 	});
 
-	if (!verdict.subjectIdentified) {
+	if (verdict.subjectEvidence === "NOT_SHOWN") {
 		return needsReview(
 			`The checkpoint frame does not clearly show the subject the question names: ${verdict.reasoning}`,
 		);

@@ -385,7 +385,9 @@ const getCheckpointDetails = async (
 		MAX_DETAIL_FRAMES,
 	);
 
-	const shownIds = [...baselineFrames.slice(0, 1), ...shownCheckpoint].map(
+	// Every baseline frame is shown (at most 3 are stored): the frame the
+	// question was anchored on may not be the first one.
+	const shownIds = [...baselineFrames, ...shownCheckpoint].map(
 		(frame) => frame.id,
 	);
 

@@ -177,7 +177,7 @@ test("evidence selection prefers server frames inside the window", () => {
 
 test("visual verdict validation never turns uncertainty into NO", () => {
 	const verdict = {
-		subjectIdentified: true,
+		subjectEvidence: "IDENTIFIED" as const,
 		outcome: "YES" as const,
 		frameIds: [frames[0]?.id ?? ""],
 		reasoning: "Scoreboard reads 3-1",
@@ -191,11 +191,20 @@ test("visual verdict validation never turns uncertainty into NO", () => {
 	// The frame shows a different team than the question names.
 	assert.equal(
 		validateVisualCheckpointVerdict(
-			{ ...verdict, subjectIdentified: false },
+			{ ...verdict, subjectEvidence: "NOT_SHOWN" },
 			frames,
 			observeAt,
 		).outcome,
 		"NEEDS_REVIEW",
+	);
+	// The criteria are about the element being on screen and it clearly is not.
+	assert.equal(
+		validateVisualCheckpointVerdict(
+			{ ...verdict, subjectEvidence: "ABSENCE_PROVEN", outcome: "NO" },
+			frames,
+			observeAt,
+		).outcome,
+		"NO",
 	);
 	assert.equal(
 		validateVisualCheckpointVerdict(
