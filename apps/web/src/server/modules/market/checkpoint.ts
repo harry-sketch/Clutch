@@ -192,6 +192,8 @@ type TCheckpointFrame = {
 };
 
 export type TVisualCheckpointVerdict = {
+	/** False when the screenshot does not clearly show the subject the question names. */
+	subjectIdentified: boolean;
 	outcome: "YES" | "NO" | "CANNOT_DETERMINE";
 	frameIds: string[];
 	reasoning: string;
@@ -218,6 +220,12 @@ export const validateVisualCheckpointVerdict = (
 		uncertainty: verdict.uncertainty,
 		evidenceIds: [],
 	});
+
+	if (!verdict.subjectIdentified) {
+		return needsReview(
+			`The checkpoint frame does not clearly show the subject the question names: ${verdict.reasoning}`,
+		);
+	}
 
 	if (verdict.outcome === "CANNOT_DETERMINE") {
 		return needsReview(

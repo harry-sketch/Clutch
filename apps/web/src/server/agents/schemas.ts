@@ -48,11 +48,18 @@ export type TCheckpointMarketDraft = z.infer<
 	typeof createCheckpointMarketSchema
 >["markets"][number];
 
+// Field order matters: the model fills fields in order, so it must describe
+// what it sees and reason before committing to an outcome. With the outcome
+// first, a live test produced NO while its own observedState read "6 wickets"
+// for a "5 or more wickets" question.
 export const createCheckpointVerdictSchema = z.object({
+	observedState: z.string(),
+	// Is the subject the question names (team, player, element) clearly
+	// identified in the screenshot?
+	subjectIdentified: z.boolean(),
+	reasoning: z.string(),
 	outcome: z.enum(["YES", "NO", "CANNOT_DETERMINE"]),
 	frameIds: z.array(z.string().uuid()),
-	observedState: z.string(),
-	reasoning: z.string(),
 	uncertainty: z.string(),
 });
 

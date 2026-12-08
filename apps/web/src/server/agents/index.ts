@@ -92,14 +92,15 @@ const createCheckpointMarket = async ({
 	streamId,
 	market,
 	marketType,
-	baselineFrame,
+	baselineFrames = [],
 	baselineViewers = null,
 	targetViewers = null,
 }: {
 	streamId: string;
 	market: Omit<TMarket["markets"][number], "expiresAt">;
 	marketType: "visual_checkpoint" | "viewer_count";
-	baselineFrame?: TBaselineFrame;
+	/** Every frame the generator saw, kept so reviewers can audit the question. */
+	baselineFrames?: TBaselineFrame[];
 	baselineViewers?: number | null;
 	targetViewers?: number | null;
 }): Promise<TCreatedMarket | null> => {
@@ -140,12 +141,13 @@ const createCheckpointMarket = async ({
 
 	if (!insertedMarket) return null;
 
-	const storedFrame =
-		baselineFrame && toStoredFrame(insertedMarket.id, baselineFrame);
+	const storedFrames = baselineFrames
+		.map((frame) => toStoredFrame(insertedMarket.id, frame))
+		.filter((frame): frame is TInsertMarketFrame => frame !== null);
 
-	if (storedFrame) {
+	if (storedFrames.length > 0) {
 		try {
-			await insertMarketFrames([storedFrame]);
+			await insertMarketFrames(storedFrames);
 		} catch (error) {
 			console.error("[markets] Failed to store baseline frame", {
 				marketId: insertedMarket.id,
@@ -198,6 +200,13 @@ export const executeInsightsGeneration = async (streamId: string) => {
 	const createdMarkets: TCreatedMarket[] = [];
 
 	for (const draft of result.checkpointMarkets ?? []) {
+		console.info("[markets] Visual draft", {
+			streamId,
+			question: draft.question,
+			visibleElement: draft.visibleElement,
+			currentState: draft.currentState,
+		});
+
 		if (createdMarkets.length >= MAX_MARKETS_PER_GENERATION) break;
 
 		try {
@@ -210,7 +219,7 @@ export const executeInsightsGeneration = async (streamId: string) => {
 					resolutionSource: VISUAL_RESOLUTION_SOURCE,
 				},
 				marketType: "visual_checkpoint",
-				baselineFrame: baselineFrames[0],
+				baselineFrames,
 			});
 
 			if (created) createdMarkets.push(created);
