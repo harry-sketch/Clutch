@@ -500,11 +500,11 @@ test("in-flight guard: a stream with a round being started is skipped", async ()
 	assert.deepEqual(fake.claims, []);
 });
 
-test('flag: off by default, only "true" turns it on', () => {
-	assert.equal(isAutoRoundsFlagOn(undefined), false);
-	assert.equal(isAutoRoundsFlagOn(""), false);
-	assert.equal(isAutoRoundsFlagOn("false"), false);
+test('flag: on by default, only "false" turns it off', () => {
+	assert.equal(isAutoRoundsFlagOn(undefined), true);
+	assert.equal(isAutoRoundsFlagOn(""), true);
 	assert.equal(isAutoRoundsFlagOn("true"), true);
+	assert.equal(isAutoRoundsFlagOn("false"), false);
 
 	const envSource = readFileSync(
 		new URL("../src/env.js", import.meta.url),
@@ -512,14 +512,14 @@ test('flag: off by default, only "true" turns it on', () => {
 	);
 	assert.match(
 		envSource,
-		/PHIX_AUTO_ROUNDS_ENABLED: z\.enum\(\["true", "false"\]\)\.default\("false"\)/,
+		/PHIX_AUTO_ROUNDS_ENABLED: z\.enum\(\["true", "false"\]\)\.default\("true"\)/,
 	);
 
 	const example = readFileSync(
 		new URL("../.env.example", import.meta.url),
 		"utf8",
 	);
-	assert.match(example, /^PHIX_AUTO_ROUNDS_ENABLED="false"$/m);
+	assert.match(example, /^PHIX_AUTO_ROUNDS_ENABLED="true"$/m);
 });
 
 test("startup: old streams without recent interest never start rounds", async () => {
