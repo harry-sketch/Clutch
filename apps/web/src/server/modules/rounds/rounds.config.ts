@@ -99,12 +99,12 @@ export const ROUNDS_CONFIG = {
 export type TRoundsConfig = typeof ROUNDS_CONFIG;
 
 /**
- * PHIX_AUTO_ROUNDS_ENABLED is off by default: only the explicit string "true"
- * turns automatic rounds on. Comparing against "true" keeps the default even
+ * PHIX_AUTO_ROUNDS_ENABLED is on by default: only the explicit string "false"
+ * turns it off. Comparing against "false" (not "true") keeps the default even
  * when env validation, and so the zod default, is skipped.
  */
 export const isAutoRoundsFlagOn = (value: string | undefined) =>
-	value === "true";
+	value !== "false";
 
 /** Nominal round length: trading window + gap to the checkpoint (10 minutes). */
 export const NOMINAL_ROUND_MS =
