@@ -1,0 +1,13 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+	"root": false,
+	"extends": "//",
+	"linter": {
+		"rules": {
+			// Rendered video frames: static lists keyed by index are fine, and
+			// decorative SVGs are never read by assistive tech.
+			"suspicious": { "noArrayIndexKey": "off" },
+			"a11y": { "noSvgWithoutTitle": "off" }
+		}
+	}
+}

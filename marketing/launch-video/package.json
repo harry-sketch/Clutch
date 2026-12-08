@@ -1,0 +1,28 @@
+{
+	"name": "clutch-launch-video",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Clutch launch trailer, built with Remotion. Lives outside the Bun workspaces on purpose.",
+	"scripts": {
+		"studio": "remotion studio",
+		"render": "npm run render:main && npm run render:vertical",
+		"render:main": "remotion render ClutchLaunch out/clutch-launch-1920x1080.mp4",
+		"render:vertical": "remotion render ClutchLaunchVertical out/clutch-launch-1080x1920.mp4",
+		"still": "remotion still ClutchLaunch out/still.png --frame=300",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@fontsource/anton": "5.3.1",
+		"@fontsource/barlow-condensed": "5.3.1",
+		"@remotion/cli": "4.0.549",
+		"@remotion/tailwind-v4": "4.0.549",
+		"react": "19.2.0",
+		"react-dom": "19.2.0",
+		"remotion": "4.0.549",
+		"tailwindcss": "4.3.5"
+	},
+	"devDependencies": {
+		"@types/react": "19.2.2",
+		"typescript": "5.9.3"
+	}
+}

@@ -1,0 +1,6 @@
+node_modules/
+out/
+.remotion/
+public/*.mp3
+public/*.wav
+public/*.m4a
