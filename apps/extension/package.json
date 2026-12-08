@@ -1,8 +1,7 @@
 {
-  "name": "phix",
-  "version": "0.1.2",
-  "private": true,
-  "description": "AI-powered prediction markets for livestreams on YouTube, Twitch, and Kick.",
+  "name": "clutch",
+  "version": "0.1.3",
+  "description": "Agentic AI-powered prediction markets for livestreams.",
   "type": "module",
   "scripts": {
     "dev": "wxt",
