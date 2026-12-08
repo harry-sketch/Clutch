@@ -5,10 +5,20 @@ interface Props {
   marketData: TMarketView[];
 }
 
+const LABEL = "text-xs font-bold tracking-[0.14em] text-muted uppercase";
+
+const STATUS_TAG: Record<string, string> = {
+  active: "bg-live text-white",
+  expired: "bg-accent text-page",
+  resolved: "bg-white text-page",
+};
+
 const MarketCard: React.FC<Props> = ({ marketData }) => {
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-zinc-800 p-4">
-      <h2 className="font-semibold">Prediction Markets</h2>
+    <section className="flex flex-col gap-4">
+      <h2 className="border-live font-display border-l-4 pl-3 text-2xl leading-none font-normal text-white uppercase">
+        Prediction Markets
+      </h2>
 
       {marketData.map((market) => {
         const {
@@ -29,78 +39,97 @@ const MarketCard: React.FC<Props> = ({ marketData }) => {
               : "Resolved"
             : "Trading closed · Awaiting resolution";
 
-        return (
-          <div
-            className="flex flex-col gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3"
-            key={id}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-medium text-emerald-400">
-                ✨ AI Generated
-              </span>
+        const closedTone =
+          status === "resolved"
+            ? market.outcome === "yes"
+              ? "border-yes bg-yes/15 text-yes-ink"
+              : market.outcome === "no"
+                ? "border-no bg-no/20 text-no-ink"
+                : "border-line-strong bg-surface-2 text-soft"
+            : "border-accent bg-accent/10 text-accent";
 
-              <span className="rounded-md bg-zinc-800 px-2 py-1 text-[10px] text-zinc-300 capitalize">
+        return (
+          <div className="bg-surface flex flex-col" key={id}>
+            <div className="flex items-stretch justify-between">
+              <span
+                className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold tracking-[0.12em] uppercase ${
+                  STATUS_TAG[status] ?? "bg-surface-2 text-white"
+                }`}
+              >
+                {isActive && (
+                  <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" />
+                )}
                 {status}
               </span>
+
+              <span className="text-muted flex items-center px-3 text-xs font-bold tracking-[0.12em] uppercase">
+                AI generated
+              </span>
             </div>
 
-            <h3 className="text-sm font-medium">{question}</h3>
+            <h3 className="font-display text-page bg-white px-3 py-2.5 text-xl leading-tight font-normal uppercase">
+              {question}
+            </h3>
 
-            <p className="text-xs text-zinc-200">
-              {isActive ? "Expires" : "Expired"}:{" "}
-              {new Date(expiresAt).toLocaleString("en-IN", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-                hour12: true,
-                timeZoneName: "short",
-              })}
-            </p>
+            <div className="flex flex-col gap-3 p-3">
+              <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                <span className={LABEL}>
+                  {isActive ? "Trading closes" : "Trading closed"}
+                </span>
+                <span className="text-accent font-bold tabular-nums">
+                  {new Date(expiresAt).toLocaleString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                    hour12: true,
+                    timeZoneName: "short",
+                  })}
+                </span>
+              </p>
 
-            {isActive ? (
-              <div className="grid grid-cols-2 gap-2">
-                <a
-                  className="cursor-pointer rounded-lg bg-green-500/10 py-2 text-center text-sm font-medium text-green-400 hover:bg-green-500/20"
-                  href={`${BASE_URL}/markets/${market.marketPda}?side=yes`}
-                  rel="noopener noreferrer"
-                  target="_blank"
+              {isActive ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <a
+                    className="bg-yes font-display text-page hover:border-accent flex min-h-12 items-center justify-center border-3 border-transparent text-xl tracking-wide uppercase transition-colors"
+                    href={`${BASE_URL}/markets/${market.marketPda}?side=yes`}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    Back Yes
+                  </a>
+
+                  <a
+                    className="bg-no font-display hover:border-accent flex min-h-12 items-center justify-center border-3 border-transparent text-xl tracking-wide text-white uppercase transition-colors"
+                    href={`${BASE_URL}/markets/${market.marketPda}?side=no`}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    Back No
+                  </a>
+                </div>
+              ) : (
+                <p
+                  className={`border-l-4 px-3 py-2 text-sm font-bold tracking-[0.08em] uppercase ${closedTone}`}
                 >
-                  YES
-                </a>
+                  {closedLabel}
+                </p>
+              )}
 
-                <a
-                  className="cursor-pointer rounded-lg bg-red-500/10 py-2 text-center text-sm font-medium text-red-400 hover:bg-red-500/20"
-                  href={`${BASE_URL}/markets/${market.marketPda}?side=no`}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  NO
-                </a>
+              <div className="border-line flex flex-col gap-1 border-t pt-3">
+                <span className={LABEL}>Resolution source</span>
+
+                <span className="text-soft text-sm">{resolutionSource}</span>
               </div>
-            ) : (
-              <p className="rounded-lg bg-zinc-800 py-2 text-center text-sm font-medium text-zinc-400">
-                {closedLabel}
-              </p>
-            )}
 
-            <div className="flex flex-col gap-1 border-t border-zinc-800 pt-3">
-              <span className="text-[10px] text-zinc-500">
-                Resolution source
-              </span>
+              <div className="border-line flex flex-col gap-1 border-t pt-3">
+                <span className={LABEL}>Resolution criteria</span>
 
-              <span className="text-xs text-zinc-300">{resolutionSource}</span>
-            </div>
-
-            <div className="flex flex-col gap-1 border-t border-zinc-800 pt-3">
-              <span className="text-[10px] text-zinc-500">
-                Resolution Criteria
-              </span>
-
-              <p className="text-xs leading-relaxed text-zinc-300">
-                {resolutionCriteria}
-              </p>
+                <p className="text-soft text-sm leading-relaxed">
+                  {resolutionCriteria}
+                </p>
+              </div>
             </div>
           </div>
         );
