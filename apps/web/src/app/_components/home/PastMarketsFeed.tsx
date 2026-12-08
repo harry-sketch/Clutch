@@ -2,10 +2,10 @@
 
 import { api } from "@web/trpc/react";
 import { useEffect, useState } from "react";
-import { FiAlertTriangle, FiArchive, FiRefreshCw } from "react-icons/fi";
+import { FiAlertTriangle, FiRefreshCw } from "react-icons/fi";
 import PastMarketCard from "./PastMarketCard";
 
-const PAST_MARKETS_REFETCH_MS = 60_000;
+const PAST_MARKETS_REFETCH_MS = 30_000;
 
 const SKELETON_KEYS = ["a", "b", "c"];
 
@@ -94,19 +94,10 @@ const PastMarketsFeed = () => {
 					</button>
 				</div>
 			) : pastMarkets.length === 0 ? (
-				<div className="bg-surface flex min-h-56 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-					<div className="bg-page flex size-14 items-center justify-center">
-						<FiArchive className="text-accent size-6" />
-					</div>
-
-					<h3 className="font-display text-xl leading-tight text-white uppercase">
-						No past markets yet
-					</h3>
-
-					<p className="text-muted max-w-sm text-xs leading-relaxed">
-						Markets appear here once trading closes, along with their results.
-					</p>
-				</div>
+				<p className="bg-surface text-muted px-4 py-4 text-sm">
+					No settled markets yet. Markets land here with their YES/NO result
+					once they're resolved.
+				</p>
 			) : (
 				<>
 					<div className="grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 xl:grid-cols-3">
