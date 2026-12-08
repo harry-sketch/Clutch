@@ -18,6 +18,8 @@ import {
 	FiX,
 } from "react-icons/fi";
 
+import CheckpointEvidence from "./CheckpointEvidence";
+
 interface Props {
 	marketPda: string;
 }
@@ -255,8 +257,15 @@ const ResolutionPage = ({ marketPda }: Props) => {
 		);
 	}
 
-	const { stage, market, recommendation, approval, settlement, evidence } =
-		data;
+	const {
+		stage,
+		market,
+		recommendation,
+		approval,
+		settlement,
+		evidence,
+		checkpoint,
+	} = data;
 
 	const config = STAGE_CONFIG[stage];
 
@@ -376,10 +385,17 @@ const ResolutionPage = ({ marketPda }: Props) => {
 								Created {formatDate(market.createdAt)}
 							</span>
 
-							<span>
-								{stage === "active" ? "Expires" : "Expired"}{" "}
-								{formatDate(market.expiresAt)}
-							</span>
+							{checkpoint ? (
+								<>
+									<span>Trading closes {formatDate(market.expiresAt)}</span>
+									<span>Checkpoint {formatDate(checkpoint.observeAt)}</span>
+								</>
+							) : (
+								<span>
+									{stage === "active" ? "Expires" : "Expired"}{" "}
+									{formatDate(market.expiresAt)}
+								</span>
+							)}
 						</div>
 					</div>
 
@@ -413,40 +429,42 @@ const ResolutionPage = ({ marketPda }: Props) => {
 							</div>
 						</div>
 
-						{/* Evidence Metrics */}
-						<div className="mt-6 grid grid-cols-2 gap-3">
-							<div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
-								<div className="flex items-center gap-2 text-zinc-400">
-									<FiEye size={15} />
+						{/* Evidence Metrics (legacy markets) */}
+						{!checkpoint && (
+							<div className="mt-6 grid grid-cols-2 gap-3">
+								<div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
+									<div className="flex items-center gap-2 text-zinc-400">
+										<FiEye size={15} />
 
-									<p className="text-xs">Referenced observations</p>
+										<p className="text-xs">Referenced observations</p>
+									</div>
+
+									<p className="mt-3 text-3xl font-semibold tabular-nums">
+										{evidence.observations.length}
+									</p>
+
+									<p className="mt-1 text-xs text-zinc-500">
+										Of {evidence.referencedCount} referenced
+									</p>
 								</div>
 
-								<p className="mt-3 text-3xl font-semibold tabular-nums">
-									{evidence.observations.length}
-								</p>
+								<div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
+									<div className="flex items-center gap-2 text-zinc-400">
+										<FiLayers size={15} />
 
-								<p className="mt-1 text-xs text-zinc-500">
-									Of {evidence.referencedCount} referenced
-								</p>
-							</div>
+										<p className="text-xs">Frame references</p>
+									</div>
 
-							<div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
-								<div className="flex items-center gap-2 text-zinc-400">
-									<FiLayers size={15} />
+									<p className="mt-3 text-3xl font-semibold tabular-nums">
+										{frameCount}
+									</p>
 
-									<p className="text-xs">Frame references</p>
+									<p className="mt-1 text-xs text-zinc-500">
+										Sampled livestream frames
+									</p>
 								</div>
-
-								<p className="mt-3 text-3xl font-semibold tabular-nums">
-									{frameCount}
-								</p>
-
-								<p className="mt-1 text-xs text-zinc-500">
-									Sampled livestream frames
-								</p>
 							</div>
-						</div>
+						)}
 
 						{/* Resolution Reasoning */}
 						<div className="mt-6 space-y-5">
@@ -499,208 +517,218 @@ const ResolutionPage = ({ marketPda }: Props) => {
 						</div>
 					</section>
 
-					{/* Supporting Evidence */}
-					<section className={SECTION}>
-						<div className="flex flex-wrap items-center justify-between gap-3">
-							<div className="flex items-center gap-3">
-								<div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
-									<FiLayers size={20} />
+					{checkpoint && <CheckpointEvidence checkpoint={checkpoint} />}
+
+					{/* Supporting Evidence (legacy markets) */}
+					{!checkpoint && (
+						<section className={SECTION}>
+							<div className="flex flex-wrap items-center justify-between gap-3">
+								<div className="flex items-center gap-3">
+									<div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+										<FiLayers size={20} />
+									</div>
+
+									<div>
+										<h2 className="text-lg font-semibold">
+											Supporting evidence
+										</h2>
+
+										<p className="mt-0.5 text-xs text-zinc-500">
+											Observations referenced during resolution
+										</p>
+									</div>
 								</div>
 
-								<div>
-									<h2 className="text-lg font-semibold">Supporting evidence</h2>
+								<span className="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300">
+									{evidence.observations.length} observations
+								</span>
+							</div>
 
-									<p className="mt-0.5 text-xs text-zinc-500">
-										Observations referenced during resolution
+							{/* Evidence Limitation */}
+							<div className="mt-5 flex items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
+								<FiInfo className="mt-0.5 shrink-0 text-zinc-400" size={16} />
+
+								<p className="text-xs leading-6 text-zinc-400">
+									Resolution evidence is based on AI analysis of sampled
+									livestream frames. Original images are not currently retained
+									for independent visual verification.
+								</p>
+							</div>
+
+							{evidence.unavailableCount > 0 && (
+								<div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-500/10 p-4 text-sm text-amber-300">
+									<FiAlertCircle className="mt-0.5 shrink-0" size={16} />
+
+									<p>
+										{evidence.unavailableCount} referenced{" "}
+										{evidence.unavailableCount === 1
+											? "observation is"
+											: "observations are"}{" "}
+										unavailable and cannot be displayed.
 									</p>
 								</div>
-							</div>
+							)}
 
-							<span className="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300">
-								{evidence.observations.length} observations
-							</span>
-						</div>
+							{evidence.referencedCount === 0 && (
+								<div className="mt-5 rounded-xl border border-dashed border-zinc-800 p-8 text-center">
+									<FiLayers className="mx-auto text-zinc-600" size={24} />
 
-						{/* Evidence Limitation */}
-						<div className="mt-5 flex items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
-							<FiInfo className="mt-0.5 shrink-0 text-zinc-400" size={16} />
+									<p className="mt-3 text-sm text-zinc-400">
+										{recommendation
+											? "The resolution record does not reference any supporting observations."
+											: "No evidence is available because no resolution record exists."}
+									</p>
+								</div>
+							)}
 
-							<p className="text-xs leading-6 text-zinc-400">
-								Resolution evidence is based on AI analysis of sampled
-								livestream frames. Original images are not currently retained
-								for independent visual verification.
-							</p>
-						</div>
+							{/* Expandable Observations */}
+							<div className="mt-5 flex flex-col gap-3">
+								{evidence.observations.map((observation, index) => (
+									<details
+										className="group overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950/50 transition hover:border-zinc-700"
+										key={observation.id}
+									>
+										<summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+											<div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-zinc-300">
+												<FiEye size={18} />
+											</div>
 
-						{evidence.unavailableCount > 0 && (
-							<div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-500/10 p-4 text-sm text-amber-300">
-								<FiAlertCircle className="mt-0.5 shrink-0" size={16} />
+											<div className="min-w-0 flex-1">
+												<p className="text-sm font-medium text-zinc-100">
+													Observation {String(index + 1).padStart(2, "0")}
+												</p>
 
-								<p>
-									{evidence.unavailableCount} referenced{" "}
-									{evidence.unavailableCount === 1
-										? "observation is"
-										: "observations are"}{" "}
-									unavailable and cannot be displayed.
-								</p>
-							</div>
-						)}
+												<p className="mt-1 text-xs leading-relaxed text-zinc-500">
+													{formatDate(
+														observation.eventAt ?? observation.windowStart,
+													)}
+													{!observation.eventAt && " · Window start"}
+													{" · "}
+													{observation.frameRefs.length} frame references
+												</p>
 
-						{evidence.referencedCount === 0 && (
-							<div className="mt-5 rounded-xl border border-dashed border-zinc-800 p-8 text-center">
-								<FiLayers className="mx-auto text-zinc-600" size={24} />
-
-								<p className="mt-3 text-sm text-zinc-400">
-									{recommendation
-										? "The resolution record does not reference any supporting observations."
-										: "No evidence is available because no resolution record exists."}
-								</p>
-							</div>
-						)}
-
-						{/* Expandable Observations */}
-						<div className="mt-5 flex flex-col gap-3">
-							{evidence.observations.map((observation, index) => (
-								<details
-									className="group overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950/50 transition hover:border-zinc-700"
-									key={observation.id}
-								>
-									<summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
-										<div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-zinc-300">
-											<FiEye size={18} />
-										</div>
-
-										<div className="min-w-0 flex-1">
-											<p className="text-sm font-medium text-zinc-100">
-												Observation {String(index + 1).padStart(2, "0")}
-											</p>
-
-											<p className="mt-1 text-xs leading-relaxed text-zinc-500">
-												{formatDate(
-													observation.eventAt ?? observation.windowStart,
-												)}
-												{!observation.eventAt && " · Window start"}
-												{" · "}
-												{observation.frameRefs.length} frame references
-											</p>
-
-											<p className="mt-1 text-xs text-zinc-400">
-												{OBSERVATION_STATUS_LABEL[observation.status]}
-											</p>
-										</div>
-
-										<span
-											className={`hidden shrink-0 text-xs font-semibold sm:inline ${outcomeClassName(
-												observation.supportedOutcome,
-											)}`}
-										>
-											{observation.supportedOutcome === "NONE"
-												? "No outcome"
-												: `Supports ${observation.supportedOutcome}`}
-										</span>
-
-										<FiChevronDown
-											className="shrink-0 text-zinc-500 transition-transform group-open:rotate-180"
-											size={17}
-										/>
-									</summary>
-
-									<div className="space-y-5 border-t border-zinc-800 p-4 sm:p-5">
-										<div className="flex flex-wrap items-center gap-2">
-											<span className="rounded-md bg-zinc-800 px-2 py-1 text-xs text-zinc-300">
-												{OBSERVATION_STATUS_LABEL[observation.status]}
-											</span>
+												<p className="mt-1 text-xs text-zinc-400">
+													{OBSERVATION_STATUS_LABEL[observation.status]}
+												</p>
+											</div>
 
 											<span
-												className={`text-xs font-medium ${outcomeClassName(
+												className={`hidden shrink-0 text-xs font-semibold sm:inline ${outcomeClassName(
 													observation.supportedOutcome,
 												)}`}
 											>
 												{observation.supportedOutcome === "NONE"
-													? "Supports no outcome"
+													? "No outcome"
 													: `Supports ${observation.supportedOutcome}`}
 											</span>
-										</div>
 
-										<div>
-											<p className={LABEL}>Evidence description</p>
+											<FiChevronDown
+												className="shrink-0 text-zinc-500 transition-transform group-open:rotate-180"
+												size={17}
+											/>
+										</summary>
 
-											<p className={`mt-2 ${PROSE}`}>{observation.evidence}</p>
-										</div>
+										<div className="space-y-5 border-t border-zinc-800 p-4 sm:p-5">
+											<div className="flex flex-wrap items-center gap-2">
+												<span className="rounded-md bg-zinc-800 px-2 py-1 text-xs text-zinc-300">
+													{OBSERVATION_STATUS_LABEL[observation.status]}
+												</span>
 
-										<div>
-											<p className={LABEL}>AI reasoning</p>
+												<span
+													className={`text-xs font-medium ${outcomeClassName(
+														observation.supportedOutcome,
+													)}`}
+												>
+													{observation.supportedOutcome === "NONE"
+														? "Supports no outcome"
+														: `Supports ${observation.supportedOutcome}`}
+												</span>
+											</div>
 
-											<p className={`mt-2 ${PROSE}`}>{observation.reasoning}</p>
-										</div>
+											<div>
+												<p className={LABEL}>Evidence description</p>
 
-										<div>
-											<p className={LABEL}>Uncertainty</p>
-
-											<p className={`mt-2 ${PROSE}`}>
-												{observation.uncertainty || "—"}
-											</p>
-										</div>
-
-										<dl className="grid gap-4 rounded-xl bg-zinc-900/70 p-4 sm:grid-cols-2">
-											<Field label="Event timestamp">
-												{observation.eventAt
-													? formatDate(observation.eventAt)
-													: "Not recorded"}
-											</Field>
-
-											<Field label="Observation window">
-												{formatDate(observation.windowStart)} →{" "}
-												{formatDate(observation.windowEnd)}
-											</Field>
-										</dl>
-
-										<div>
-											<p className={LABEL}>
-												Supporting frame references (
-												{observation.frameRefs.length})
-											</p>
-
-											{observation.frameRefs.length > 0 ? (
-												<div className="mt-3 grid gap-2 sm:grid-cols-2">
-													{observation.frameRefs.map((frame) => (
-														<div
-															className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"
-															key={`${frame.index}-${frame.capturedAt}`}
-														>
-															<div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-zinc-400">
-																<FiLayers size={15} />
-															</div>
-
-															<div className="min-w-0">
-																<p className="text-xs font-medium">
-																	Frame #{frame.index}
-																</p>
-
-																<p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
-																	{formatDate(frame.capturedAt)}
-																</p>
-															</div>
-														</div>
-													))}
-												</div>
-											) : (
-												<p className="mt-2 text-sm text-zinc-500">
-													No frame references recorded.
+												<p className={`mt-2 ${PROSE}`}>
+													{observation.evidence}
 												</p>
-											)}
+											</div>
 
-											{/* TODO: Render retained frame images after object storage integration. */}
+											<div>
+												<p className={LABEL}>AI reasoning</p>
 
-											<p className="mt-3 text-xs text-zinc-500">
-												Original frame images are not retained.
-											</p>
+												<p className={`mt-2 ${PROSE}`}>
+													{observation.reasoning}
+												</p>
+											</div>
+
+											<div>
+												<p className={LABEL}>Uncertainty</p>
+
+												<p className={`mt-2 ${PROSE}`}>
+													{observation.uncertainty || "—"}
+												</p>
+											</div>
+
+											<dl className="grid gap-4 rounded-xl bg-zinc-900/70 p-4 sm:grid-cols-2">
+												<Field label="Event timestamp">
+													{observation.eventAt
+														? formatDate(observation.eventAt)
+														: "Not recorded"}
+												</Field>
+
+												<Field label="Observation window">
+													{formatDate(observation.windowStart)} →{" "}
+													{formatDate(observation.windowEnd)}
+												</Field>
+											</dl>
+
+											<div>
+												<p className={LABEL}>
+													Supporting frame references (
+													{observation.frameRefs.length})
+												</p>
+
+												{observation.frameRefs.length > 0 ? (
+													<div className="mt-3 grid gap-2 sm:grid-cols-2">
+														{observation.frameRefs.map((frame) => (
+															<div
+																className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"
+																key={`${frame.index}-${frame.capturedAt}`}
+															>
+																<div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-zinc-400">
+																	<FiLayers size={15} />
+																</div>
+
+																<div className="min-w-0">
+																	<p className="text-xs font-medium">
+																		Frame #{frame.index}
+																	</p>
+
+																	<p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+																		{formatDate(frame.capturedAt)}
+																	</p>
+																</div>
+															</div>
+														))}
+													</div>
+												) : (
+													<p className="mt-2 text-sm text-zinc-500">
+														No frame references recorded.
+													</p>
+												)}
+
+												{/* TODO: Render retained frame images after object storage integration. */}
+
+												<p className="mt-3 text-xs text-zinc-500">
+													Original frame images are not retained.
+												</p>
+											</div>
 										</div>
-									</div>
-								</details>
-							))}
-						</div>
-					</section>
+									</details>
+								))}
+							</div>
+						</section>
+					)}
 				</div>
 
 				{/* Right Sidebar */}

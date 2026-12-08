@@ -3,9 +3,24 @@ import { env } from "../../../env";
 import { validateResolution } from "../../agents/utils";
 import { app } from "../../agents/workflow";
 import {
+	getMarketFrameMetadata,
+	getMarketFramesWithImages,
+} from "../capture/frame.repository";
+import { toDataUrl } from "../capture/frame-capture";
+import {
 	getMarketObservations,
 	hasPendingObservationWindows,
 } from "../observation/observation.repository";
+import {
+	CHECKPOINT_WINDOW_MS,
+	checkpointResolutionEligibleAt,
+	isCheckpointMarketType,
+	type TMarketType,
+} from "./checkpoint";
+import {
+	generateCheckpointResolution,
+	isCheckpointResolutionAutoApprovable,
+} from "./checkpoint.service";
 import {
 	getMarketById,
 	getMarketByPda,
@@ -20,6 +35,33 @@ import {
 	getMarketResolution,
 } from "./resolution.repository";
 import { settleMarket } from "./settlement.service";
+
+type TResolutionTiming = {
+	marketType: TMarketType;
+	createdAt: Date;
+	expiresAt: Date;
+	observeAt: Date | null;
+};
+
+/**
+ * When a market may be resolved, and which evidence period must have
+ * finished processing first. Legacy markets keep their original rules.
+ */
+const getResolutionTiming = (market: TResolutionTiming) => {
+	if (isCheckpointMarketType(market.marketType) && market.observeAt) {
+		return {
+			eligibleAt: checkpointResolutionEligibleAt(market.observeAt).getTime(),
+			evidenceStart: market.observeAt,
+			evidenceEnd: new Date(market.observeAt.getTime() + CHECKPOINT_WINDOW_MS),
+		};
+	}
+
+	return {
+		eligibleAt: market.expiresAt.getTime() + RESOLUTION_GRACE_PERIOD_MS,
+		evidenceStart: market.createdAt,
+		evidenceEnd: market.expiresAt,
+	};
+};
 
 export const generateMarketResolution = async (marketId: string) => {
 	const existing = await getMarketResolution(marketId);
@@ -44,9 +86,9 @@ export const generateMarketResolution = async (marketId: string) => {
 		});
 	}
 
-	const eligibleAt = market.expiresAt.getTime() + RESOLUTION_GRACE_PERIOD_MS;
+	const timing = getResolutionTiming(market);
 
-	if (Date.now() < eligibleAt) {
+	if (Date.now() < timing.eligibleAt) {
 		throw new TRPCError({
 			code: "PRECONDITION_FAILED",
 			message: "Market is not ready for resolution",
@@ -55,8 +97,8 @@ export const generateMarketResolution = async (marketId: string) => {
 
 	const hasPendingWindows = await hasPendingObservationWindows(
 		market.streamId,
-		market.createdAt,
-		market.expiresAt,
+		timing.evidenceStart,
+		timing.evidenceEnd,
 	);
 
 	if (hasPendingWindows) {
@@ -64,6 +106,13 @@ export const generateMarketResolution = async (marketId: string) => {
 			code: "PRECONDITION_FAILED",
 			message: "Video observations are still processing",
 		});
+	}
+
+	if (isCheckpointMarketType(market.marketType)) {
+		return createMarketResolution(
+			marketId,
+			await generateCheckpointResolution(market),
+		);
 	}
 
 	const result = await app.invoke({
@@ -83,10 +132,17 @@ export const processExpiredMarkets = async () => {
 
 	for (const market of markets) {
 		try {
+			const timing = getResolutionTiming(market);
+
+			// Checkpoint markets become eligible later than the shared query cutoff.
+			if (Date.now() < timing.eligibleAt) {
+				continue;
+			}
+
 			const hasPendingWindows = await hasPendingObservationWindows(
 				market.streamId,
-				market.createdAt,
-				market.expiresAt,
+				timing.evidenceStart,
+				timing.evidenceEnd,
 			);
 
 			if (hasPendingWindows) {
@@ -180,6 +236,17 @@ export const approveResolution = async (
 		});
 	}
 
+	if (
+		isCheckpointMarketType(market.marketType) &&
+		market.observeAt &&
+		market.observeAt.getTime() > Date.now()
+	) {
+		throw new TRPCError({
+			code: "BAD_REQUEST",
+			message: "Market checkpoint has not been reached yet",
+		});
+	}
+
 	const resolution = await getMarketResolution(marketId);
 
 	if (!resolution) {
@@ -227,9 +294,9 @@ export const autoApproveResolution = async (marketId: string) => {
 		return null;
 	}
 
-	const eligibleAt = market.expiresAt.getTime() + RESOLUTION_GRACE_PERIOD_MS;
+	const timing = getResolutionTiming(market);
 
-	if (Date.now() < eligibleAt) {
+	if (Date.now() < timing.eligibleAt) {
 		return null;
 	}
 
@@ -245,12 +312,29 @@ export const autoApproveResolution = async (marketId: string) => {
 
 	const hasPendingWindows = await hasPendingObservationWindows(
 		market.streamId,
-		market.createdAt,
-		market.expiresAt,
+		timing.evidenceStart,
+		timing.evidenceEnd,
 	);
 
 	if (hasPendingWindows) {
 		return null;
+	}
+
+	if (isCheckpointMarketType(market.marketType)) {
+		const approvable = await isCheckpointResolutionAutoApprovable(
+			market,
+			resolution,
+		);
+
+		if (!approvable) {
+			return null;
+		}
+
+		return autoApproveMarketResolution(
+			marketId,
+			resolution.outcome,
+			`Automatic approval: ${resolution.reasoning}`,
+		);
 	}
 
 	const observations = await getMarketObservations(marketId);
@@ -277,6 +361,60 @@ export const autoApproveResolution = async (marketId: string) => {
 		resolution.outcome,
 		`Automatic approval: ${validatedResolution.reasoning}`,
 	);
+};
+
+const MAX_DETAIL_FRAMES = 3;
+
+/** Checkpoint timeline, viewer readings and frames for the resolution page. */
+const getCheckpointDetails = async (
+	market: NonNullable<Awaited<ReturnType<typeof getMarketByPda>>>,
+	evidenceIds: Set<string>,
+) => {
+	if (!isCheckpointMarketType(market.marketType) || !market.observeAt) {
+		return null;
+	}
+
+	const [baselineFrames, checkpointFrames] = await Promise.all([
+		getMarketFrameMetadata(market.id, "baseline"),
+		getMarketFrameMetadata(market.id, "checkpoint"),
+	]);
+
+	const cited = checkpointFrames.filter((frame) => evidenceIds.has(frame.id));
+	const shownCheckpoint = (cited.length > 0 ? cited : checkpointFrames).slice(
+		0,
+		MAX_DETAIL_FRAMES,
+	);
+
+	const shownIds = [...baselineFrames.slice(0, 1), ...shownCheckpoint].map(
+		(frame) => frame.id,
+	);
+
+	const frames = await getMarketFramesWithImages(shownIds);
+
+	return {
+		marketType: market.marketType,
+		tradingClosesAt: market.expiresAt,
+		observeAt: market.observeAt,
+		windowEnd: new Date(market.observeAt.getTime() + CHECKPOINT_WINDOW_MS),
+		viewers:
+			market.marketType === "viewer_count"
+				? {
+						baseline: market.baselineViewers,
+						target: market.targetViewers,
+						observed: market.observedViewers,
+						observedAt: market.observedViewersAt,
+					}
+				: null,
+		checkpointFrameCount: checkpointFrames.length,
+		frames: frames.map((frame) => ({
+			id: frame.id,
+			kind: frame.kind,
+			source: frame.source,
+			capturedAt: frame.capturedAt,
+			usedAsEvidence: evidenceIds.has(frame.id),
+			dataUrl: toDataUrl(frame.mimeType, frame.imageBase64),
+		})),
+	};
 };
 
 /**
@@ -313,12 +451,18 @@ export const getResolutionDetails = async (marketPda: string) => {
 
 	const evidenceIds = new Set(resolution?.evidenceIds ?? []);
 
+	// Checkpoint resolutions cite checkpoint frames (shown under `checkpoint`),
+	// not observations.
+	const observationEvidenceIds = isCheckpointMarketType(market.marketType)
+		? new Set<string>()
+		: evidenceIds;
+
 	// getMarketObservations is scoped to this market, so a referenced id that
 	// belongs to another market (or no longer exists) is reported as unavailable.
 	const observations =
-		evidenceIds.size > 0
+		observationEvidenceIds.size > 0
 			? (await getMarketObservations(market.id)).filter((observation) =>
-					evidenceIds.has(observation.id),
+					observationEvidenceIds.has(observation.id),
 				)
 			: [];
 
@@ -331,7 +475,10 @@ export const getResolutionDetails = async (marketPda: string) => {
 			resolutionSource: market.resolutionSource,
 			createdAt: market.createdAt,
 			expiresAt: market.expiresAt,
+			marketType: market.marketType,
+			observeAt: market.observeAt,
 		},
+		checkpoint: await getCheckpointDetails(market, evidenceIds),
 		recommendation: resolution
 			? {
 					outcome: resolution.outcome,
@@ -361,8 +508,8 @@ export const getResolutionDetails = async (marketPda: string) => {
 				}
 			: null,
 		evidence: {
-			referencedCount: evidenceIds.size,
-			unavailableCount: evidenceIds.size - observations.length,
+			referencedCount: observationEvidenceIds.size,
+			unavailableCount: observationEvidenceIds.size - observations.length,
 			// TODO: Add visual evidence (retained frame images from object storage) after the hackathon.
 			observations: observations.map((observation) => ({
 				id: observation.id,

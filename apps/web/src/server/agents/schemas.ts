@@ -25,6 +25,39 @@ export const createMarketSchema = z.object({
 
 export type TMarket = z.infer<typeof createMarketSchema>;
 
+/**
+ * Visual checkpoint markets: point-in-time questions about a prominent
+ * on-screen element, answered from a single frame at the checkpoint.
+ * Timing (trading close, checkpoint) is set by the backend, not the model.
+ */
+export const createCheckpointMarketSchema = z.object({
+	markets: z
+		.array(
+			z.object({
+				question: z.string(),
+				resolutionCriteria: z.string(),
+				onChainName: z.string(),
+				visibleElement: z.string(),
+				currentState: z.string(),
+			}),
+		)
+		.max(3),
+});
+
+export type TCheckpointMarketDraft = z.infer<
+	typeof createCheckpointMarketSchema
+>["markets"][number];
+
+export const createCheckpointVerdictSchema = z.object({
+	outcome: z.enum(["YES", "NO", "CANNOT_DETERMINE"]),
+	frameIds: z.array(z.string().uuid()),
+	observedState: z.string(),
+	reasoning: z.string(),
+	uncertainty: z.string(),
+});
+
+export type TCheckpointVerdict = z.infer<typeof createCheckpointVerdictSchema>;
+
 const observationSchema = z.object({
 	marketId: z.string().uuid(),
 	status: z.enum(["confirmed", "candidate", "not_observed", "not_assessable"]),
