@@ -207,32 +207,38 @@ test("viewer resolution: >= target YES, below NO, missing NEEDS_REVIEW", () => {
 	);
 });
 
-test("observation time: exact seconds, IST, independent of server timezone", () => {
+test("observation time: exact seconds, 24-hour UTC, independent of server timezone", () => {
 	assert.equal(
 		formatObservationTime(new Date("2026-12-08T16:39:35.000Z")),
-		"10:09:35 PM IST on December 8, 2026",
+		"16:39:35 UTC on December 8, 2026",
+	);
+	// Zero-padded morning hours; an offset input is still printed in UTC.
+	assert.equal(
+		formatObservationTime(new Date("2026-12-08T09:00:05+05:30")),
+		"03:30:05 UTC on December 8, 2026",
+	);
+	// Midnight is 00, never 24 or 12, and the date rolls over with it.
+	assert.equal(
+		formatObservationTime(new Date("2026-12-09T00:00:00.000Z")),
+		"00:00:00 UTC on December 9, 2026",
 	);
 	assert.equal(
-		formatObservationTime(new Date("2026-12-08T03:30:05.000Z")),
-		"9:00:05 AM IST on December 8, 2026",
+		formatObservationTime(new Date("2026-12-08T23:59:59.000Z")),
+		"23:59:59 UTC on December 8, 2026",
 	);
-	// Midnight and year rollover in IST while still the previous day in UTC.
+	// Month and year rollover.
 	assert.equal(
-		formatObservationTime(new Date("2026-12-08T18:30:00.000Z")),
-		"12:00:00 AM IST on December 9, 2026",
-	);
-	assert.equal(
-		formatObservationTime(new Date("2026-12-31T18:30:09.000Z")),
-		"12:00:09 AM IST on January 1, 2027",
+		formatObservationTime(new Date("2027-01-01T00:00:09.000Z")),
+		"00:00:09 UTC on January 1, 2027",
 	);
 	assert.equal(
-		formatObservationTime(new Date("2026-12-08T06:30:59.000Z")),
-		"12:00:59 PM IST on December 8, 2026",
+		formatObservationTime(new Date("2026-12-08T12:00:59.000Z")),
+		"12:00:59 UTC on December 8, 2026",
 	);
 	// Sub-second precision is kept, never rounded away.
 	assert.equal(
 		formatObservationTime(new Date("2026-12-08T16:39:35.250Z")),
-		"10:09:35.250 PM IST on December 8, 2026",
+		"16:39:35.250 UTC on December 8, 2026",
 	);
 });
 
@@ -247,11 +253,11 @@ test("market text: viewer question and criteria use the exact observeAt", () => 
 	assert.equal(draft.targetViewers, 522);
 	assert.equal(
 		text.question,
-		"Will this stream have at least 522 concurrent viewers at 10:09:35 PM IST on December 8, 2026?",
+		"Will this stream have at least 522 concurrent viewers at 16:39:35 UTC on December 8, 2026?",
 	);
 	assert.ok(
 		text.resolutionCriteria.includes(
-			"Scheduled observation time: 10:09:35 PM IST on December 8, 2026. Evidence window: 10:09:35 PM IST on December 8, 2026 to 10:09:55 PM IST on December 8, 2026, inclusive (20 seconds).",
+			"Scheduled observation time: 16:39:35 UTC on December 8, 2026. Evidence window: 16:39:35 UTC on December 8, 2026 to 16:39:55 UTC on December 8, 2026, inclusive (20 seconds).",
 		),
 	);
 	assert.ok(text.resolutionCriteria.includes("first successful reading"));
@@ -260,8 +266,8 @@ test("market text: viewer question and criteria use the exact observeAt", () => 
 });
 
 test("market text: visual question and criteria use the exact observeAt", () => {
-	// Window crosses midnight IST.
-	const when = new Date("2026-12-08T18:29:50.000Z");
+	// Window crosses midnight UTC.
+	const when = new Date("2026-12-08T23:59:50.000Z");
 	const text = buildCheckpointMarketText(
 		{
 			marketType: "visual_checkpoint",
@@ -275,11 +281,11 @@ test("market text: visual question and criteria use the exact observeAt", () => 
 
 	assert.equal(
 		text.question,
-		"Will the scoreboard show 3 or more for the home team at 11:59:50 PM IST on December 8, 2026?",
+		"Will the scoreboard show 3 or more for the home team at 23:59:50 UTC on December 8, 2026?",
 	);
 	assert.ok(
 		text.resolutionCriteria.includes(
-			"Evidence window: 11:59:50 PM IST on December 8, 2026 to 12:00:10 AM IST on December 9, 2026, inclusive (20 seconds).",
+			"Evidence window: 23:59:50 UTC on December 8, 2026 to 00:00:10 UTC on December 9, 2026, inclusive (20 seconds).",
 		),
 	);
 	assert.ok(text.resolutionCriteria.includes("Server-captured screenshots"));
@@ -307,7 +313,7 @@ test("market text: draft shape is validated, odd drafts still get the time", () 
 			},
 			new Date("2026-12-08T16:39:35.000Z"),
 		).question,
-		"Will X be shown at 10:09:35 PM IST on December 8, 2026?",
+		"Will X be shown at 16:39:35 UTC on December 8, 2026?",
 	);
 });
 
@@ -377,7 +383,7 @@ test("generation plan: frames + viewers give one visual and one viewer market", 
 		assert.notEqual(questions[0], questions[1]);
 		for (const question of questions) {
 			assert.ok(
-				question.endsWith(" at 10:09:35 PM IST on December 8, 2026?"),
+				question.endsWith(" at 16:39:35 UTC on December 8, 2026?"),
 				question,
 			);
 		}
@@ -447,6 +453,13 @@ test("generation plan: repeated cycles do not repeat a recent visual question", 
 		"Will the player's wanted level be at least three stars?",
 	);
 	assert.equal(stripObservationTime("Will X happen?"), "Will X happen?");
+	// Markets stored before the UTC change keep their IST text and still dedupe.
+	assert.equal(
+		stripObservationTime(
+			"Will X happen at 10:09:35 PM IST on December 8, 2026?",
+		),
+		"Will X happen?",
+	);
 
 	// The stored (timestamped) question blocks the same draft next cycle,
 	// regardless of case or punctuation; the next candidate is used instead.

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatUtcDateTime, formatUtcTime } from "@phix/shared";
 import type { RouterOutputs } from "@web/trpc/react";
 import Link from "next/link";
 import { FiArrowRight, FiChevronRight } from "react-icons/fi";
@@ -7,18 +8,7 @@ import { platformLabels } from "./LiveMarketCard";
 
 export type TPastMarket = RouterOutputs["market"]["getPast"]["items"][number];
 
-const timeFormatter = new Intl.DateTimeFormat("en-IN", {
-	dateStyle: "medium",
-	timeStyle: "short",
-	timeZone: "Asia/Kolkata",
-});
-
-const formatTime = (date: Date) => `${timeFormatter.format(date)} IST`;
-
-const clockFormatter = new Intl.DateTimeFormat("en-IN", {
-	timeStyle: "short",
-	timeZone: "Asia/Kolkata",
-});
+const formatTime = (date: Date) => formatUtcDateTime(date);
 
 interface TResult {
 	label: string;
@@ -136,7 +126,7 @@ const PastMarketCard = ({ market, now }: Props) => {
 					dateTime={market.expiresAt.toISOString()}
 					title={`Trading closed ${formatTime(market.expiresAt)}`}
 				>
-					Closed {clockFormatter.format(market.expiresAt)}
+					Closed {formatUtcTime(market.expiresAt, { seconds: false })}
 				</time>
 			</div>
 

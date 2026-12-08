@@ -212,36 +212,37 @@ export const buildViewerMarket = (
 	};
 };
 
-const OBSERVATION_TIME_ZONE = "Asia/Kolkata";
-const OBSERVATION_TIME_ZONE_LABEL = "IST";
+const OBSERVATION_MONTHS = [
+	"January",
+	"February",
+	"March",
+	"April",
+	"May",
+	"June",
+	"July",
+	"August",
+	"September",
+	"October",
+	"November",
+	"December",
+];
 
-const observationTimeFormatter = new Intl.DateTimeFormat("en-US", {
-	timeZone: OBSERVATION_TIME_ZONE,
-	hourCycle: "h12",
-	hour: "numeric",
-	minute: "2-digit",
-	second: "2-digit",
-	month: "long",
-	day: "numeric",
-	year: "numeric",
-});
+const pad2 = (value: number) => String(value).padStart(2, "0");
 
 /**
- * Exact, timezone-explicit timestamp for market text, e.g.
- * "10:09:35 PM IST on December 8, 2026". Independent of the server timezone;
- * sub-second precision is kept rather than dropped.
+ * Exact UTC timestamp for market text, 24-hour clock, e.g.
+ * "16:39:35 UTC on December 8, 2026". Built from the UTC fields, so it is
+ * independent of the server timezone and locale; sub-second precision is kept
+ * rather than dropped.
  */
 export const formatObservationTime = (date: Date) => {
-	const parts = Object.fromEntries(
-		observationTimeFormatter
-			.formatToParts(date)
-			.map((part) => [part.type, part.value]),
-	);
 	const ms = date.getUTCMilliseconds();
 	const seconds =
-		ms === 0 ? parts.second : `${parts.second}.${String(ms).padStart(3, "0")}`;
+		ms === 0
+			? pad2(date.getUTCSeconds())
+			: `${pad2(date.getUTCSeconds())}.${String(ms).padStart(3, "0")}`;
 
-	return `${parts.hour}:${parts.minute}:${seconds} ${parts.dayPeriod} ${OBSERVATION_TIME_ZONE_LABEL} on ${parts.month} ${parts.day}, ${parts.year}`;
+	return `${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}:${seconds} UTC on ${OBSERVATION_MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
 };
 
 const DRAFT_QUESTION = /^at the 10-minute mark,?\s+will\s+([^?\s].*?)[?\s]*$/is;
@@ -254,8 +255,9 @@ const RELATIVE_CHECKPOINT = /the 10-minute (?:mark|checkpoint)/gi;
 export const parseCheckpointDraftQuestion = (question: string) =>
 	question.trim().match(DRAFT_QUESTION)?.[1]?.trim() || null;
 
+// Also matches the earlier "10:09:35 PM IST" form: stored markets keep their text.
 const OBSERVATION_TIME_SUFFIX =
-	/\s+at \d{1,2}:\d{2}:\d{2}(?:\.\d+)? [AP]M [A-Z]+ on [A-Za-z]+ \d{1,2}, \d{4}(?=\?*\s*$)/;
+	/\s+at \d{1,2}:\d{2}:\d{2}(?:\.\d+)?(?: [AP]M)? [A-Z]+ on [A-Za-z]+ \d{1,2}, \d{4}(?=\?*\s*$)/;
 
 /** A stored question without its observation timestamp ("Will X?"). */
 export const stripObservationTime = (question: string) =>

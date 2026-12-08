@@ -1,6 +1,10 @@
 "use client";
 
-import { formatMarketQuestion, MarketCountdown } from "@phix/shared";
+import {
+	formatMarketQuestion,
+	formatUtcDateTime,
+	MarketCountdown,
+} from "@phix/shared";
 import { useMarketData } from "@web/app/_hooks/useMarketData";
 import { useEffect, useState } from "react";
 
@@ -70,11 +74,7 @@ const MarketHeader = ({
 
 	const config = statusConfig[effectiveStatus];
 
-	const formattedExpiry = new Intl.DateTimeFormat("en-IN", {
-		dateStyle: "medium",
-		timeStyle: "short",
-		timeZone: "Asia/Kolkata",
-	}).format(expiry);
+	const formattedExpiry = formatUtcDateTime(expiry);
 
 	const isViewerMarket = marketType === "viewer_count";
 
@@ -119,7 +119,7 @@ const MarketHeader = ({
 			<p className="text-muted mt-2 text-sm font-semibold tracking-wider uppercase">
 				{effectiveStatus === "resolved"
 					? "Market resolved"
-					: `${effectiveStatus === "active" ? "Ends on" : "Expired on"}: ${formattedExpiry} IST`}
+					: `${effectiveStatus === "active" ? "Trading closes" : "Trading closed"}: ${formattedExpiry}`}
 			</p>
 		</div>
 	);

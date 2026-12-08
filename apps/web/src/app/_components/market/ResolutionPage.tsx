@@ -1,6 +1,6 @@
 "use client";
 
-import { formatMarketQuestion } from "@phix/shared";
+import { formatMarketQuestion, formatUtcDateTime } from "@phix/shared";
 import { api } from "@web/trpc/react";
 import Link from "next/link";
 import {
@@ -125,21 +125,8 @@ const LABEL = "text-xs font-bold uppercase tracking-[0.14em] text-muted";
 
 const PROSE = "break-words whitespace-pre-wrap text-sm leading-7 text-soft";
 
-const dateFormatter = new Intl.DateTimeFormat("en-IN", {
-	dateStyle: "medium",
-	timeStyle: "medium",
-	timeZone: "Asia/Kolkata",
-});
-
-const formatDate = (value: Date | string | null | undefined) => {
-	if (!value) return "—";
-
-	const date = new Date(value);
-
-	return Number.isNaN(date.getTime())
-		? "—"
-		: `${dateFormatter.format(date)} IST`;
-};
+const formatDate = (value: Date | string | null | undefined) =>
+	value ? formatUtcDateTime(value) : "—";
 
 const outcomeClassName = (outcome: string | null | undefined) =>
 	outcome === "YES"

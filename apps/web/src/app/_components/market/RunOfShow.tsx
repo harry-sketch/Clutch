@@ -1,5 +1,6 @@
 "use client";
 
+import { formatUtcDateTime } from "@phix/shared";
 import { useEffect, useState } from "react";
 
 interface Props {
@@ -18,11 +19,6 @@ const formatOffset = (ms: number) => {
 
 	return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
 };
-
-const clockFormatter = new Intl.DateTimeFormat("en-IN", {
-	timeStyle: "short",
-	timeZone: "Asia/Kolkata",
-});
 
 /**
  * Broadcast "run of show": the market's checkpoint timeline, derived from
@@ -121,7 +117,7 @@ const RunOfShow = ({
 											: "text-white"
 								}`}
 								dateTime={new Date(row.at).toISOString()}
-								title={`${clockFormatter.format(row.at)} IST`}
+								title={formatUtcDateTime(row.at)}
 							>
 								{isCurrent ? (
 									<>

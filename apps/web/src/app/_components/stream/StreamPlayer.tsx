@@ -3,10 +3,18 @@ import type { TPlatform } from "@phix/shared";
 interface Props {
 	platform: TPlatform;
 	identifier: string;
+	/** Sizing of the player box; defaults to the stream page layout. */
+	className?: string;
 }
 
-const StreamPlayer: React.FC<Props> = ({ identifier, platform }) => (
-	<div className="relative flex aspect-video shrink-0 items-center justify-center overflow-hidden bg-black lg:aspect-auto lg:max-h-[55vh] lg:min-h-0 lg:flex-1">
+const StreamPlayer: React.FC<Props> = ({
+	identifier,
+	platform,
+	className = "aspect-video lg:aspect-auto lg:max-h-[55vh] lg:min-h-0 lg:flex-1",
+}) => (
+	<div
+		className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-black ${className}`}
+	>
 		{platform === "youtube" ? (
 			<iframe
 				allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

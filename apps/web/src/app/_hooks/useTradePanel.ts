@@ -29,7 +29,7 @@ export const useTradePanel = (marketPda: string) => {
 
 	const debouncedAmount = useDebounce(amount, 500);
 
-	const { address, ready, authenticated, login, isConnected } = usePhixWallet();
+	const { address, ready, connect, isConnected } = usePhixWallet();
 
 	const {
 		data: balance,
@@ -201,8 +201,7 @@ export const useTradePanel = (marketPda: string) => {
 	const getButtonLabel = () => {
 		if (!isActive) return "Trading closed";
 		if (!ready) return "Loading wallet...";
-		if (!authenticated) return "Connect Wallet";
-		if (!isConnected) return "Connecting wallet...";
+		if (!isConnected) return "Connect Wallet";
 		if (isPending) return "Processing...";
 		if (isBalanceLoading) return "Fetching balance...";
 
@@ -218,15 +217,15 @@ export const useTradePanel = (marketPda: string) => {
 	};
 
 	const isTradeDisabled =
-		!ready || !isActive || isError || isPending || (authenticated && !canTrade);
+		!ready || !isActive || isError || isPending || (isConnected && !canTrade);
 
 	const handleAction = () => {
 		if (isTradeDisabled || expiryTime === null || Date.now() >= expiryTime) {
 			return;
 		}
 
-		if (!authenticated) {
-			login();
+		if (!isConnected) {
+			connect();
 			return;
 		}
 

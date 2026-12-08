@@ -1,3 +1,4 @@
+import { formatUtcDateTime } from "@phix/shared";
 import { BASE_URL, type TMarketView } from "@/types";
 import { getDisplayStatus } from "../../../utils";
 
@@ -77,15 +78,7 @@ const MarketCard: React.FC<Props> = ({ marketData }) => {
                   {isActive ? "Trading closes" : "Trading closed"}
                 </span>
                 <span className="text-accent font-bold tabular-nums">
-                  {new Date(expiresAt).toLocaleString("en-IN", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                    hour12: true,
-                    timeZoneName: "short",
-                  })}
+                  {formatUtcDateTime(expiresAt)}
                 </span>
               </p>
 

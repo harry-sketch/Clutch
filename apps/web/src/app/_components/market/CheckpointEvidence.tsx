@@ -1,5 +1,6 @@
 "use client";
 
+import { formatUtcDateTime } from "@phix/shared";
 import type { RouterOutputs } from "@web/trpc/react";
 import { FiCamera, FiInfo, FiUsers } from "react-icons/fi";
 
@@ -11,21 +12,8 @@ const SECTION = "min-w-0 bg-surface p-5 sm:p-6";
 
 const LABEL = "text-xs font-bold uppercase tracking-[0.14em] text-muted";
 
-const timeFormatter = new Intl.DateTimeFormat("en-IN", {
-	dateStyle: "medium",
-	timeStyle: "medium",
-	timeZone: "Asia/Kolkata",
-});
-
-const formatTime = (value: Date | string | null | undefined) => {
-	if (!value) return "—";
-
-	const date = new Date(value);
-
-	return Number.isNaN(date.getTime())
-		? "—"
-		: `${timeFormatter.format(date)} IST`;
-};
+const formatTime = (value: Date | string | null | undefined) =>
+	value ? formatUtcDateTime(value) : "—";
 
 const formatCount = (value: number | null) =>
 	value === null ? "—" : value.toLocaleString("en-US");
