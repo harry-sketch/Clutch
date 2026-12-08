@@ -2,6 +2,7 @@ import { createTRPCRouter, protectedProcedure } from "@web/server/api/trpc";
 import z from "zod";
 import { verifyWalletOwnership } from "../../auth/verify-wallet";
 import { getClaimsByWallet } from "../../modules/claims/claim.repository";
+import { getMyBets } from "../../modules/portfolio/my-bets.service";
 import {
 	getMarketWisePositions,
 	getPortfolioPositions,
@@ -139,6 +140,22 @@ export const portfolioRouter = createTRPCRouter({
 						}
 					: null,
 			}));
+		}),
+
+	/**
+	 * Bets for the My bets page, grouped live → awaiting result → settled.
+	 * Reuses the portfolio position logic; amounts are already in USDC.
+	 */
+	getMyBets: protectedProcedure
+		.input(
+			z.object({
+				walletAddress: z.string().min(1),
+			}),
+		)
+		.query(async ({ ctx, input }) => {
+			await verifyWalletOwnership(ctx.userId, input.walletAddress);
+
+			return await getMyBets(input.walletAddress);
 		}),
 
 	getTransactionHistory: protectedProcedure
