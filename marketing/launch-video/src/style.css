@@ -1,0 +1,57 @@
+@import "@fontsource/anton/latin-400.css";
+@import "@fontsource/barlow-condensed/latin-500.css";
+@import "@fontsource/barlow-condensed/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-700.css";
+@import "tailwindcss";
+
+/*
+ * Broadcast design language, copied from apps/web/src/styles/globals.css so
+ * the product snippets in the video use the exact same tokens and classes.
+ */
+@theme {
+	--font-sans:
+		"Barlow Condensed", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
+	--font-display: "Anton", Impact, "Arial Narrow", sans-serif;
+
+	--text-xs: 0.8125rem;
+	--text-xs--line-height: 1.2rem;
+	--text-sm: 0.9375rem;
+	--text-sm--line-height: 1.375rem;
+	--text-base: 1.0625rem;
+	--text-base--line-height: 1.5rem;
+
+	--color-page: #070b16;
+	--color-surface: #141c33;
+	--color-surface-2: #1b2544;
+	--color-line: #1e2742;
+	--color-line-strong: #2c3a63;
+	--color-muted: #8fa0c8;
+	--color-soft: #c9d3ec;
+
+	--color-live: #e5232f;
+	--color-live-ink: #ff6b74;
+	--color-accent: #f5d90a;
+	--color-yes: #1f9d55;
+	--color-yes-ink: #4fd18b;
+	--color-no: #c2410c;
+	--color-no-ink: #fb8a4c;
+	--color-viewers: #2f5bd3;
+	--color-viewers-ink: #86a6ff;
+}
+
+@layer base {
+	* {
+		box-sizing: border-box;
+	}
+
+	body {
+		margin: 0;
+		font-family: var(--font-sans);
+		font-weight: 500;
+		color: #ffffff;
+	}
+}
+
+@utility clip-slant {
+	clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
+}
