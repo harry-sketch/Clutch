@@ -2,7 +2,13 @@
 
 import type { IMarketView } from "@phix/shared";
 import { useEffect, useState } from "react";
-import { FiBarChart2, FiCheckCircle, FiClock } from "react-icons/fi";
+import {
+	FiAlertTriangle,
+	FiBarChart2,
+	FiCheckCircle,
+	FiClock,
+	FiLoader,
+} from "react-icons/fi";
 import MarketCard from "./MarketCard";
 
 type TMarketTab = "active" | "expired" | "resolved";
@@ -28,11 +34,41 @@ const emptyStates = {
 	},
 };
 
+/** Broadcast-style placeholder with the same footprint as a MarketCard. */
+const MarketCardSkeleton = () => (
+	<div aria-hidden="true" className="flex shrink-0 animate-pulse flex-col">
+		<div className="flex items-end justify-between gap-2">
+			<div className="bg-line h-7 w-16" />
+			<div className="bg-line mb-1 h-4 w-24" />
+		</div>
+		<div className="flex flex-col gap-2 bg-white/90 px-3.5 py-3">
+			<div className="bg-line-strong h-5 w-full" />
+			<div className="bg-line-strong h-5 w-3/4" />
+		</div>
+		<div className="bg-line h-11" />
+		<div className="bg-surface h-11" />
+	</div>
+);
+
 interface Props {
 	marketView: IMarketView[];
+	/**
+	 * Markets are being created for this stream: the Active tab shows
+	 * placeholders and this live status line until they arrive.
+	 */
+	pending?: { label: string } | null;
+	/** Market creation failed or gave up (shown in the Active tab). */
+	failureMessage?: string | null;
 }
 
-const PredictionSidebar: React.FC<Props> = ({ marketView }) => {
+/** Placeholders shown while markets are created (one per market a round usually opens). */
+const PENDING_CARDS = 2;
+
+const PredictionSidebar: React.FC<Props> = ({
+	marketView,
+	pending = null,
+	failureMessage = null,
+}) => {
 	const [activeTab, setActiveTab] = useState<TMarketTab>("active");
 	const [now, setNow] = useState<number | null>(null);
 
@@ -59,6 +95,13 @@ const PredictionSidebar: React.FC<Props> = ({ marketView }) => {
 	const flteredMarkets = allMarkets[activeTab];
 
 	const EmptyIcon = emptyStates[activeTab].icon;
+
+	// Show the Active tab while markets are being created.
+	const isPending = pending !== null;
+
+	useEffect(() => {
+		if (isPending) setActiveTab("active");
+	}, [isPending]);
 
 	useEffect(() => {
 		setNow(Date.now());
@@ -89,13 +132,56 @@ const PredictionSidebar: React.FC<Props> = ({ marketView }) => {
 						onClick={() => setActiveTab(title.toLowerCase() as TMarketTab)}
 						type="button"
 					>
-						{title} ({length})
+						{title}{" "}
+						{title === "Active" && pending ? (
+							<FiLoader
+								aria-label="Creating markets"
+								className="inline size-3.5 align-[-2px] motion-safe:animate-spin"
+							/>
+						) : (
+							`(${length})`
+						)}
 					</button>
 				))}
 			</div>
 
 			<div className="bg-page flex min-h-0 flex-1 scrollbar-thin [scrollbar-color:#2c3a63_transparent] flex-col gap-6 overflow-y-auto overscroll-contain p-4">
-				{flteredMarkets.length > 0 ? (
+				{activeTab === "active" && failureMessage && !pending && (
+					<p
+						className="bg-live flex shrink-0 items-start gap-2 p-3 text-sm leading-snug font-semibold text-white"
+						role="alert"
+					>
+						<FiAlertTriangle aria-hidden="true" className="mt-0.5 shrink-0" />
+						{failureMessage}
+					</p>
+				)}
+
+				{activeTab === "active" && pending ? (
+					<>
+						<p
+							aria-live="polite"
+							className="text-accent flex shrink-0 items-center gap-2 text-sm font-bold tracking-[0.12em] uppercase"
+							role="status"
+						>
+							<FiLoader
+								aria-hidden="true"
+								className="shrink-0 motion-safe:animate-spin"
+							/>
+							{pending.label}
+						</p>
+
+						{activeMarkets.map((market) => (
+							<MarketCard key={market.id} market={market} now={now} />
+						))}
+
+						{Array.from(
+							{ length: Math.max(1, PENDING_CARDS - activeMarkets.length) },
+							(_, index) => `pending-${index}`,
+						).map((key) => (
+							<MarketCardSkeleton key={key} />
+						))}
+					</>
+				) : flteredMarkets.length > 0 ? (
 					flteredMarkets.map((market) => (
 						<MarketCard key={market.id} market={market} now={now} />
 					))

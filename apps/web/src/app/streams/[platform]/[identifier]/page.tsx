@@ -1,8 +1,10 @@
 import type { IMarketView, TPlatform } from "@phix/shared";
 import PredictionSidebar from "@web/app/_components/market/PredictionSidebar";
 import StreamDetails from "@web/app/_components/stream/StreamDetails";
+import { StreamGenerationProvider } from "@web/app/_components/stream/StreamGeneration";
 import StreamInsights from "@web/app/_components/stream/StreamInsights";
 import StreamPlayer from "@web/app/_components/stream/StreamPlayer";
+import StreamPredictionSidebar from "@web/app/_components/stream/StreamPredictionSidebar";
 import StreamRounds from "@web/app/_components/stream/StreamRounds";
 import { isYoutubeVideoId } from "@web/lib/youtube";
 import { getYoutubeVideoInfo } from "@web/server/modules/discovery/youtube-discovery.service";
@@ -44,7 +46,7 @@ export default async function StreamPage({ params }: Props) {
 		resolutionSource: m.resolutionSource,
 	}));
 
-	return (
+	const content = (
 		<div className="flex min-h-0 w-full flex-col text-white lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col p-3 sm:p-5 lg:overflow-hidden">
 				<div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:overflow-hidden xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -69,15 +71,26 @@ export default async function StreamPage({ params }: Props) {
 							}}
 							viewers={videoInfo?.viewers}
 						/>
-						{isYoutubeVideo && (
-							<StreamRounds isLive={videoInfo?.isLive} videoId={identifier} />
-						)}
+						{isYoutubeVideo && <StreamRounds isLive={videoInfo?.isLive} />}
 						{stream && <StreamInsights streamId={stream.id} />}
 					</section>
 
-					<PredictionSidebar marketView={marketView} />
+					{isYoutubeVideo ? (
+						<StreamPredictionSidebar marketView={marketView} />
+					) : (
+						<PredictionSidebar marketView={marketView} />
+					)}
 				</div>
 			</div>
 		</div>
+	);
+
+	// Both columns share the round-creation state after "Start markets".
+	return isYoutubeVideo ? (
+		<StreamGenerationProvider videoId={identifier}>
+			{content}
+		</StreamGenerationProvider>
+	) : (
+		content
 	);
 }

@@ -1,10 +1,6 @@
 "use client";
 
-import { usePhixWallet } from "@web/app/_hooks/usePhixWallet";
-import { api, type RouterOutputs } from "@web/trpc/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
 import {
 	FiAlertTriangle,
 	FiArrowRight,
@@ -13,20 +9,19 @@ import {
 	FiEyeOff,
 	FiLoader,
 	FiPlay,
+	FiRotateCw,
 	FiUsers,
 } from "react-icons/fi";
-
-type TRound = RouterOutputs["round"]["getByStream"]["rounds"][number];
-type TRoundMarket = TRound["markets"][number];
-type TStartResult = RouterOutputs["round"]["start"];
+import {
+	type TGenerationFailure,
+	type TRound,
+	type TRoundMarket,
+	useStreamGeneration,
+} from "./StreamGeneration";
 
 /** Must match VISUAL_CAPTURE_UNAVAILABLE_NOTE in the rounds service. */
 const VISUAL_CAPTURE_UNAVAILABLE_NOTE = "visual capture unavailable";
 
-const FAST_POLL_MS = 3_000;
-const SLOW_POLL_MS = 15_000;
-/** After a start, keep showing "Generating" this long even before the round row exists. */
-const START_GRACE_MS = 20_000;
 /** With auto rounds, the next round starts right at the checkpoint. */
 const NEXT_ROUND_GRACE_MS = 90_000;
 const RECENT_ROUNDS = 5;
@@ -127,7 +122,13 @@ const RoundNotes = ({ round }: { round: TRound }) => {
 	return null;
 };
 
-const GeneratingState = ({ label }: { label: string }) => (
+const GeneratingState = ({
+	title,
+	label,
+}: {
+	title: string;
+	label: string;
+}) => (
 	<div className="bg-page flex items-center gap-4 p-4" role="status">
 		<FiLoader
 			aria-hidden="true"
@@ -136,143 +137,124 @@ const GeneratingState = ({ label }: { label: string }) => (
 
 		<div className="flex flex-col gap-0.5">
 			<span className="font-display text-xl leading-tight text-white uppercase">
+				{title}
+			</span>
+			<span
+				aria-live="polite"
+				className="text-accent text-sm font-bold tracking-[0.12em] uppercase"
+			>
 				{label}
 			</span>
 			<span className="text-muted text-sm leading-snug">
-				Capturing the stream, writing questions and opening markets on-chain.
 				This takes about a minute.
 			</span>
 		</div>
 	</div>
 );
 
+const StartButton = ({
+	authenticated,
+	disabled,
+	failure,
+	now,
+	onStart,
+	starting,
+}: {
+	authenticated: boolean;
+	disabled: boolean;
+	failure: TGenerationFailure | null;
+	now: number;
+	onStart: () => void;
+	starting: boolean;
+}) => {
+	const retryInSecs = failure
+		? Math.max(0, Math.ceil((failure.retryAt - now) / 1000))
+		: 0;
+
+	const Icon = starting ? FiLoader : failure ? FiRotateCw : FiPlay;
+
+	const label = starting
+		? "Starting…"
+		: !authenticated
+			? "Log in to start markets"
+			: failure
+				? retryInSecs > 0
+					? `Retry in ${formatCountdown(retryInSecs * 1000)}`
+					: "Retry"
+				: "Start markets";
+
+	return (
+		<button
+			aria-busy={starting}
+			className="bg-accent text-page disabled:hover:bg-accent flex min-h-12 cursor-pointer items-center justify-center gap-2 px-5 text-base font-bold tracking-[0.12em] uppercase transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+			disabled={disabled || starting || retryInSecs > 0}
+			onClick={onStart}
+			type="button"
+		>
+			<Icon
+				aria-hidden="true"
+				className={starting ? "motion-safe:animate-spin" : undefined}
+			/>
+			{label}
+		</button>
+	);
+};
+
 interface Props {
-	videoId: string;
 	/** False when YouTube says the video is not live (no start button then). */
 	isLive?: boolean | null;
 }
 
-const StreamRounds: React.FC<Props> = ({ videoId, isLive }) => {
-	const router = useRouter();
-	const { ready, authenticated, login } = usePhixWallet();
-	const [now, setNow] = useState(() => Date.now());
-	const [startedAt, setStartedAt] = useState<number | null>(null);
-	const [result, setResult] = useState<TStartResult | null>(null);
-	const [error, setError] = useState<string | null>(null);
+const StreamRounds: React.FC<Props> = ({ isLive }) => {
+	const generation = useStreamGeneration();
 
-	useEffect(() => {
-		const intervalId = setInterval(() => setNow(Date.now()), 1000);
-		return () => clearInterval(intervalId);
-	}, []);
+	if (!generation) return null;
 
-	const startPending = startedAt !== null && now - startedAt < START_GRACE_MS;
+	const {
+		now,
+		status,
+		rounds,
+		latest,
+		generating,
+		phaseLabel,
+		starting,
+		failure,
+		result,
+		error,
+		ready,
+		authenticated,
+		start,
+	} = generation;
 
-	const status = api.round.webStatus.useQuery(
-		{ videoId },
-		{
-			refetchInterval: (query) =>
-				query.state.data?.generating || startPending
-					? FAST_POLL_MS
-					: SLOW_POLL_MS,
-		},
-	);
+	// A round still being created (or one that produced nothing) has no
+	// trading window to count down yet.
+	const current =
+		generation.current &&
+		generation.current.status !== "creating" &&
+		generation.current.markets.length > 0
+			? generation.current
+			: null;
 
-	const rounds = api.round.getByStream.useQuery(
-		{ platform: "youtube", identifier: videoId, limit: RECENT_ROUNDS + 1 },
-		{
-			refetchInterval: (query) =>
-				status.data?.generating ||
-				startPending ||
-				query.state.data?.rounds[0]?.status === "creating"
-					? FAST_POLL_MS
-					: SLOW_POLL_MS,
-		},
-	);
-
-	const utils = api.useUtils();
-
-	const start = api.round.start.useMutation({
-		onSuccess: async (data) => {
-			setResult(data);
-
-			if (data.status === "started" || data.status === "generating") {
-				setStartedAt(Date.now());
-			}
-
-			await Promise.all([
-				utils.round.webStatus.invalidate({ videoId }),
-				utils.round.getByStream.invalidate(),
-			]);
-		},
-		onError: (mutationError) => {
-			setError(
-				mutationError.data?.code === "UNAUTHORIZED"
-					? "Please log in again to start markets."
-					: "Couldn't start markets. Please try again.",
-			);
-		},
-	});
-
-	const latest = rounds.data?.rounds[0] ?? null;
-	const current = rounds.data?.current ?? null;
-
-	const generating =
-		start.isPending ||
-		status.data?.generating === true ||
-		latest?.status === "creating" ||
-		(startPending && !current);
-
-	// Refresh the server-rendered market list once a round's markets exist.
-	const lastMarketCount = useRef<number | null>(null);
-	const marketCount =
-		rounds.data?.rounds.reduce((sum, round) => sum + round.markets.length, 0) ??
-		null;
-
-	useEffect(() => {
-		if (marketCount === null) return;
-
-		if (
-			lastMarketCount.current !== null &&
-			marketCount > lastMarketCount.current
-		) {
-			router.refresh();
-		}
-
-		lastMarketCount.current = marketCount;
-	}, [marketCount, router]);
-
-	const autoRounds = status.data?.autoRounds ?? true;
+	const autoRounds = status?.autoRounds ?? true;
 
 	const nextRoundComing =
 		!current &&
 		!generating &&
 		autoRounds &&
-		status.data?.tracked === true &&
+		status?.tracked === true &&
 		latest !== null &&
+		latest.status !== "creating" &&
 		now - latest.checkpointAt.getTime() < NEXT_ROUND_GRACE_MS;
 
-	const offline =
-		!generating && !current && status.data?.offlineRetryAt != null;
+	const offline = !generating && !current && status?.offlineRetryAt != null;
 
 	const blocked = result?.status === "blocked" ? result : null;
-
-	const onStart = () => {
-		setError(null);
-		setResult(null);
-
-		if (!authenticated) {
-			login();
-			return;
-		}
-
-		start.mutate({ videoId });
-	};
 
 	const tradingClosesAt = current?.markets.length
 		? Math.min(...current.markets.map((market) => market.expiresAt.getTime()))
 		: null;
 
-	const pastRounds = (rounds.data?.rounds ?? [])
+	const pastRounds = (rounds?.rounds ?? [])
 		.filter((round) => round.id !== current?.id && round.status !== "creating")
 		.slice(0, RECENT_ROUNDS);
 
@@ -323,7 +305,7 @@ const StreamRounds: React.FC<Props> = ({ videoId, isLive }) => {
 						</ul>
 					)}
 
-					{autoRounds && status.data?.tracked && (
+					{autoRounds && status?.tracked && (
 						<p className="text-muted text-sm">
 							Round {current.roundNumber + 1} starts at the checkpoint (
 							{formatClock(current.checkpointAt)}) while people are watching or
@@ -333,14 +315,18 @@ const StreamRounds: React.FC<Props> = ({ videoId, isLive }) => {
 				</div>
 			) : generating ? (
 				<GeneratingState
-					label={
+					label={phaseLabel}
+					title={
 						latest?.status === "creating" && latest.roundNumber > 1
-							? `Generating round ${latest.roundNumber}…`
-							: "Generating markets…"
+							? `Generating round ${latest.roundNumber}`
+							: "Generating markets"
 					}
 				/>
 			) : nextRoundComing ? (
-				<GeneratingState label="Next round starting…" />
+				<GeneratingState
+					label="Reading the stream…"
+					title="Next round starting"
+				/>
 			) : (
 				<div className="flex flex-col gap-3">
 					{isLive === false ? (
@@ -351,6 +337,14 @@ const StreamRounds: React.FC<Props> = ({ videoId, isLive }) => {
 							/>
 							This video isn't live right now, so no new markets can start. Pick
 							a stream that's on air from the home page.
+						</p>
+					) : failure ? (
+						<p
+							className="bg-live flex items-start gap-2 p-3 text-sm leading-snug font-semibold text-white"
+							role="alert"
+						>
+							<FiAlertTriangle aria-hidden="true" className="mt-0.5 shrink-0" />
+							{failure.message}
 						</p>
 					) : offline ? (
 						<p className="bg-page text-soft flex items-start gap-2 p-3 text-sm leading-snug">
@@ -371,18 +365,17 @@ const StreamRounds: React.FC<Props> = ({ videoId, isLive }) => {
 					)}
 
 					{isLive !== false && (
-						<button
-							className="bg-accent text-page flex min-h-12 cursor-pointer items-center justify-center gap-2 px-5 text-base font-bold tracking-[0.12em] uppercase transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
-							disabled={!ready || start.isPending}
-							onClick={onStart}
-							type="button"
-						>
-							<FiPlay aria-hidden="true" />
-							{authenticated ? "Start markets" : "Log in to start markets"}
-						</button>
+						<StartButton
+							authenticated={authenticated}
+							disabled={!ready}
+							failure={failure}
+							now={now}
+							onStart={start}
+							starting={starting}
+						/>
 					)}
 
-					{!status.data?.viewerMarketsAvailable && status.data && (
+					{status && !status.viewerMarketsAvailable && (
 						<p className="text-muted text-xs">
 							Viewer-count markets are off on this server; rounds use visual
 							markets only.
