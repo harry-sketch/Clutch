@@ -62,6 +62,27 @@ globalForGeneration.generatingStreams = generatingStreams;
 
 export const JPEG_DATA_URL_PREFIX = "data:image/jpeg;base64,";
 
+/**
+ * Runs `fn` while holding the stream's generation lock (the one manual and
+ * chat-triggered generation take), so automatic rounds and manual
+ * generation never create markets for one stream at the same time. Null,
+ * without running `fn`, when the lock is already held.
+ */
+export const withGenerationLock = async <T>(
+	streamId: string,
+	fn: () => Promise<T>,
+): Promise<T | null> => {
+	if (generatingStreams.has(streamId)) return null;
+
+	generatingStreams.add(streamId);
+
+	try {
+		return await fn();
+	} finally {
+		generatingStreams.delete(streamId);
+	}
+};
+
 /** Current screen for the market agent: server capture, else recent extension frames. */
 const captureBaselineFrames = async (
 	stream: NonNullable<Awaited<ReturnType<typeof findStreamKeyById>>>,
@@ -364,13 +385,25 @@ const lastAutoGeneration: Map<string, number> =
 
 globalForGeneration.lastAutoGeneration = lastAutoGeneration;
 
-export const autoGenerateInsights = async (streamId: string) => {
-	// Automatic rounds own automatic generation; never stack a second,
-	// chat-triggered market on a stream (no double creation).
-	if (isAutoRoundsEnabled()) {
-		return null;
-	}
+/**
+ * Chat analysis only, no markets: what chat-triggered generation does while
+ * automatic rounds own market creation. Keeps stream insights fresh on the
+ * same cadence as before, whether or not frames exist or visual generation
+ * is backed off. Does not take the generation lock (it creates nothing).
+ */
+const refreshChatInsights = async (streamId: string) => {
+	const result = await app.invoke({
+		streamId,
+		existingMarkets: [],
+		baselineFrames: [],
+	});
 
+	await upsertStreamInsights({ streamId, analysis: result.analysis });
+
+	return { analysis: result.analysis, markets: [] as TCreatedMarket[] };
+};
+
+export const autoGenerateInsights = async (streamId: string) => {
 	if (generatingStreams.has(streamId)) {
 		return null;
 	}
@@ -382,6 +415,20 @@ export const autoGenerateInsights = async (streamId: string) => {
 		Date.now() - lastAttempt < AUTO_GENERATION_COOLDOWN
 	) {
 		return null;
+	}
+
+	// Automatic rounds own automatic market creation (no double creation);
+	// chat-triggered generation keeps refreshing insights only.
+	if (isAutoRoundsEnabled()) {
+		const messages = await getRecentChatMessages(streamId, MIN_CHAT_MESSAGES);
+
+		if (messages.length < MIN_CHAT_MESSAGES) {
+			return null;
+		}
+
+		lastAutoGeneration.set(streamId, Date.now());
+
+		return await refreshChatInsights(streamId);
 	}
 
 	generatingStreams.add(streamId);

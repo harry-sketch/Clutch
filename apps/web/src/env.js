@@ -11,7 +11,8 @@ export const env = createEnv({
 		PHIX_AUTO_RESOLUTION_ENABLED: z.enum(["true", "false"]).default("false"),
 		// Automatic back-to-back checkpoint market rounds for tracked streams.
 		// On by default; "false" turns it fully off (behaviour as before rounds).
-		// When on it replaces the chat-gated PHIX_AUTO_INSIGHTS_ENABLED path.
+		// When on, rounds create automatic markets and the chat-gated
+		// PHIX_AUTO_INSIGHTS_ENABLED path only refreshes chat insights.
 		PHIX_AUTO_ROUNDS_ENABLED: z.enum(["true", "false"]).default("true"),
 		SOLANA_PRIVATE_KEY: z.string(),
 		OPENAI_API_KEY: z.string(),

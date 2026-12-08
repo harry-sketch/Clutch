@@ -166,14 +166,25 @@ export const selectTrackedStreams = <T extends TInterestCandidate>(
 		.slice(0, config.maxTrackedStreams);
 };
 
-/** Liveness from whatever evidence exists: a live viewer reading or a live frame. */
+/**
+ * Liveness before the server funds markets, from trusted evidence only: the
+ * YouTube Data API reading (authoritative either way) or a frame the server
+ * captured itself. Frames uploaded by an extension are never proof of
+ * liveness (they are only baseline material), so a client cannot keep an
+ * offline stream spending liquidity.
+ */
 export const isStreamLive = ({
 	viewerStatus,
-	framesCaptured,
+	serverFramesCaptured,
 }: {
 	viewerStatus: "live" | "not_live" | "unavailable" | "skipped";
-	framesCaptured: boolean;
-}) => viewerStatus === "live" || framesCaptured;
+	serverFramesCaptured: boolean;
+}) => {
+	if (viewerStatus === "live") return true;
+	if (viewerStatus === "not_live") return false;
+
+	return serverFramesCaptured;
+};
 
 /** Shared on-chain end time (unix seconds) for every market of a round. */
 export const roundTradingEndSecs = (
@@ -190,6 +201,55 @@ export const roundTradingEndSecs = (
  */
 export const alignedDurationSecs = (targetEndSecs: number, nowSecs: number) =>
 	Math.max(CHECKPOINT_TRADING_DURATION_SECS, targetEndSecs - nowSecs);
+
+/**
+ * Duration that still ends exactly at the round's shared end time, or null
+ * when creation ran past the alignment budget: such a market would end later
+ * than the others and need a capture of its own, so it is not created.
+ */
+export const remainingAlignedDurationSecs = (
+	targetEndSecs: number,
+	nowSecs: number,
+) => {
+	const remaining = targetEndSecs - nowSecs;
+
+	return remaining >= CHECKPOINT_TRADING_DURATION_SECS ? remaining : null;
+};
+
+export type TCheckpointEvidenceKind = "viewer" | "frames";
+
+/**
+ * True when the checkpoint scheduler should leave a round market's
+ * checkpoint to the rounds scheduler (whose next-round capture is also this
+ * round's evidence). Ownership is per evidence kind: a viewer read that has
+ * finished (recorded or failed) hands viewer markets back at once, even
+ * while a slow frame capture is still running, and everything is handed
+ * back `checkpointHandoffMs` after the checkpoint unless that kind's
+ * capture is under way.
+ */
+export const isCheckpointLeftToRounds = (
+	market: {
+		roundId: string | null;
+		observeAt: Date | null;
+		marketType: string;
+	},
+	now: Date,
+	deps: {
+		enabled: boolean;
+		isCapturing: (roundId: string, kind: TCheckpointEvidenceKind) => boolean;
+	},
+	config: Pick<TRoundsConfig, "checkpointHandoffMs"> = ROUNDS_CONFIG,
+) => {
+	if (!market.roundId || !market.observeAt || !deps.enabled) return false;
+
+	const kind: TCheckpointEvidenceKind =
+		market.marketType === "viewer_count" ? "viewer" : "frames";
+
+	return (
+		deps.isCapturing(market.roundId, kind) ||
+		now.getTime() < market.observeAt.getTime() + config.checkpointHandoffMs
+	);
+};
 
 /** Worst-case spend of one round: 1 viewer market + the maximum visual markets. */
 export const roundWorstCaseCost = (

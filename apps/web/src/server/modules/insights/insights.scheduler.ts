@@ -11,14 +11,6 @@ const globalForScheduler = globalThis as typeof globalThis & {
 export const startInsightsScheduler = () => {
 	if (env.PHIX_AUTO_INSIGHTS_ENABLED !== "true") return;
 
-	// Automatic rounds replace chat-triggered generation (no double creation).
-	if (isAutoRoundsEnabled()) {
-		console.info(
-			"[insights] Scheduler not started: PHIX_AUTO_ROUNDS_ENABLED takes over automatic generation",
-		);
-		return;
-	}
-
 	if (globalForScheduler.insightsScheduler) return;
 
 	let isRunning = false;
@@ -43,4 +35,12 @@ export const startInsightsScheduler = () => {
 	);
 
 	console.info("[insights] Scheduler started");
+
+	// With automatic rounds on, this scheduler refreshes chat insights only;
+	// rounds own automatic market creation (see autoGenerateInsights).
+	if (isAutoRoundsEnabled()) {
+		console.info(
+			"[insights] Chat insights only: automatic rounds create the markets",
+		);
+	}
 };

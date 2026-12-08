@@ -17,10 +17,12 @@ import {
 } from "../src/server/modules/rounds/rounds.config";
 import {
 	alignedDurationSecs,
+	isCheckpointLeftToRounds,
 	isStreamLive,
 	isWalletFunded,
 	pickRoundVisualDrafts,
 	planNextRound,
+	remainingAlignedDurationSecs,
 	roundCheckpoint,
 	roundTradingEndSecs,
 	roundWorstCaseCost,
@@ -170,6 +172,22 @@ test("alignment: every market of a round ends at the same on-chain second", () =
 		CHECKPOINT_TRADING_DURATION_SECS,
 	);
 
+	// Past the budget a market is not created at all (it would end later
+	// than the others and need its own capture).
+	for (const delay of [0, 7, ROUNDS_CONFIG.creationAlignBudgetSecs]) {
+		assert.equal(
+			start + delay + (remainingAlignedDurationSecs(end, start + delay) ?? 0),
+			end,
+		);
+	}
+	assert.equal(
+		remainingAlignedDurationSecs(
+			end,
+			start + ROUNDS_CONFIG.creationAlignBudgetSecs + 1,
+		),
+		null,
+	);
+
 	// Same end time -> same checkpoint -> one capture settles all markets.
 	const observeAt = computeObserveAt(new Date(end * 1000));
 	assert.equal(observeAt.getTime(), (end + 60) * 1000);
@@ -233,23 +251,20 @@ test("tracking: streams found offline are skipped and free their slot", () => {
 	);
 });
 
-test("tracking: live from a viewer reading or a live capture", () => {
-	assert.equal(
-		isStreamLive({ viewerStatus: "live", framesCaptured: false }),
-		true,
-	);
-	assert.equal(
-		isStreamLive({ viewerStatus: "skipped", framesCaptured: true }),
-		true,
-	);
-	assert.equal(
-		isStreamLive({ viewerStatus: "not_live", framesCaptured: false }),
-		false,
-	);
-	assert.equal(
-		isStreamLive({ viewerStatus: "unavailable", framesCaptured: false }),
-		false,
-	);
+test("liveness: trusted evidence only (YouTube reading or server capture)", () => {
+	const live = (
+		viewerStatus: Parameters<typeof isStreamLive>[0]["viewerStatus"],
+		serverFramesCaptured: boolean,
+	) => isStreamLive({ viewerStatus, serverFramesCaptured });
+
+	assert.equal(live("live", false), true);
+	assert.equal(live("skipped", true), true);
+	assert.equal(live("unavailable", true), true);
+	assert.equal(live("not_live", false), false);
+	assert.equal(live("unavailable", false), false);
+	assert.equal(live("skipped", false), false);
+	// YouTube saying not_live wins over any frame.
+	assert.equal(live("not_live", true), false);
 });
 
 const attempt = (minutesAgo: number, visualMarketCount: number) => ({
@@ -516,6 +531,79 @@ test("wallet guard: rounds being created reserve their worst-case spend", () => 
 	assert.equal(isWalletFunded(balance, 2), true);
 	assert.equal(isWalletFunded(balance, 3), false);
 	assert.equal(isWalletFunded({ sol: 0.25, mockUSDC: 1_000 }, 1), false);
+});
+
+test("checkpoint hand-off: viewer and frame ownership are separate", () => {
+	const observeAt = at(10 * MIN);
+	const viewer = { roundId: "r1", observeAt, marketType: "viewer_count" };
+	const visual = { roundId: "r1", observeAt, marketType: "visual_checkpoint" };
+	const afterHandoff = at(10 * MIN + ROUNDS_CONFIG.checkpointHandoffMs);
+	const capturing =
+		(...kinds: ("viewer" | "frames")[]) =>
+		(_roundId: string, kind: "viewer" | "frames") =>
+			kinds.includes(kind);
+
+	// Inside the hand-off delay the rounds scheduler owns both kinds.
+	for (const market of [viewer, visual]) {
+		assert.equal(
+			isCheckpointLeftToRounds(market, at(10 * MIN + 1_000), {
+				enabled: true,
+				isCapturing: capturing(),
+			}),
+			true,
+		);
+	}
+
+	// A slow frame capture still running: the viewer read already finished
+	// (recorded or failed), so viewer markets go back to the fallback.
+	const framesOnly = { enabled: true, isCapturing: capturing("frames") };
+	assert.equal(
+		isCheckpointLeftToRounds(viewer, afterHandoff, framesOnly),
+		false,
+	);
+	assert.equal(
+		isCheckpointLeftToRounds(visual, afterHandoff, framesOnly),
+		true,
+	);
+
+	const viewerOnly = { enabled: true, isCapturing: capturing("viewer") };
+	assert.equal(
+		isCheckpointLeftToRounds(viewer, afterHandoff, viewerOnly),
+		true,
+	);
+	assert.equal(
+		isCheckpointLeftToRounds(visual, afterHandoff, viewerOnly),
+		false,
+	);
+
+	// Nothing under way: the fallback takes both.
+	const idle = { enabled: true, isCapturing: capturing() };
+	assert.equal(isCheckpointLeftToRounds(viewer, afterHandoff, idle), false);
+	assert.equal(isCheckpointLeftToRounds(visual, afterHandoff, idle), false);
+});
+
+test('flag "false": the checkpoint scheduler handles every market as before', () => {
+	const off = {
+		enabled: isAutoRoundsFlagOn("false"),
+		isCapturing: () => true,
+	};
+
+	assert.equal(
+		isCheckpointLeftToRounds(
+			{ roundId: "r1", observeAt: at(10 * MIN), marketType: "viewer_count" },
+			at(10 * MIN),
+			off,
+		),
+		false,
+	);
+	assert.equal(
+		isCheckpointLeftToRounds(
+			{ roundId: null, observeAt: at(10 * MIN), marketType: "viewer_count" },
+			at(10 * MIN),
+			{ enabled: true, isCapturing: () => true },
+		),
+		false,
+	);
 });
 
 test('flag "false": the tick is a no-op and touches nothing', async () => {

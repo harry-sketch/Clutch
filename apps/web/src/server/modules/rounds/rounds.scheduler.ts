@@ -15,9 +15,23 @@ const globalForScheduler = globalThis as typeof globalThis & {
  * only considers streams with an interest signal inside the 30-minute window
  * (capped at 5), so old streams in the database never start rounds.
  */
+const MIGRATION_MISSING =
+	"[rounds] Database migration 0013 (stream_rounds, markets.round_id) has not been applied. Every market query needs it, whether or not rounds are enabled: run `bun run db:migrate` and restart.";
+
 export const startRoundsScheduler = () => {
 	if (!isAutoRoundsEnabled()) {
 		console.info("[rounds] Disabled (PHIX_AUTO_ROUNDS_ENABLED=false)");
+
+		// The schema change is needed by this build regardless of the flag;
+		// say so plainly instead of leaving only failing market queries.
+		void isRoundsSchemaReady()
+			.then((ready) => {
+				if (!ready) console.error(MIGRATION_MISSING);
+			})
+			.catch((error: unknown) =>
+				console.error("[rounds] Schema check failed", error),
+			);
+
 		return;
 	}
 
@@ -41,9 +55,7 @@ export const startRoundsScheduler = () => {
 				schemaReady = await isRoundsSchemaReady();
 
 				if (!schemaReady) {
-					console.error(
-						"[rounds] Not started: database migration 0013 (stream_rounds) has not been applied. Run `bun run db:migrate` and restart.",
-					);
+					console.error(`${MIGRATION_MISSING} Automatic rounds not started.`);
 					stop();
 					return;
 				}

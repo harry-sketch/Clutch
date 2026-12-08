@@ -3,6 +3,7 @@ import {
 	JPEG_DATA_URL_PREFIX,
 	type TBaselineFrame,
 	VISUAL_RESOLUTION_SOURCE,
+	withGenerationLock,
 } from "../../agents";
 import { app } from "../../agents/workflow";
 import { getWalletBalance } from "../../solana/balance";
@@ -21,17 +22,19 @@ import {
 import { upsertStreamInsights } from "../insights/stream-insights.repository";
 import {
 	buildViewerMarket,
+	freeCheckpointSlots,
 	isWithinCheckpointWindow,
 	MIN_BASELINE_VIEWERS,
 	stripObservationTime,
 } from "../market/checkpoint";
 import { recordObservedViewers } from "../market/checkpoint.repository";
+import { getMarketsByStreamId } from "../market/market.repository";
 import { ROUNDS_CONFIG } from "./rounds.config";
 import {
-	alignedDurationSecs,
 	isStreamLive,
 	isWalletFunded,
 	pickRoundVisualDrafts,
+	remainingAlignedDurationSecs,
 	roundTradingEndSecs,
 	shouldAttemptVisual,
 	type TRoundPlan,
@@ -107,19 +110,74 @@ type TRoundCapture = {
 	viewer: TViewerReading | null;
 };
 
-/** One capture per round start: live frames and the viewer reading, in parallel. */
+/** Records a live viewer reading on the previous round's viewer markets (first write wins). */
+const recordPreviousRoundViewers = async (
+	previousRoundId: string,
+	reading: Extract<TViewerReading, { status: "live" }>,
+) => {
+	const previousMarkets = await getRoundCheckpointMarkets(previousRoundId);
+
+	for (const market of previousMarkets) {
+		if (
+			market.marketType === "viewer_count" &&
+			market.observeAt &&
+			isWithinCheckpointWindow(reading.readAt, market.observeAt)
+		) {
+			await recordObservedViewers(market.id, reading.viewers, reading.readAt);
+		}
+	}
+};
+
+/**
+ * One capture per round start: live frames and the viewer reading, in
+ * parallel. For a chained round the viewer reading is recorded as the
+ * previous round's checkpoint as soon as it arrives, and each evidence kind
+ * is handed back to the checkpoint scheduler the moment its own capture
+ * finishes without evidence, so a slow frame capture never holds up a
+ * viewer retry (and vice versa).
+ */
 const captureRoundMoment = async (
 	stream: TRoundCandidate,
+	previousRoundId: string | null,
 ): Promise<TRoundCapture> => {
+	const readViewers = async () => {
+		try {
+			const reading =
+				stream.platform === "youtube" && isViewerCountAvailable()
+					? await getConcurrentViewers(stream.identifier)
+					: null;
+
+			if (previousRoundId && reading?.status === "live") {
+				try {
+					await recordPreviousRoundViewers(previousRoundId, reading);
+				} catch (error) {
+					console.error("[rounds] Failed to record checkpoint viewers", {
+						previousRoundId,
+						error,
+					});
+				}
+			}
+
+			return reading;
+		} finally {
+			// Recorded or failed: either way the checkpoint scheduler may retry now.
+			if (previousRoundId) state.settling.viewer.delete(previousRoundId);
+		}
+	};
+
 	const [frames, viewer] = await Promise.all([
 		captureLiveFrames({
 			platform: stream.platform,
 			identifier: stream.identifier,
 			count: ROUNDS_CONFIG.baselineFrameCount,
+		}).then((result) => {
+			if (!result.ok && previousRoundId) {
+				state.settling.frames.delete(previousRoundId);
+			}
+
+			return result;
 		}),
-		stream.platform === "youtube" && isViewerCountAvailable()
-			? getConcurrentViewers(stream.identifier)
-			: Promise.resolve(null),
+		readViewers(),
 	]);
 
 	return { serverFrames: frames.ok ? frames.frames : [], viewer };
@@ -127,9 +185,10 @@ const captureRoundMoment = async (
 
 /**
  * Settles the previous round with this round's capture: stores the frames as
- * its checkpoint evidence and records the viewer reading. Returns the viewer
- * count actually recorded at that checkpoint (first write wins), so the new
- * round's baseline is exactly the previous round's observed value.
+ * its checkpoint evidence (the viewer reading was recorded as soon as it
+ * arrived). Returns the viewer count actually recorded at that checkpoint
+ * (first write wins), so the new round's baseline is exactly the previous
+ * round's observed value.
  */
 const settlePreviousRound = async (
 	previousRoundId: string,
@@ -156,20 +215,9 @@ const settlePreviousRound = async (
 
 	await insertMarketFrames(frameRows);
 
-	const viewer = capture.viewer;
 	const viewerMarkets = previousMarkets.filter(
 		(market) => market.marketType === "viewer_count" && market.observeAt,
 	);
-
-	for (const market of viewerMarkets) {
-		if (
-			viewer?.status === "live" &&
-			market.observeAt &&
-			isWithinCheckpointWindow(viewer.readAt, market.observeAt)
-		) {
-			await recordObservedViewers(market.id, viewer.viewers, viewer.readAt);
-		}
-	}
 
 	const settledViewers =
 		viewerMarkets.length > 0
@@ -283,7 +331,10 @@ const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 	// Another tick or instance owns this round.
 	if (!claim) return;
 
-	if (previousRoundId) state.settlingRounds.add(previousRoundId);
+	if (previousRoundId) {
+		state.settling.viewer.add(previousRoundId);
+		state.settling.frames.add(previousRoundId);
+	}
 
 	const counts = { visual: 0, viewer: 0 };
 	let visualAttempted = false;
@@ -291,12 +342,14 @@ const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 	let released = false;
 
 	try {
-		const capture = await captureRoundMoment(stream);
+		const capture = await captureRoundMoment(stream, previousRoundId);
 		const baselineFrames = toBaselineFrames(stream, capture);
 
+		// Extension frames may still serve as baseline material, never as
+		// proof that the stream is live.
 		const live = isStreamLive({
 			viewerStatus: capture.viewer?.status ?? "skipped",
-			framesCaptured: baselineFrames.length > 0,
+			serverFramesCaptured: capture.serverFrames.length > 0,
 		});
 
 		if (!live) {
@@ -346,7 +399,7 @@ const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 			});
 		}
 
-		if (previousRoundId) state.settlingRounds.delete(previousRoundId);
+		if (previousRoundId) state.settling.frames.delete(previousRoundId);
 
 		const baselineAt =
 			capture.serverFrames[0]?.capturedAt ??
@@ -385,77 +438,122 @@ const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 			note = "visual generation backed off";
 		}
 
-		// Every market of the round ends at the same on-chain second, so the
-		// next round's single capture settles all of them.
-		const targetEndSecs = roundTradingEndSecs(nowSecs());
+		const notes = note ? [note] : [];
 
-		const create = async (
-			args: Omit<
-				Parameters<typeof createCheckpointMarket>[0],
-				"streamId" | "durationSecs" | "roundId"
-			>,
-		) => {
-			const created = await createCheckpointMarket({
-				...args,
-				streamId: stream.streamId,
-				durationSecs: alignedDurationSecs(targetEndSecs, nowSecs()),
-				roundId: claim.id,
-			});
-
-			if (created) {
-				await extendRoundCheckpoint(claim.id, new Date(created.observeAt));
-			}
-
-			return created;
-		};
-
-		if (viewerBaseline && viewerBaseline.viewers >= MIN_BASELINE_VIEWERS) {
-			const viewerMarket = buildViewerMarket(
-				viewerBaseline.viewers,
-				ROUNDS_CONFIG.viewerGrowthThresholdBps,
+		// Under the generation lock shared with manual generation: the
+		// one-open-market-per-type rule holds across manual and automatic
+		// markets, checked and acted on without a concurrent creation.
+		const createMarkets = async () => {
+			// The previous round's markets reached their checkpoint (this round
+			// starts at it), so only manual or other open markets take a slot.
+			const slots = freeCheckpointSlots(
+				await getMarketsByStreamId(stream.streamId),
+				new Date(),
 			);
 
-			try {
-				const created = await create({
-					market: viewerMarket,
-					marketType: "viewer_count",
-					baselineViewers: viewerBaseline.viewers,
-					targetViewers: viewerMarket.targetViewers,
-				});
+			if (!slots.viewer) notes.push("viewer slot taken by an open market");
+			if (!slots.visual) notes.push("visual slot taken by an open market");
 
-				if (created) counts.viewer += 1;
-			} catch (error) {
-				console.error("[rounds] Viewer market creation failed", {
+			// Every market of the round ends at the same on-chain second, so the
+			// next round's single capture settles all of them.
+			const targetEndSecs = roundTradingEndSecs(nowSecs());
+
+			const create = async (
+				args: Omit<
+					Parameters<typeof createCheckpointMarket>[0],
+					"streamId" | "durationSecs" | "roundId"
+				>,
+			) => {
+				const durationSecs = remainingAlignedDurationSecs(
+					targetEndSecs,
+					nowSecs(),
+				);
+
+				// Too late to end with the others: it would need its own capture.
+				if (durationSecs === null) {
+					console.warn("[rounds] Skipping market: past the alignment budget", {
+						streamId: stream.streamId,
+						roundId: claim.id,
+						question: args.market.question,
+					});
+					notes.push("market skipped: creation past the alignment budget");
+					return null;
+				}
+
+				const created = await createCheckpointMarket({
+					...args,
 					streamId: stream.streamId,
-					error,
+					durationSecs,
+					roundId: claim.id,
 				});
+
+				if (created) {
+					await extendRoundCheckpoint(claim.id, new Date(created.observeAt));
+				}
+
+				return created;
+			};
+
+			if (
+				slots.viewer &&
+				viewerBaseline &&
+				viewerBaseline.viewers >= MIN_BASELINE_VIEWERS
+			) {
+				const viewerMarket = buildViewerMarket(
+					viewerBaseline.viewers,
+					ROUNDS_CONFIG.viewerGrowthThresholdBps,
+				);
+
+				try {
+					const created = await create({
+						market: viewerMarket,
+						marketType: "viewer_count",
+						baselineViewers: viewerBaseline.viewers,
+						targetViewers: viewerMarket.targetViewers,
+					});
+
+					if (created) counts.viewer += 1;
+				} catch (error) {
+					console.error("[rounds] Viewer market creation failed", {
+						streamId: stream.streamId,
+						error,
+					});
+				}
 			}
-		}
 
-		for (const draft of drafts) {
-			if (counts.visual >= ROUNDS_CONFIG.maxVisualMarketsPerRound) break;
+			for (const draft of slots.visual ? drafts : []) {
+				if (counts.visual >= ROUNDS_CONFIG.maxVisualMarketsPerRound) break;
 
-			try {
-				const created = await create({
-					market: {
+				try {
+					const created = await create({
+						market: {
+							question: draft.question,
+							onChainName: draft.onChainName,
+							resolutionCriteria: draft.resolutionCriteria,
+							resolutionSource: VISUAL_RESOLUTION_SOURCE,
+						},
+						marketType: "visual_checkpoint",
+						baselineFrames,
+					});
+
+					if (created) counts.visual += 1;
+				} catch (error) {
+					console.error("[rounds] Visual market creation failed", {
+						streamId: stream.streamId,
 						question: draft.question,
-						onChainName: draft.onChainName,
-						resolutionCriteria: draft.resolutionCriteria,
-						resolutionSource: VISUAL_RESOLUTION_SOURCE,
-					},
-					marketType: "visual_checkpoint",
-					baselineFrames,
-				});
-
-				if (created) counts.visual += 1;
-			} catch (error) {
-				console.error("[rounds] Visual market creation failed", {
-					streamId: stream.streamId,
-					question: draft.question,
-					error,
-				});
+						error,
+					});
+				}
 			}
+
+			return true;
+		};
+
+		if (!(await withGenerationLock(stream.streamId, createMarkets))) {
+			notes.push("manual generation in progress");
 		}
+
+		note = notes.length > 0 ? notes.join("; ") : null;
 
 		console.info("[rounds] Round started", {
 			streamId: stream.streamId,
@@ -471,7 +569,10 @@ const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 			viewerMarkets: counts.viewer,
 		});
 	} finally {
-		if (previousRoundId) state.settlingRounds.delete(previousRoundId);
+		if (previousRoundId) {
+			state.settling.viewer.delete(previousRoundId);
+			state.settling.frames.delete(previousRoundId);
+		}
 
 		// Spending changes the balance; re-read it before the next round.
 		if (counts.visual + counts.viewer > 0) state.wallet = null;

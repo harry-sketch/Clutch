@@ -9,7 +9,7 @@ import {
 } from "../capture/frame.repository";
 import { captureLiveFrames, toDataUrl } from "../capture/frame-capture";
 import { getConcurrentViewers } from "../capture/youtube-viewers";
-import { ROUNDS_CONFIG } from "../rounds/rounds.config";
+import { isCheckpointLeftToRounds } from "../rounds/rounds.logic";
 import {
 	isAutoRoundsEnabled,
 	isRoundCheckpointBeingCaptured,
@@ -109,24 +109,20 @@ type TDue = Awaited<ReturnType<typeof getDueCheckpointMarkets>>[number];
 /**
  * With automatic rounds, the next round's start captures a round's checkpoint
  * (one capture: evidence for this round, baseline for the next). This
- * scheduler steps in only as a fallback: when that capture is not under way
- * `checkpointHandoffMs` after the checkpoint (stream no longer tracked,
- * wallet low, ...).
+ * scheduler steps in only as a fallback (see `isCheckpointLeftToRounds`).
  */
 const isLeftToRounds = (
-	market: { roundId: string | null; observeAt: Date | null },
+	market: {
+		roundId: string | null;
+		observeAt: Date | null;
+		marketType: string;
+	},
 	now: Date,
-) => {
-	if (!market.roundId || !market.observeAt || !isAutoRoundsEnabled()) {
-		return false;
-	}
-
-	return (
-		isRoundCheckpointBeingCaptured(market.roundId) ||
-		now.getTime() <
-			market.observeAt.getTime() + ROUNDS_CONFIG.checkpointHandoffMs
-	);
-};
+) =>
+	isCheckpointLeftToRounds(market, now, {
+		enabled: isAutoRoundsEnabled(),
+		isCapturing: isRoundCheckpointBeingCaptured,
+	});
 
 /**
  * Collects checkpoint evidence for every market whose checkpoint window is

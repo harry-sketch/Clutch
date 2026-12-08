@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "../src/server/db";
-import { chatMessages, streams } from "../src/server/db/schema";
+import { chatMessages, markets, streams } from "../src/server/db/schema";
 import {
 	claimRound,
 	extendRoundCheckpoint,
@@ -61,6 +61,51 @@ try {
 	assert.equal(latest?.roundNumber, 1);
 	assert.equal(latest?.observeAt?.getTime(), late.getTime());
 	console.log("ok   round checkpoint = latest market checkpoint");
+
+	// A restart between a market insert and the round update: the round row
+	// has no (or an older) checkpoint, the persisted market decides.
+	const roundR = await claimRound({
+		streamId: stream.id,
+		roundNumber: 99,
+		startsAt,
+		chainedFromRoundId: null,
+	});
+	assert.ok(roundR);
+	assert.equal(
+		(await getLatestRounds([stream.id])).get(stream.id)?.observeAt,
+		null,
+	);
+	const marketObserveAt = new Date(startsAt.getTime() + 620_000);
+	await db.insert(markets).values({
+		streamId: stream.id,
+		question: "verify rounds",
+		onChainName: "verify rounds",
+		resolutionCriteria: "verify",
+		resolutionSource: "verify",
+		marketId: "0",
+		marketPda: `verify-${randomUUID()}`,
+		signature: "verify",
+		marketType: "viewer_count",
+		expiresAt: new Date(marketObserveAt.getTime() - 60_000),
+		observeAt: marketObserveAt,
+		roundId: roundR.id,
+	});
+	assert.equal(
+		(await getLatestRounds([stream.id])).get(stream.id)?.observeAt?.getTime(),
+		marketObserveAt.getTime(),
+	);
+	await extendRoundCheckpoint(roundR.id, early);
+	assert.equal(
+		(await getLatestRounds([stream.id])).get(stream.id)?.observeAt?.getTime(),
+		marketObserveAt.getTime(),
+	);
+	await db.delete(markets).where(eq(markets.roundId, roundR.id));
+	await releaseRoundClaim(roundR.id);
+	assert.equal(
+		(await getLatestRounds([stream.id])).get(stream.id)?.roundNumber,
+		1,
+	);
+	console.log("ok   round checkpoint derived from persisted markets");
 
 	const round2 = await claimRound({
 		streamId: stream.id,

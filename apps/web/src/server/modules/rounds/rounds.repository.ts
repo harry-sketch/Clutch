@@ -64,10 +64,18 @@ const roundSummary = {
 	streamId: streamRounds.streamId,
 	roundNumber: streamRounds.roundNumber,
 	startsAt: streamRounds.startsAt,
-	observeAt: streamRounds.observeAt,
+	// The round's own checkpoint or its latest persisted market checkpoint,
+	// whichever is later: a restart between a market insert and the round
+	// update must not let the next round start before that market's checkpoint.
+	// Spelled out: Drizzle drops table prefixes in a single-table select list,
+	// which would make the subquery's columns resolve to `markets`.
+	observeAt:
+		sql<Date | null>`greatest("stream_rounds"."observe_at", (select max(round_market.observe_at) from markets round_market where round_market.round_id = "stream_rounds"."id"))`.mapWith(
+			streamRounds.observeAt,
+		),
 };
 
-/** Latest round (highest number) per stream. */
+/** Latest round (highest number) per stream, with its effective checkpoint. */
 export const getLatestRounds = async (streamIds: string[]) => {
 	const latest = new Map<string, TRoundSummary>();
 
