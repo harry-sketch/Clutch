@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, publicProcedure } from "@web/server/api/trpc";
 import z from "zod";
 import {
+	getLiveMarkets,
 	getMarketByPda,
 	getMarketPriceHistory,
 	getMarketsByStreamId,
@@ -33,6 +34,10 @@ export const marketRouter = createTRPCRouter({
 
 			return await getMarketsByStreamId(stream.id);
 		}),
+
+	getLive: publicProcedure.query(async () => {
+		return await getLiveMarkets();
+	}),
 
 	getOnChainMarket: publicProcedure
 		.input(z.object({ marketPda: z.string() }))
