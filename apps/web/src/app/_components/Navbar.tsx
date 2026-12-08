@@ -67,10 +67,12 @@ export const Navbar = () => {
 		<header className="sticky top-0 z-50 w-full shrink-0 border-b border-zinc-800 bg-[#09090b]">
 			<div className="flex h-14 items-center justify-between px-4 sm:h-16 sm:px-6">
 				<Link
-					className="text-xl font-black tracking-tight text-emerald-400 sm:text-2xl"
+					className="flex items-center gap-2 text-xl font-black tracking-tight text-emerald-400 sm:text-2xl"
 					href="/"
 				>
-					PHIX.ai
+					{/* biome-ignore lint/performance/noImgElement: static SVG logo */}
+					<img alt="" className="size-7 sm:size-8" src="/logo.svg" />
+					Clutch
 				</Link>
 
 				<nav className="flex items-center gap-3 sm:gap-6">

@@ -6,6 +6,7 @@ import {
 } from "@web/server/api/trpc";
 import z from "zod";
 import { autoGenerateInsights, generateInsights } from "../../agents";
+import { getMarketAnalysis } from "../../modules/assistant/assistant.repository";
 import { analyzeMarket } from "../../modules/assistant/assistant.service";
 import { getStreamInsights } from "../../modules/insights/stream-insights.repository";
 import { findStream } from "../../modules/stream/stream.repository";
@@ -16,6 +17,12 @@ export const aiRouter = createTRPCRouter({
 		.input(z.object({ marketId: z.string().uuid() }))
 		.mutation(async ({ input }) => {
 			return analyzeMarket(input.marketId);
+		}),
+
+	getMarketAnalysis: publicProcedure
+		.input(z.object({ marketId: z.string().uuid() }))
+		.query(async ({ input }) => {
+			return getMarketAnalysis(input.marketId);
 		}),
 
 	generateInsights: publicProcedure

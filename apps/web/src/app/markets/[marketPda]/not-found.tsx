@@ -9,8 +9,8 @@ const NotFound = () => (
 		<h1 className="text-xl font-semibold text-zinc-100">Stream not found</h1>
 
 		<p className="mt-2 max-w-sm text-sm leading-relaxed text-zinc-400">
-			This stream hasn't been indexed by Phix yet. Predictions will appear once
-			the stream is available.
+			This stream hasn't been indexed by Clutch yet. Predictions will appear
+			once the stream is available.
 		</p>
 
 		<div className="mt-5 rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-2 text-xs text-zinc-200">

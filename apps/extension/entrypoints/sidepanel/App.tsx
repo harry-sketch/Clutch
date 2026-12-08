@@ -243,7 +243,7 @@ function App() {
 
       <footer className="mt-auto border-t border-zinc-800 pt-4 text-center">
         <p className="text-[10px] tracking-widest text-zinc-200">
-          PHIX · SIMULATION MODE
+          CLUTCH · SIMULATION MODE
         </p>
       </footer>
     </main>

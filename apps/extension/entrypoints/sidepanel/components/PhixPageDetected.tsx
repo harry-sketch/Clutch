@@ -8,7 +8,7 @@ const PhixPageDetected = () => (
 
     <div className="flex flex-col gap-2">
       <h2 className="text-base font-semibold text-zinc-100">
-        You're already on Phix
+        You're already on Clutch
       </h2>
 
       <p className="text-xs leading-relaxed text-zinc-400">

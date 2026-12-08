@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { FiAlertCircle, FiAlertTriangle, FiRefreshCw } from "react-icons/fi";
 import { HiOutlineSparkles } from "react-icons/hi2";
 import { api, type RouterOutputs } from "../../../trpc/react";
 import { usePhixWallet } from "../../_hooks/usePhixWallet";
 import MarketFactor from "./MarketFactor";
 
-export type TAnalysis = RouterOutputs["ai"]["analyzeMarket"];
+export type TAnalysis = RouterOutputs["ai"]["analyzeMarket"]["analysis"];
 export type TFactor = TAnalysis["supportingYes"][number];
 
 interface Props {
@@ -30,11 +29,17 @@ const qualityStyles = {
 const MarketAssistant = ({ marketId }: Props) => {
 	const { ready, authenticated, login } = usePhixWallet();
 
-	const [analysis, setAnalysis] = useState<TAnalysis | null>(null);
+	const utils = api.useUtils();
+
+	const { data: saved, isLoading } = api.ai.getMarketAnalysis.useQuery({
+		marketId,
+	});
 
 	const { mutate, isPending, isError } = api.ai.analyzeMarket.useMutation({
-		onSuccess: setAnalysis,
+		onSuccess: (data) => utils.ai.getMarketAnalysis.setData({ marketId }, data),
 	});
+
+	const analysis = saved?.analysis;
 
 	const analyze = () => {
 		if (isPending) return;
@@ -57,17 +62,17 @@ const MarketAssistant = ({ marketId }: Props) => {
 
 					<div>
 						<h2 className="text-lg leading-tight font-semibold">
-							Phix Market Assistant
+							Clutch Market Assistant
 						</h2>
 
 						<p className="text-xs text-zinc-500">Market intelligence</p>
 					</div>
 				</div>
 
-				{analysis && (
+				{saved && (
 					<div className="flex items-center gap-3">
 						<span className="text-xs text-zinc-500">
-							Analyzed {formatTime(analysis.analyzedAt)}
+							Last updated {formatTime(saved.updatedAt)}
 						</span>
 
 						<button
@@ -82,7 +87,7 @@ const MarketAssistant = ({ marketId }: Props) => {
 								size={12}
 							/>
 
-							{isPending ? "Analyzing..." : "Refresh analysis"}
+							{isPending ? "Analyzing..." : "Refresh Analysis"}
 						</button>
 					</div>
 				)}
@@ -189,7 +194,7 @@ const MarketAssistant = ({ marketId }: Props) => {
 						</div>
 					</div>
 				</>
-			) : isPending ? (
+			) : isPending || isLoading ? (
 				<div className="flex animate-pulse flex-col gap-4">
 					<div className="flex flex-col gap-2">
 						<div className="h-3 w-full rounded bg-zinc-800" />
@@ -234,7 +239,9 @@ const MarketAssistant = ({ marketId }: Props) => {
 					>
 						<HiOutlineSparkles size={16} />
 
-						{ready && !authenticated ? "Sign in to analyze" : "Analyze Market"}
+						{ready && !authenticated
+							? "Sign in to analyze"
+							: "Generate Analysis"}
 					</button>
 				</div>
 			)}

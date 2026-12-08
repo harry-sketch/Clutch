@@ -69,7 +69,7 @@ const PortfolioPage = () => {
 			)}
 
 			<footer className="mt-10 border-t border-zinc-800 py-6 text-center">
-				<p className="text-xs text-zinc-600">Powered by Phix.ai</p>
+				<p className="text-xs text-zinc-600">Powered by Clutch</p>
 
 				<p className="mt-2 text-xs text-zinc-600">P&L excludes network fees</p>
 			</footer>

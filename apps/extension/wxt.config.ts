@@ -19,11 +19,11 @@ export default defineConfig({
   },
 
   manifest: {
-    name: "Phix",
+    name: "Clutch",
     description:
-      "Real-time livestream insights and simulated prediction markets.",
+      "AI-powered prediction markets for livestreams. Watch, predict, and participate.",
     action: {
-      default_title: "Open Phix",
+      default_title: "Open Clutch",
     },
     host_permissions: [
       "*://*.youtube.com/*",

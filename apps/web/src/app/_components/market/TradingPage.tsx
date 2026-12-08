@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getMarketByPda } from "../../../server/modules/market/market.repository";
 import { getMarketResolution } from "../../../server/modules/market/resolution.repository";
-// import MarketAssistant from "./MarketAssistant";
+import MarketAssistant from "./MarketAssistant";
 import { MarketChart } from "./MarketChart";
 import MarketHeader from "./MarketHeader";
 import ResolutionDetails from "./ResolutionDetails";
@@ -33,8 +33,7 @@ const TradingPage: React.FC<Props> = async ({ marketPda }) => {
 				<section className="flex min-h-0 min-w-0 flex-col gap-4 lg:overflow-y-auto">
 					<MarketChart marketPda={marketPda} />
 
-					{/* TODO: Re-enable Market Assistant after database persistence is implemented (deferred until after the hackathon). */}
-					{/* <MarketAssistant key={marketData.id} marketId={marketData.id} /> */}
+					<MarketAssistant key={marketData.id} marketId={marketData.id} />
 
 					<ResolutionDetails
 						resolutionCriteria={marketData.resolutionCriteria}

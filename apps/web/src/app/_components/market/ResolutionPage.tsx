@@ -232,7 +232,7 @@ const ResolutionPage = ({ marketPda }: Props) => {
 	if (error?.data?.code === "NOT_FOUND") {
 		return (
 			<Message
-				description="No Phix market exists for this address."
+				description="No Clutch market exists for this address."
 				title="Market not found"
 			/>
 		);

@@ -7,9 +7,14 @@ import { Geist } from "next/font/google";
 import { PrivyProviderWrapper } from "./_providers/PrivyProvider";
 
 export const metadata: Metadata = {
-	title: "Phix.ai",
-	description: "Predict the next moment.",
-	icons: [{ rel: "icon", url: "/favicon.ico" }],
+	applicationName: "Clutch",
+	title: "Clutch — Predict What Happens Next",
+	description:
+		"AI-powered prediction markets for livestreams. Watch, predict, and participate.",
+	icons: [
+		{ rel: "icon", url: "/favicon.ico", sizes: "48x48" },
+		{ rel: "icon", url: "/logo.svg", type: "image/svg+xml" },
+	],
 };
 
 const geist = Geist({

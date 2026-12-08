@@ -13,7 +13,7 @@ import {
 	unique,
 	uuid,
 } from "drizzle-orm/pg-core";
-import type { TAnalysis } from "../agents/schemas";
+import type { TAnalysis, TAssistantAnalysis } from "../agents/schemas";
 
 export const createTable = pgTableCreator((name) => `web_${name}`);
 
@@ -372,6 +372,21 @@ export const marketResolutions = pgTable("market_resolutions", {
 	approvedAt: timestamp("approved_at", {
 		withTimezone: true,
 	}),
+	createdAt: timestamp("created_at", { withTimezone: true })
+		.defaultNow()
+		.notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true })
+		.defaultNow()
+		.notNull(),
+});
+
+export const marketAssistantAnalyses = pgTable("market_assistant_analyses", {
+	id: uuid("id").defaultRandom().primaryKey(),
+	marketId: uuid("market_id")
+		.notNull()
+		.unique()
+		.references(() => markets.id, { onDelete: "cascade" }),
+	analysis: jsonb("analysis").$type<TAssistantAnalysis>().notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true })
 		.defaultNow()
 		.notNull(),
