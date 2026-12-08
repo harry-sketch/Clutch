@@ -70,3 +70,17 @@ export const findStreamById = async (
 
 	return stream[0] ?? null;
 };
+
+export const findStreamKeyById = async (streamId: string) => {
+	const [stream] = await db
+		.select({
+			id: streams.id,
+			platform: streams.platform,
+			identifier: streams.identifier,
+		})
+		.from(streams)
+		.where(eq(streams.id, streamId))
+		.limit(1);
+
+	return stream ?? null;
+};

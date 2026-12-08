@@ -2,7 +2,11 @@ import type { IMarket } from "@phix/shared";
 import type { MarketAccount } from "@pm-amm/sdk";
 import { PublicKey } from "@solana/web3.js";
 import { pmAmmClient } from "./client";
-import { MAX_MARKET_NAME_BYTES, MIN_MARKET_DURATION } from "./constants";
+import {
+	MAX_MARKET_NAME_BYTES,
+	MIN_MARKET_DURATION,
+	MIN_VERIFIED_MARKET_DURATION,
+} from "./constants";
 
 export const createMarket = async (
 	name: string,
@@ -16,9 +20,12 @@ export const createMarket = async (
 		throw new Error("Invalid market name");
 	}
 
-	if (!Number.isInteger(durationSecs) || durationSecs < MIN_MARKET_DURATION) {
+	if (
+		!Number.isInteger(durationSecs) ||
+		durationSecs < MIN_VERIFIED_MARKET_DURATION
+	) {
 		throw new Error(
-			`Market duration must be at least ${MIN_MARKET_DURATION} seconds`,
+			`Market duration must be at least ${MIN_VERIFIED_MARKET_DURATION} seconds`,
 		);
 	}
 
@@ -54,7 +61,10 @@ export const getMarket = async (
 	return market ?? null;
 };
 
-export const prepareMarketParams = (market: IMarket) => {
+export const prepareMarketParams = (
+	market: Pick<IMarket, "onChainName">,
+	durationSecs: number = MIN_MARKET_DURATION,
+) => {
 	const name = market.onChainName.trim();
 	const nameBytes = Buffer.byteLength(name, "utf8");
 
@@ -64,7 +74,7 @@ export const prepareMarketParams = (market: IMarket) => {
 
 	return {
 		name,
-		durationSecs: MIN_MARKET_DURATION,
+		durationSecs,
 		initialPriceBps: 5000,
 		depositUsdc: 10,
 	};

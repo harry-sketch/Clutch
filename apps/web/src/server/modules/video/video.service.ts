@@ -1,6 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import { visionModel } from "../../agents/llm";
 import { app } from "../../agents/workflow";
+import { rememberExtensionFrames } from "../capture/recent-extension-frames";
+import { storeExtensionCheckpointFrames } from "../market/checkpoint.service";
 import {
 	completeObservationWindow,
 	findObservationWindow,
@@ -57,6 +59,20 @@ export const ingestVideoBatch = async (batch: TVideoBatchIngestion) => {
 			...acknowledgement,
 			status: window.status,
 		};
+	}
+
+	// Checkpoint markets: keep the newest frames as a fallback baseline and any
+	// frames inside an open checkpoint window as fallback evidence. Never
+	// blocks the existing observation flow.
+	rememberExtensionFrames(stream.id, batch.frames);
+
+	try {
+		await storeExtensionCheckpointFrames(stream.id, batch);
+	} catch (error) {
+		console.error("[video] failed to store checkpoint frames", {
+			windowId: window.id,
+			error,
+		});
 	}
 
 	try {

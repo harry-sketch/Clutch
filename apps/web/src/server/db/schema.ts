@@ -56,6 +56,22 @@ export const marketOutcomeEnum = pgEnum("market_outcome", [
 	"invalid",
 ]);
 
+export const marketTypeEnum = pgEnum("market_type", [
+	"legacy",
+	"visual_checkpoint",
+	"viewer_count",
+]);
+
+export const marketFrameKindEnum = pgEnum("market_frame_kind", [
+	"baseline",
+	"checkpoint",
+]);
+
+export const marketFrameSourceEnum = pgEnum("market_frame_source", [
+	"server",
+	"extension",
+]);
+
 export const sideEnum = pgEnum("side_enum", ["YES", "NO"]);
 
 export const typeEnum = pgEnum("type_enum", ["BUY", "SELL"]);
@@ -129,6 +145,18 @@ export const markets = pgTable(
 		marketPda: text("market_pda").notNull().unique(),
 		signature: text("signature").notNull(),
 		status: marketStatusEnum("status").notNull().default("active"),
+		// Existing rows default to "legacy" and keep the original
+		// "anything visible before the deadline" resolution flow.
+		marketType: marketTypeEnum("market_type").notNull().default("legacy"),
+		// Checkpoint markets: the single moment the market asks about.
+		// Trading closes earlier, at `expiresAt` (on-chain endTs).
+		observeAt: timestamp("observe_at", { withTimezone: true }),
+		baselineViewers: integer("baseline_viewers"),
+		targetViewers: integer("target_viewers"),
+		observedViewers: integer("observed_viewers"),
+		observedViewersAt: timestamp("observed_viewers_at", {
+			withTimezone: true,
+		}),
 		settlementSignature: text("settlement_signature"),
 		outcome: marketOutcomeEnum("outcome"),
 		expiresAt: timestamp("expires_at", {
@@ -152,6 +180,41 @@ export const markets = pgTable(
 	(table) => [
 		index("markets_stream_created_at_idx").on(table.streamId, table.createdAt),
 		index("markets_status_expires_at_idx").on(table.status, table.expiresAt),
+		index("markets_type_observe_at_idx").on(table.marketType, table.observeAt),
+	],
+);
+
+/**
+ * Frames captured for checkpoint markets: the baseline shown to the market
+ * generator and the checkpoint frames used for resolution.
+ *
+ * TODO: move image bytes to object storage; Postgres keeps them for now
+ * (a few ~50KB JPEGs per market).
+ */
+export const marketFrames = pgTable(
+	"market_frames",
+	{
+		id: uuid("id").defaultRandom().primaryKey(),
+		marketId: uuid("market_id")
+			.notNull()
+			.references(() => markets.id, { onDelete: "cascade" }),
+		kind: marketFrameKindEnum("kind").notNull(),
+		source: marketFrameSourceEnum("source").notNull(),
+		capturedAt: timestamp("captured_at", { withTimezone: true }).notNull(),
+		mimeType: text("mime_type").notNull(),
+		imageBase64: text("image_base64").notNull(),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+	},
+	(table) => [
+		unique("market_frames_market_kind_source_captured_unique").on(
+			table.marketId,
+			table.kind,
+			table.source,
+			table.capturedAt,
+		),
+		index("market_frames_market_kind_idx").on(table.marketId, table.kind),
 	],
 );
 

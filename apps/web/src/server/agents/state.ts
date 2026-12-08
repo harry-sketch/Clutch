@@ -13,6 +13,7 @@ import type { getMarketObservations } from "../modules/observation/observation.r
 import type {
 	TAnalysis,
 	TAssistantAnalysis,
+	TCheckpointMarketDraft,
 	TMarket,
 	TObservationResult,
 	TResolution,
@@ -23,6 +24,9 @@ export const phixState = Annotation.Root({
 	streamId: Annotation<string>(),
 	analysis: Annotation<TAnalysis>(),
 	markets: Annotation<TMarket["markets"]>(),
+	// Live frames captured at generation time, shown to the market agent.
+	baselineFrames: Annotation<{ dataUrl: string; capturedAt: string }[]>(),
+	checkpointMarkets: Annotation<TCheckpointMarketDraft[]>(),
 	stream: Annotation<TAiStreamType>(),
 	messages: Annotation<IChatMessage[]>(),
 	existingMarkets: Annotation<TMarket["markets"]>(),

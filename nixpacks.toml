@@ -1,0 +1,5 @@
+# Runtime tools for server-side checkpoint frame capture (apps/web
+# src/server/modules/capture/frame-capture.ts). Used only if the Railway
+# service builds with Nixpacks; Railpack services use railpack.json.
+[phases.setup]
+nixPkgs = ["...", "ffmpeg-headless", "yt-dlp"]

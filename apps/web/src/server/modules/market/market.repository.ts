@@ -31,6 +31,10 @@ export type TInsertMarket = {
 	marketId: string;
 	marketPda: string;
 	signature: string;
+	marketType?: "legacy" | "visual_checkpoint" | "viewer_count";
+	observeAt?: Date | null;
+	baselineViewers?: number | null;
+	targetViewers?: number | null;
 };
 
 export const RESOLUTION_GRACE_PERIOD_MS = 60_000;
@@ -48,6 +52,10 @@ export const insertMarket = async (market: TInsertMarket) => {
 			marketId: market.marketId,
 			marketPda: market.marketPda,
 			signature: market.signature,
+			marketType: market.marketType ?? "legacy",
+			observeAt: market.observeAt ?? null,
+			baselineViewers: market.baselineViewers ?? null,
+			targetViewers: market.targetViewers ?? null,
 		})
 		.onConflictDoNothing({
 			target: [markets.marketPda],
@@ -123,6 +131,9 @@ export const getMarketsForObservationWindow = async ({
 		.where(
 			and(
 				eq(markets.streamId, streamId),
+				// Checkpoint markets resolve from checkpoint frames only, not from
+				// "anything visible before the deadline" observations.
+				eq(markets.marketType, "legacy"),
 				ne(markets.status, "resolved"),
 				lt(markets.createdAt, windowEnd),
 				gt(markets.expiresAt, windowStart),
@@ -257,6 +268,8 @@ export const getMarketsPendingResolution = async () => {
 			streamId: markets.streamId,
 			expiresAt: markets.expiresAt,
 			createdAt: markets.createdAt,
+			marketType: markets.marketType,
+			observeAt: markets.observeAt,
 		})
 		.from(markets)
 		.leftJoin(marketResolutions, eq(markets.id, marketResolutions.marketId))

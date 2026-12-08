@@ -14,6 +14,11 @@ export const env = createEnv({
 		DATABASE_URL: z.string().url(),
 		PRIVY_APP_SECRET: z.string().min(1),
 		PHIX_ADMIN_USER_ID: z.string().optional(),
+		// Optional. Enables viewer-count checkpoint markets (YouTube Data API v3).
+		YOUTUBE_API_KEY: z.string().optional(),
+		// Optional overrides for the capture binaries (default: found on PATH).
+		YT_DLP_PATH: z.string().optional(),
+		FFMPEG_PATH: z.string().optional(),
 		NODE_ENV: z
 			.enum(["development", "test", "production"])
 			.default("development"),
@@ -37,6 +42,9 @@ export const env = createEnv({
 		PHIX_AUTO_RESOLUTION_ENABLED: process.env.PHIX_AUTO_RESOLUTION_ENABLED,
 		PRIVY_APP_SECRET: process.env.PRIVY_APP_SECRET,
 		PHIX_ADMIN_USER_ID: process.env.PHIX_ADMIN_USER_ID,
+		YOUTUBE_API_KEY: process.env.YOUTUBE_API_KEY,
+		YT_DLP_PATH: process.env.YT_DLP_PATH,
+		FFMPEG_PATH: process.env.FFMPEG_PATH,
 		NEXT_PUBLIC_PRIVY_APP_ID: process.env.NEXT_PUBLIC_PRIVY_APP_ID,
 		SOLANA_PRIVATE_KEY: process.env.SOLANA_PRIVATE_KEY,
 		OPENAI_API_KEY: process.env.OPENAI_API_KEY,
