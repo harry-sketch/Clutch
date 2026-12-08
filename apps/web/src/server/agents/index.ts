@@ -23,18 +23,19 @@ import {
 	getMarketsByStreamId,
 	insertMarket,
 } from "../modules/market/market.repository";
+import { isAutoRoundsEnabled } from "../modules/rounds/rounds.state";
 import { findStreamKeyById } from "../modules/stream/stream.repository";
 import { createMarket, getMarket, prepareMarketParams } from "../solana/market";
 import type { TMarket } from "./schemas";
 import { app } from "./workflow";
 
-type TCreatedMarket = TMarket["markets"][number] &
+export type TCreatedMarket = TMarket["markets"][number] &
 	Awaited<ReturnType<typeof createMarket>> & {
 		marketType: "visual_checkpoint" | "viewer_count";
 		observeAt: string;
 	};
 
-type TBaselineFrame = {
+export type TBaselineFrame = {
 	dataUrl: string;
 	capturedAt: Date;
 	source: "server" | "extension";
@@ -43,7 +44,7 @@ type TBaselineFrame = {
 /** Recent visual questions the generator must not repeat. */
 const RECENT_VISUAL_HISTORY = 6;
 const BASELINE_FRAME_COUNT = 2;
-const VISUAL_RESOLUTION_SOURCE =
+export const VISUAL_RESOLUTION_SOURCE =
 	"Livestream screenshot captured inside the evidence window that starts at the scheduled observation time";
 
 // On globalThis: the insights scheduler (instrumentation) and the tRPC route
@@ -59,7 +60,28 @@ const generatingStreams: Set<string> =
 
 globalForGeneration.generatingStreams = generatingStreams;
 
-const JPEG_DATA_URL_PREFIX = "data:image/jpeg;base64,";
+export const JPEG_DATA_URL_PREFIX = "data:image/jpeg;base64,";
+
+/**
+ * Runs `fn` while holding the stream's generation lock (the one manual and
+ * chat-triggered generation take), so automatic rounds and manual
+ * generation never create markets for one stream at the same time. Null,
+ * without running `fn`, when the lock is already held.
+ */
+export const withGenerationLock = async <T>(
+	streamId: string,
+	fn: () => Promise<T>,
+): Promise<T | null> => {
+	if (generatingStreams.has(streamId)) return null;
+
+	generatingStreams.add(streamId);
+
+	try {
+		return await fn();
+	} finally {
+		generatingStreams.delete(streamId);
+	}
+};
 
 /** Current screen for the market agent: server capture, else recent extension frames. */
 const captureBaselineFrames = async (
@@ -105,13 +127,15 @@ const toStoredFrame = (
 	};
 };
 
-const createCheckpointMarket = async ({
+export const createCheckpointMarket = async ({
 	streamId,
 	market,
 	marketType,
 	baselineFrames = [],
 	baselineViewers = null,
 	targetViewers = null,
+	durationSecs = CHECKPOINT_TRADING_DURATION_SECS,
+	roundId = null,
 }: {
 	streamId: string;
 	market: Omit<TMarket["markets"][number], "expiresAt">;
@@ -120,8 +144,12 @@ const createCheckpointMarket = async ({
 	baselineFrames?: TBaselineFrame[];
 	baselineViewers?: number | null;
 	targetViewers?: number | null;
+	/** On-chain trading duration; rounds stretch it so a round's markets end together. */
+	durationSecs?: number;
+	/** Automatic round that owns the market (PHIX_AUTO_ROUNDS_ENABLED). */
+	roundId?: string | null;
 }): Promise<TCreatedMarket | null> => {
-	const params = prepareMarketParams(market, CHECKPOINT_TRADING_DURATION_SECS);
+	const params = prepareMarketParams(market, durationSecs);
 
 	const onChainMarket = await createMarket(
 		params.name,
@@ -164,6 +192,7 @@ const createCheckpointMarket = async ({
 		observeAt,
 		baselineViewers,
 		targetViewers,
+		roundId,
 	});
 
 	if (!insertedMarket) return null;
@@ -356,6 +385,24 @@ const lastAutoGeneration: Map<string, number> =
 
 globalForGeneration.lastAutoGeneration = lastAutoGeneration;
 
+/**
+ * Chat analysis only, no markets: what chat-triggered generation does while
+ * automatic rounds own market creation. Keeps stream insights fresh on the
+ * same cadence as before, whether or not frames exist or visual generation
+ * is backed off. Does not take the generation lock (it creates nothing).
+ */
+const refreshChatInsights = async (streamId: string) => {
+	const result = await app.invoke({
+		streamId,
+		existingMarkets: [],
+		baselineFrames: [],
+	});
+
+	await upsertStreamInsights({ streamId, analysis: result.analysis });
+
+	return { analysis: result.analysis, markets: [] as TCreatedMarket[] };
+};
+
 export const autoGenerateInsights = async (streamId: string) => {
 	if (generatingStreams.has(streamId)) {
 		return null;
@@ -368,6 +415,20 @@ export const autoGenerateInsights = async (streamId: string) => {
 		Date.now() - lastAttempt < AUTO_GENERATION_COOLDOWN
 	) {
 		return null;
+	}
+
+	// Automatic rounds own automatic market creation (no double creation);
+	// chat-triggered generation keeps refreshing insights only.
+	if (isAutoRoundsEnabled()) {
+		const messages = await getRecentChatMessages(streamId, MIN_CHAT_MESSAGES);
+
+		if (messages.length < MIN_CHAT_MESSAGES) {
+			return null;
+		}
+
+		lastAutoGeneration.set(streamId, Date.now());
+
+		return await refreshChatInsights(streamId);
 	}
 
 	generatingStreams.add(streamId);

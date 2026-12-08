@@ -3,6 +3,7 @@
 import { formatAmount, MarketCountdown } from "@phix/shared";
 import { useTradePanel } from "@web/app/_hooks/useTradePanel";
 import ClaimWinnings from "../trade/ClaimWinnigs";
+import TestFunds from "../trade/TestFunds";
 import TradeAction from "../trade/TradeAction";
 import TradeAmount from "../trade/TradeAmount";
 import TradeQuote from "../trade/TradeQuote";
@@ -219,6 +220,8 @@ const TradePanel = ({ marketPda }: Props) => {
 				onClick={handleAction}
 				signature={tradeSignature}
 			/>
+
+			{tradeType === "buy" && <TestFunds />}
 		</aside>
 	);
 };

@@ -1,5 +1,6 @@
 import { env } from "../../../env";
 import { processActiveStreams } from "../chat/chat.repository";
+import { isAutoRoundsEnabled } from "../rounds/rounds.state";
 
 const INSIGHTS_INTERVAL_MS = 60_000;
 
@@ -34,4 +35,12 @@ export const startInsightsScheduler = () => {
 	);
 
 	console.info("[insights] Scheduler started");
+
+	// With automatic rounds on, this scheduler refreshes chat insights only;
+	// rounds own automatic market creation (see autoGenerateInsights).
+	if (isAutoRoundsEnabled()) {
+		console.info(
+			"[insights] Chat insights only: automatic rounds create the markets",
+		);
+	}
 };

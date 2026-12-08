@@ -16,7 +16,9 @@
 		"preview": "next build && next start",
 		"start": "next start",
 		"typecheck": "tsc --noEmit",
-		"verify:checkpoint": "bun scripts/verify-checkpoint-logic.ts"
+		"verify:checkpoint": "bun scripts/verify-checkpoint-logic.ts",
+		"verify:rounds": "bun scripts/verify-rounds-logic.ts",
+		"verify:rounds:db": "bun scripts/verify-rounds-db.ts"
 	},
 	"dependencies": {
 		"@anchor-lang/core": "^1.2.2",

@@ -9,6 +9,11 @@ export const env = createEnv({
 	server: {
 		PHIX_AUTO_INSIGHTS_ENABLED: z.enum(["true", "false"]).default("false"),
 		PHIX_AUTO_RESOLUTION_ENABLED: z.enum(["true", "false"]).default("false"),
+		// Automatic back-to-back checkpoint market rounds for tracked streams.
+		// On by default; "false" turns it fully off (behaviour as before rounds).
+		// When on, rounds create automatic markets and the chat-gated
+		// PHIX_AUTO_INSIGHTS_ENABLED path only refreshes chat insights.
+		PHIX_AUTO_ROUNDS_ENABLED: z.enum(["true", "false"]).default("true"),
 		SOLANA_PRIVATE_KEY: z.string(),
 		OPENAI_API_KEY: z.string(),
 		DATABASE_URL: z.string().url(),
@@ -40,6 +45,7 @@ export const env = createEnv({
 	runtimeEnv: {
 		PHIX_AUTO_INSIGHTS_ENABLED: process.env.PHIX_AUTO_INSIGHTS_ENABLED,
 		PHIX_AUTO_RESOLUTION_ENABLED: process.env.PHIX_AUTO_RESOLUTION_ENABLED,
+		PHIX_AUTO_ROUNDS_ENABLED: process.env.PHIX_AUTO_ROUNDS_ENABLED,
 		PRIVY_APP_SECRET: process.env.PRIVY_APP_SECRET,
 		PHIX_ADMIN_USER_ID: process.env.PHIX_ADMIN_USER_ID,
 		YOUTUBE_API_KEY: process.env.YOUTUBE_API_KEY,

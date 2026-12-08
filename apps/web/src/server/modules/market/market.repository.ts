@@ -35,6 +35,7 @@ export type TInsertMarket = {
 	observeAt?: Date | null;
 	baselineViewers?: number | null;
 	targetViewers?: number | null;
+	roundId?: string | null;
 };
 
 export const RESOLUTION_GRACE_PERIOD_MS = 60_000;
@@ -56,6 +57,7 @@ export const insertMarket = async (market: TInsertMarket) => {
 			observeAt: market.observeAt ?? null,
 			baselineViewers: market.baselineViewers ?? null,
 			targetViewers: market.targetViewers ?? null,
+			roundId: market.roundId ?? null,
 		})
 		.onConflictDoNothing({
 			target: [markets.marketPda],
