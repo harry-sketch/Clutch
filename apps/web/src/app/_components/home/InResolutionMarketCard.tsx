@@ -16,7 +16,7 @@ const marketTypeLabels: Record<TInResolutionMarket["marketType"], string> = {
 };
 
 /** mm:ss, or h:mm:ss once the wait is an hour or more. */
-const formatCountdown = (ms: number) => {
+export const formatCountdown = (ms: number) => {
 	const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
 	const hours = Math.floor(totalSeconds / 3600);
 	const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -30,7 +30,7 @@ const formatCountdown = (ms: number) => {
 	return `${String(minutes).padStart(2, "0")}:${ss}`;
 };
 
-interface TStatus {
+export interface TStatus {
 	label: string;
 	className: string;
 	detail: string;
@@ -41,7 +41,13 @@ interface TStatus {
  * the display-only `resultDueAt` estimate:
  * checkpoint pending → result due → under review (flagged or overdue).
  */
-const getStatus = (market: TInResolutionMarket, now: number): TStatus => {
+export const getStatus = (
+	market: Pick<
+		TInResolutionMarket,
+		"marketType" | "observeAt" | "resolution" | "resultDueAt"
+	>,
+	now: number,
+): TStatus => {
 	const { resolution } = market;
 	const isCheckpointMarket = market.marketType !== "legacy";
 	const observeAt = market.observeAt?.getTime() ?? null;

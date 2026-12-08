@@ -1,6 +1,8 @@
 "use client";
 
+import { api } from "@web/trpc/react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
 	FiCheck,
@@ -21,6 +23,22 @@ export const Navbar = () => {
 		isLoading: isBalanceLoading,
 		isError: isBalanceError,
 	} = useWalletBalance(address);
+
+	const pathname = usePathname();
+	const isActive = (href: string) =>
+		pathname === href || pathname.startsWith(`${href}/`);
+
+	// DB-only counts (no on-chain reads), so cheap enough for the navbar badge.
+	const { data: overview } = api.portfolio.getPositionsOverview.useQuery(
+		{ walletAddress: address ?? "" },
+		{
+			enabled: isConnected && Boolean(address),
+			refetchInterval: 30_000,
+		},
+	);
+	const inProgressBets = overview
+		? overview.active + overview.awaitingResolution
+		: 0;
 
 	const [isOpen, setIsOpen] = useState(false);
 	const [copied, setCopied] = useState(false);
@@ -87,7 +105,30 @@ export const Navbar = () => {
 					</span>
 
 					<Link
-						className="text-muted hover:border-accent hidden min-h-11 items-center border-b-2 border-transparent px-1 text-sm font-bold tracking-[0.12em] uppercase transition hover:text-white md:flex"
+						aria-current={isActive("/my-bets") ? "page" : undefined}
+						className={`hover:border-accent flex min-h-11 items-center gap-1.5 border-b-2 px-1 text-sm font-bold tracking-[0.12em] whitespace-nowrap uppercase transition hover:text-white ${
+							isActive("/my-bets")
+								? "border-accent text-white"
+								: "text-muted border-transparent"
+						}`}
+						href="/my-bets"
+					>
+						My bets
+						{inProgressBets > 0 && (
+							<span className="bg-live min-w-5 px-1 text-center text-xs leading-5 text-white tabular-nums">
+								{inProgressBets}
+								<span className="sr-only"> in progress</span>
+							</span>
+						)}
+					</Link>
+
+					<Link
+						aria-current={isActive("/portfolio") ? "page" : undefined}
+						className={`hover:border-accent hidden min-h-11 items-center border-b-2 px-1 text-sm font-bold tracking-[0.12em] uppercase transition hover:text-white md:flex ${
+							isActive("/portfolio")
+								? "border-accent text-white"
+								: "text-muted border-transparent"
+						}`}
 						href="/portfolio"
 					>
 						Portfolio
