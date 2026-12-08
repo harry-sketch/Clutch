@@ -3,6 +3,7 @@
  * Run: `bun scripts/verify-rounds-logic.ts` (from apps/web). No database needed.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
 	CHECKPOINT_TRADING_DURATION_SECS,
 	CHECKPOINT_WINDOW_MS,
@@ -10,6 +11,7 @@ import {
 	isWithinCheckpointWindow,
 } from "../src/server/modules/market/checkpoint";
 import {
+	isAutoRoundsFlagOn,
 	NOMINAL_ROUND_MS,
 	ROUNDS_CONFIG,
 } from "../src/server/modules/rounds/rounds.config";
@@ -21,6 +23,7 @@ import {
 	planNextRound,
 	roundCheckpoint,
 	roundTradingEndSecs,
+	roundWorstCaseCost,
 	selectTrackedStreams,
 	shouldAttemptVisual,
 	type TRoundSummary,
@@ -462,14 +465,67 @@ test("in-flight guard: a stream with a round being started is skipped", async ()
 	assert.deepEqual(fake.claims, []);
 });
 
-test("flag off: the tick is a no-op and touches nothing", async () => {
+test('flag: on by default, only "false" turns it off', () => {
+	assert.equal(isAutoRoundsFlagOn(undefined), true);
+	assert.equal(isAutoRoundsFlagOn("true"), true);
+	assert.equal(isAutoRoundsFlagOn("false"), false);
+
+	const envSource = readFileSync(
+		new URL("../src/env.js", import.meta.url),
+		"utf8",
+	);
+	assert.match(
+		envSource,
+		/PHIX_AUTO_ROUNDS_ENABLED: z\.enum\(\["true", "false"\]\)\.default\("true"\)/,
+	);
+});
+
+test("startup: old streams without recent interest never start rounds", async () => {
+	const fake = createFakeRounds();
+	const stale = Array.from({ length: 50 }, (_, index) =>
+		candidate(`old-${index}`, 31 + index * 60),
+	);
+
+	const result = await runRoundsTick(tickDeps(fake, new Set(), stale), T0);
+
+	assert.deepEqual(result.tracked, []);
+	assert.deepEqual(fake.claims, []);
+});
+
+test("startup: a burst of interested streams starts at most 5 rounds", async () => {
+	const fake = createFakeRounds();
+	const recent = Array.from({ length: 8 }, (_, index) =>
+		candidate(`s${index}`, index + 1),
+	);
+
+	const result = await runRoundsTick(tickDeps(fake, new Set(), recent), T0);
+
+	assert.equal(result.started.length, ROUNDS_CONFIG.maxTrackedStreams);
+	assert.deepEqual(result.started, ["s0", "s1", "s2", "s3", "s4"]);
+});
+
+test("wallet guard: rounds being created reserve their worst-case spend", () => {
+	const cost = roundWorstCaseCost();
+	assert.equal(cost.mockUSDC, 30);
+
+	const balance = { sol: 2, mockUSDC: 100 };
+
+	// 100 - 30n >= 40: at most 2 rounds already in flight, so 3 at once.
+	assert.equal(isWalletFunded(balance, 0), true);
+	assert.equal(isWalletFunded(balance, 1), true);
+	assert.equal(isWalletFunded(balance, 2), true);
+	assert.equal(isWalletFunded(balance, 3), false);
+	assert.equal(isWalletFunded({ sol: 0.25, mockUSDC: 1_000 }, 1), false);
+});
+
+test('flag "false": the tick is a no-op and touches nothing', async () => {
 	const fail = () => {
 		throw new Error("must not be called when PHIX_AUTO_ROUNDS_ENABLED is off");
 	};
 
 	const result = await runRoundsTick(
 		{
-			enabled: false,
+			enabled: isAutoRoundsFlagOn("false"),
 			getCandidates: fail,
 			getLatestRounds: fail,
 			offlineStreamIds: new Set(),

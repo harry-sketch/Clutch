@@ -191,15 +191,47 @@ export const roundTradingEndSecs = (
 export const alignedDurationSecs = (targetEndSecs: number, nowSecs: number) =>
 	Math.max(CHECKPOINT_TRADING_DURATION_SECS, targetEndSecs - nowSecs);
 
-export const isWalletFunded = (
-	balance: { sol: number; mockUSDC: number },
+/** Worst-case spend of one round: 1 viewer market + the maximum visual markets. */
+export const roundWorstCaseCost = (
 	config: Pick<
 		TRoundsConfig,
-		"minWalletSol" | "minWalletMockUsdc"
+		| "maxVisualMarketsPerRound"
+		| "depositUsdcPerMarket"
+		| "estimatedSolPerMarket"
 	> = ROUNDS_CONFIG,
-) =>
-	balance.sol >= config.minWalletSol &&
-	balance.mockUSDC >= config.minWalletMockUsdc;
+) => {
+	const marketCount = 1 + config.maxVisualMarketsPerRound;
+
+	return {
+		sol: marketCount * config.estimatedSolPerMarket,
+		mockUSDC: marketCount * config.depositUsdcPerMarket,
+	};
+};
+
+/**
+ * True when the wallet, minus what rounds already being created may still
+ * spend, is at or above both minimums.
+ */
+export const isWalletFunded = (
+	balance: { sol: number; mockUSDC: number },
+	reservedRounds = 0,
+	config: Pick<
+		TRoundsConfig,
+		| "minWalletSol"
+		| "minWalletMockUsdc"
+		| "maxVisualMarketsPerRound"
+		| "depositUsdcPerMarket"
+		| "estimatedSolPerMarket"
+	> = ROUNDS_CONFIG,
+) => {
+	const cost = roundWorstCaseCost(config);
+
+	return (
+		balance.sol - reservedRounds * cost.sol >= config.minWalletSol &&
+		balance.mockUSDC - reservedRounds * cost.mockUSDC >=
+			config.minWalletMockUsdc
+	);
+};
 
 /**
  * Up to `max` visual drafts for a round, best first (the model ranks them),

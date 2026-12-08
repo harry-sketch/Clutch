@@ -69,9 +69,9 @@ const isWalletReady = async (streamId: string) => {
 				pmAmmClient.walletPubkey().toBase58(),
 			);
 
-			state.wallet = { checkedAt: now, funded: isWalletFunded(balance) };
+			state.wallet = { checkedAt: now, balance };
 
-			if (!state.wallet.funded) {
+			if (!isWalletFunded(balance)) {
 				console.warn("[rounds] Server wallet below round minimums", {
 					sol: balance.sol,
 					mockUSDC: balance.mockUSDC,
@@ -81,11 +81,15 @@ const isWalletReady = async (streamId: string) => {
 			}
 		} catch (error) {
 			console.error("[rounds] Wallet balance check failed", error);
-			state.wallet = { checkedAt: now, funded: false };
+			state.wallet = { checkedAt: now, balance: null };
 		}
 	}
 
-	if (state.wallet.funded) {
+	const { balance } = state.wallet;
+
+	if (balance && isWalletFunded(balance, state.reservedRounds)) {
+		// Reserved until the round finishes (released in runRound).
+		state.reservedRounds += 1;
 		state.walletWarned.delete(streamId);
 		return true;
 	}
@@ -259,6 +263,14 @@ const generateVisualDrafts = async (
 const runRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 	if (!(await isWalletReady(stream.streamId))) return;
 
+	try {
+		await createRound(stream, plan);
+	} finally {
+		state.reservedRounds = Math.max(0, state.reservedRounds - 1);
+	}
+};
+
+const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 	const previousRoundId = plan.kind === "chained" ? plan.previousRoundId : null;
 
 	const claim = await claimRound({

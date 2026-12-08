@@ -14,6 +14,7 @@ import {
 	getLatestRounds,
 	getRoundCandidates,
 	getStreamRounds,
+	isRoundsSchemaReady,
 	releaseRoundClaim,
 } from "../src/server/modules/rounds/rounds.repository";
 
@@ -27,6 +28,9 @@ const [stream] = await db
 assert.ok(stream);
 
 try {
+	assert.equal(await isRoundsSchemaReady(), true);
+	console.log("ok   migration 0013 detected");
+
 	const startsAt = new Date();
 
 	// Ten concurrent claims for the same slot: exactly one wins.
@@ -87,12 +91,30 @@ try {
 	);
 	console.log("ok   released claim can be retried");
 
-	// Chat ingestion counts as interest.
+	// A stream with no interest signal is never a candidate (startup safety),
+	// even though it has rounds and exists in the database.
 	const since = new Date(Date.now() - 30 * 60_000);
 	assert.equal(
 		(await getRoundCandidates(since)).some((c) => c.streamId === stream.id),
 		false,
 	);
+
+	// Old chat (outside the window) does not count either.
+	await db.insert(chatMessages).values({
+		streamId: stream.id,
+		messageId: "old",
+		author: "a",
+		message: "old",
+		timestamp: new Date().toISOString(),
+		createdAt: new Date(Date.now() - 31 * 60_000),
+	});
+	assert.equal(
+		(await getRoundCandidates(since)).some((c) => c.streamId === stream.id),
+		false,
+	);
+	console.log("ok   no recent interest: not a candidate");
+
+	// Chat ingestion counts as interest.
 	await db.insert(chatMessages).values({
 		streamId: stream.id,
 		messageId: "m1",

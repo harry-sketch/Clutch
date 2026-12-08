@@ -1,5 +1,4 @@
 import { TRPCError } from "@trpc/server";
-import { env } from "../../env";
 import {
 	insertMarketFrames,
 	type TInsertMarketFrame,
@@ -24,6 +23,7 @@ import {
 	getMarketsByStreamId,
 	insertMarket,
 } from "../modules/market/market.repository";
+import { isAutoRoundsEnabled } from "../modules/rounds/rounds.state";
 import { findStreamKeyById } from "../modules/stream/stream.repository";
 import { createMarket, getMarket, prepareMarketParams } from "../solana/market";
 import type { TMarket } from "./schemas";
@@ -367,7 +367,7 @@ globalForGeneration.lastAutoGeneration = lastAutoGeneration;
 export const autoGenerateInsights = async (streamId: string) => {
 	// Automatic rounds own automatic generation; never stack a second,
 	// chat-triggered market on a stream (no double creation).
-	if (env.PHIX_AUTO_ROUNDS_ENABLED === "true") {
+	if (isAutoRoundsEnabled()) {
 		return null;
 	}
 

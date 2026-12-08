@@ -270,3 +270,18 @@ export const getStreamRounds = async (
 
 	return { streamId: stream.id, rounds, roundMarkets };
 };
+
+/** False until migration 0013 (stream_rounds, markets.round_id) has been applied. */
+export const isRoundsSchemaReady = async () => {
+	const rows = await db.execute<{ ready: boolean }>(sql`
+		select
+			to_regclass('public.stream_rounds') is not null
+			and exists (
+				select 1 from information_schema.columns
+				where table_schema = 'public' and table_name = 'markets'
+					and column_name = 'round_id'
+			) as ready
+	`);
+
+	return rows[0]?.ready === true;
+};

@@ -34,9 +34,20 @@ export const ROUNDS_CONFIG = {
 	/** While backed off, visual generation is retried this often. */
 	visualRetryMs: 30 * 60 * 1000,
 
-	/** Server wallet minimums; below either, no round markets are created. */
+	/**
+	 * Server wallet minimums; below either, no round markets are created.
+	 * Checked against the balance minus the worst-case spend of rounds already
+	 * being created, so a burst of rounds (e.g. right after a deploy) cannot
+	 * overdraw the wallet.
+	 */
 	minWalletSol: 0.2,
 	minWalletMockUsdc: 40,
+
+	/** Liquidity each market deposits (prepareMarketParams). */
+	depositUsdcPerMarket: 10,
+
+	/** On-chain rent + fees per market (measured ~0.028 SOL on Devnet). */
+	estimatedSolPerMarket: 0.03,
 
 	/**
 	 * All markets of a round are created with on-chain durations that end at
@@ -83,6 +94,14 @@ export const ROUNDS_CONFIG = {
 } as const;
 
 export type TRoundsConfig = typeof ROUNDS_CONFIG;
+
+/**
+ * PHIX_AUTO_ROUNDS_ENABLED is on by default: only the explicit string "false"
+ * turns it off. Comparing against "false" (not "true") keeps the default even
+ * when env validation, and so the zod default, is skipped.
+ */
+export const isAutoRoundsFlagOn = (value: string | undefined) =>
+	value !== "false";
 
 /** Nominal round length: trading window + gap to the checkpoint (10 minutes). */
 export const NOMINAL_ROUND_MS =

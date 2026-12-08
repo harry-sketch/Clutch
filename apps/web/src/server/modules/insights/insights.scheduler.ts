@@ -1,5 +1,6 @@
 import { env } from "../../../env";
 import { processActiveStreams } from "../chat/chat.repository";
+import { isAutoRoundsEnabled } from "../rounds/rounds.state";
 
 const INSIGHTS_INTERVAL_MS = 60_000;
 
@@ -11,7 +12,7 @@ export const startInsightsScheduler = () => {
 	if (env.PHIX_AUTO_INSIGHTS_ENABLED !== "true") return;
 
 	// Automatic rounds replace chat-triggered generation (no double creation).
-	if (env.PHIX_AUTO_ROUNDS_ENABLED === "true") {
+	if (isAutoRoundsEnabled()) {
 		console.info(
 			"[insights] Scheduler not started: PHIX_AUTO_ROUNDS_ENABLED takes over automatic generation",
 		);
