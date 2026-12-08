@@ -292,6 +292,7 @@ export const generateCheckpointResolution = async (
 	const validated = validateVisualCheckpointVerdict(
 		{
 			subjectIdentified: verdict.subjectIdentified,
+			absenceProven: verdict.absenceProven,
 			outcome: verdict.outcome,
 			frameIds: verdict.frameIds,
 			reasoning: `${verdict.observedState}. ${verdict.reasoning}`,

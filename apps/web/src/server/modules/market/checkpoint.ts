@@ -194,6 +194,11 @@ type TCheckpointFrame = {
 export type TVisualCheckpointVerdict = {
 	/** False when the screenshot does not clearly show the subject the question names. */
 	subjectIdentified: boolean;
+	/**
+	 * True only when the criteria explicitly define NO by the subject's absence
+	 * and a clear, complete frame positively shows that absence.
+	 */
+	absenceProven: boolean;
 	outcome: "YES" | "NO" | "CANNOT_DETERMINE";
 	frameIds: string[];
 	reasoning: string;
@@ -221,7 +226,11 @@ export const validateVisualCheckpointVerdict = (
 		evidenceIds: [],
 	});
 
-	if (!verdict.subjectIdentified) {
+	// Evidence of absence may only ever support NO; an unidentified subject
+	// otherwise stays unresolved (absence of evidence is not a NO).
+	const provenAbsenceNo = verdict.absenceProven && verdict.outcome === "NO";
+
+	if (!verdict.subjectIdentified && !provenAbsenceNo) {
 		return needsReview(
 			`The checkpoint frame does not clearly show the subject the question names: ${verdict.reasoning}`,
 		);
@@ -284,6 +293,27 @@ export const selectCheckpointEvidenceFrames = <
 	const chosen = server.length > 0 ? server : inWindow;
 
 	return chosen.slice(0, maxFrames);
+};
+
+/**
+ * Frames shown on the resolution page: every stored baseline frame (what the
+ * market generator saw) plus a capped set of checkpoint frames, cited first.
+ */
+export const selectResolutionDetailFrames = <T extends { id: string }>(
+	baselineFrames: T[],
+	checkpointFrames: T[],
+	evidenceIds: Set<string>,
+	maxCheckpointFrames = 3,
+) => {
+	const cited = checkpointFrames.filter((frame) => evidenceIds.has(frame.id));
+
+	return [
+		...baselineFrames,
+		...(cited.length > 0 ? cited : checkpointFrames).slice(
+			0,
+			maxCheckpointFrames,
+		),
+	];
 };
 
 /**

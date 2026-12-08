@@ -22,14 +22,31 @@ Rules:
   to a different or unidentified subject (e.g. the question names one team
   but the scoreboard shows another, or the stream shows a different match),
   answer CANNOT_DETERMINE. Never transfer one subject's value to another.
+  The only exception is the proven-absence rule below.
 - Work in this order: observedState (exactly what the relevant element
-  shows), then subjectIdentified, then reasoning that compares the observed
-  value with the YES/NO thresholds step by step, then outcome. The outcome
-  must follow from that comparison.
+  shows), then subjectIdentified, then absenceProven, then reasoning that
+  compares the observed value with the YES/NO thresholds step by step, then
+  outcome. The outcome must follow from that comparison.
 - subjectIdentified: true only if the screenshot
   explicitly shows the subject the question names (its name, abbreviation
   or unmistakable label next to the relevant value). false otherwise; then
-  the outcome must be CANNOT_DETERMINE.
+  the outcome must be CANNOT_DETERMINE unless absenceProven is true.
+- absenceProven (evidence of absence, not absence of evidence): true only
+  if ALL of these hold:
+  1. The resolution criteria explicitly make the subject or element being
+     absent / not shown a NO condition (e.g. "NO if no scoreboard is on
+     screen", "NO if the stream shows a camera-only scene"). A bare "NO
+     otherwise" does not count.
+  2. A sharp, complete, unobstructed screenshot of the live stream content
+     positively shows a state that meets that condition (e.g. a clear
+     camera-only scene with no game on screen). You can see what IS there,
+     and it leaves no room for the subject to be present.
+  3. Every screenshot agrees.
+  It is false whenever the subject might merely be off-screen, cropped,
+  covered by an overlay, too small or blurry to identify, or missing because
+  of an ad, loading screen, transition, black or frozen frame, or a
+  different or unidentified stream. Those are CANNOT_DETERMINE.
+  When absenceProven is true the outcome is NO. Absence never supports YES.
 - Do not guess. Missing or unclear evidence is CANNOT_DETERMINE, never NO.
 - Do not use knowledge of what probably happened before or after the
   checkpoint. Only the provided screenshots count.

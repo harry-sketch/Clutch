@@ -15,6 +15,7 @@ import {
 	CHECKPOINT_WINDOW_MS,
 	checkpointResolutionEligibleAt,
 	isCheckpointMarketType,
+	selectResolutionDetailFrames,
 	type TMarketType,
 } from "./checkpoint";
 import {
@@ -379,15 +380,12 @@ const getCheckpointDetails = async (
 		getMarketFrameMetadata(market.id, "checkpoint"),
 	]);
 
-	const cited = checkpointFrames.filter((frame) => evidenceIds.has(frame.id));
-	const shownCheckpoint = (cited.length > 0 ? cited : checkpointFrames).slice(
-		0,
+	const shownIds = selectResolutionDetailFrames(
+		baselineFrames,
+		checkpointFrames,
+		evidenceIds,
 		MAX_DETAIL_FRAMES,
-	);
-
-	const shownIds = [...baselineFrames.slice(0, 1), ...shownCheckpoint].map(
-		(frame) => frame.id,
-	);
+	).map((frame) => frame.id);
 
 	const frames = await getMarketFramesWithImages(shownIds);
 

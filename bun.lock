@@ -13,7 +13,7 @@
     },
     "apps/extension": {
       "name": "clutch",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "dependencies": {
         "@phix/shared": "workspace:*",
         "@trpc/client": "^11.36.1",

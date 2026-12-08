@@ -18,6 +18,7 @@ import {
 	isWithinCheckpointWindow,
 	resolveViewerOutcome,
 	selectCheckpointEvidenceFrames,
+	selectResolutionDetailFrames,
 	validateVisualCheckpointVerdict,
 } from "../src/server/modules/market/checkpoint";
 
@@ -178,6 +179,7 @@ test("evidence selection prefers server frames inside the window", () => {
 test("visual verdict validation never turns uncertainty into NO", () => {
 	const verdict = {
 		subjectIdentified: true,
+		absenceProven: false,
 		outcome: "YES" as const,
 		frameIds: [frames[0]?.id ?? ""],
 		reasoning: "Scoreboard reads 3-1",
@@ -236,6 +238,86 @@ test("visual verdict validation never turns uncertainty into NO", () => {
 			observeAt,
 		).outcome,
 		"NEEDS_REVIEW",
+	);
+});
+
+test("visual verdict: plain YES and NO pass with a cited in-window frame", () => {
+	const verdict = {
+		subjectIdentified: true,
+		absenceProven: false,
+		frameIds: [frames[0]?.id ?? ""],
+		reasoning: "Scoreboard reads HOME 3 - 1 AWAY",
+		uncertainty: "low",
+	};
+
+	for (const outcome of ["YES", "NO"] as const) {
+		const result = validateVisualCheckpointVerdict(
+			{ ...verdict, outcome },
+			frames,
+			observeAt,
+		);
+		assert.equal(result.outcome, outcome);
+		assert.deepEqual(result.evidenceIds, [frames[0]?.id]);
+	}
+});
+
+test("visual verdict: only explicitly proven absence resolves to NO", () => {
+	const absent = {
+		subjectIdentified: false,
+		absenceProven: true,
+		outcome: "NO" as const,
+		frameIds: [frames[0]?.id ?? ""],
+		reasoning: "Sharp camera-only scene; criteria say NO if no gameplay",
+		uncertainty: "low",
+	};
+	const outcomeOf = (verdict: typeof absent | object) =>
+		validateVisualCheckpointVerdict(
+			{ ...absent, ...verdict },
+			frames,
+			observeAt,
+		).outcome;
+
+	assert.equal(outcomeOf({}), "NO");
+	// Subject off-screen / obscured / unidentified, absence not proven.
+	assert.equal(outcomeOf({ absenceProven: false }), "NEEDS_REVIEW");
+	// Absence can never support YES.
+	assert.equal(outcomeOf({ outcome: "YES" }), "NEEDS_REVIEW");
+	assert.equal(outcomeOf({ outcome: "CANNOT_DETERMINE" }), "NEEDS_REVIEW");
+	// Evidence rules still apply to an absence-based NO.
+	assert.equal(outcomeOf({ frameIds: [] }), "NEEDS_REVIEW");
+	assert.equal(outcomeOf({ frameIds: [frames[2]?.id ?? ""] }), "NEEDS_REVIEW");
+	// Extension-only evidence is still never auto-approved.
+	assert.equal(outcomeOf({ frameIds: [frames[1]?.id ?? ""] }), "NO");
+	assert.equal(
+		isVisualEvidenceAutoApprovable([frames[1]?.id ?? ""], frames, observeAt),
+		false,
+	);
+});
+
+test("resolution details: all baseline frames, checkpoint frames capped", () => {
+	const ids = (prefix: string, count: number) =>
+		Array.from({ length: count }, (_, i) => ({ id: `${prefix}${i}` }));
+	const baseline = ids("b", 2);
+	const checkpoint = ids("c", 5);
+	const shown = (evidence: string[], base = baseline) =>
+		selectResolutionDetailFrames(base, checkpoint, new Set(evidence)).map(
+			(frame) => frame.id,
+		);
+
+	assert.deepEqual(shown([]), ["b0", "b1", "c0", "c1", "c2"]);
+	assert.deepEqual(shown(["c4"]), ["b0", "b1", "c4"]);
+	assert.deepEqual(shown(["c0", "c1", "c3", "c4"]), [
+		"b0",
+		"b1",
+		"c0",
+		"c1",
+		"c3",
+	]);
+	assert.deepEqual(shown([], ids("b", 4)).length, 4 + 3);
+	assert.deepEqual(shown([], []), ["c0", "c1", "c2"]);
+	assert.deepEqual(
+		selectResolutionDetailFrames(baseline, [], new Set<string>()).length,
+		2,
 	);
 });
 

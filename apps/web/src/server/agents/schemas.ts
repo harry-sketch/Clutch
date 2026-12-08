@@ -57,6 +57,9 @@ export const createCheckpointVerdictSchema = z.object({
 	// Is the subject the question names (team, player, element) clearly
 	// identified in the screenshot?
 	subjectIdentified: z.boolean(),
+	// Do the criteria explicitly define NO by the subject's absence, and does a
+	// clear, complete frame positively show that absence?
+	absenceProven: z.boolean(),
 	reasoning: z.string(),
 	outcome: z.enum(["YES", "NO", "CANNOT_DETERMINE"]),
 	frameIds: z.array(z.string().uuid()),
