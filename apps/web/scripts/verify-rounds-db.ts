@@ -138,7 +138,7 @@ try {
 
 	// A stream with no interest signal is never a candidate (startup safety),
 	// even though it has rounds and exists in the database.
-	const since = new Date(Date.now() - 30 * 60_000);
+	const since = new Date(Date.now() - 5 * 60_000);
 	assert.equal(
 		(await getRoundCandidates(since)).some((c) => c.streamId === stream.id),
 		false,

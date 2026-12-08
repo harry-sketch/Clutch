@@ -56,8 +56,8 @@ const round = (overrides: Partial<TRoundSummary> = {}): TRoundSummary => ({
 test("defaults match the approved brief", () => {
 	assert.equal(ROUNDS_CONFIG.viewerGrowthThresholdBps, 500);
 	assert.equal(ROUNDS_CONFIG.maxVisualMarketsPerRound, 1);
-	assert.equal(ROUNDS_CONFIG.maxTrackedStreams, 5);
-	assert.equal(ROUNDS_CONFIG.interestWindowMs, 30 * MIN);
+	assert.equal(ROUNDS_CONFIG.maxTrackedStreams, 10);
+	assert.equal(ROUNDS_CONFIG.interestWindowMs, 5 * MIN);
 	assert.equal(ROUNDS_CONFIG.emptyVisualRoundsBeforeBackoff, 2);
 	assert.equal(ROUNDS_CONFIG.visualRetryMs, 30 * MIN);
 	assert.equal(NOMINAL_ROUND_MS, 10 * MIN);
@@ -203,9 +203,9 @@ const candidate = (streamId: string, minutesAgo: number) => ({
 	lastInterestAt: new Date(T0.getTime() - minutesAgo * MIN),
 });
 
-test("tracking: interest within 30 minutes qualifies", () => {
+test("tracking: interest within 5 minutes qualifies", () => {
 	const tracked = selectTrackedStreams(
-		[candidate("a", 1), candidate("b", 29.9), candidate("c", 30.1)],
+		[candidate("a", 1), candidate("b", 4.9), candidate("c", 5.1)],
 		T0,
 		new Set(),
 	);
@@ -216,43 +216,33 @@ test("tracking: interest within 30 minutes qualifies", () => {
 	);
 });
 
-test("tracking: cap of 5, oldest interest dropped first", () => {
+test("tracking: cap of 10, oldest interest dropped first", () => {
+	const recent = Array.from({ length: 10 }, (_, index) =>
+		candidate(`s${index + 1}`, (index + 1) * 0.4),
+	);
 	const tracked = selectTrackedStreams(
-		[
-			candidate("oldest", 25),
-			candidate("s1", 1),
-			candidate("s2", 2),
-			candidate("s3", 3),
-			candidate("s4", 4),
-			candidate("s5", 5),
-		],
+		[candidate("oldest", 4.5), ...recent],
 		T0,
 		new Set(),
 	);
 
 	assert.deepEqual(
 		tracked.map((stream) => stream.streamId),
-		["s1", "s2", "s3", "s4", "s5"],
+		recent.map((stream) => stream.streamId),
 	);
 });
 
 test("tracking: streams found offline are skipped and free their slot", () => {
-	const tracked = selectTrackedStreams(
-		[
-			candidate("s1", 1),
-			candidate("s2", 2),
-			candidate("s3", 3),
-			candidate("s4", 4),
-			candidate("s5", 5),
-			candidate("s6", 6),
-		],
-		T0,
-		new Set(["s2"]),
+	const recent = Array.from({ length: 11 }, (_, index) =>
+		candidate(`s${index + 1}`, (index + 1) * 0.4),
 	);
+	const tracked = selectTrackedStreams(recent, T0, new Set(["s2"]));
 
 	assert.deepEqual(
 		tracked.map((stream) => stream.streamId),
-		["s1", "s3", "s4", "s5", "s6"],
+		recent
+			.map((stream) => stream.streamId)
+			.filter((streamId) => streamId !== "s2"),
 	);
 });
 
@@ -488,13 +478,35 @@ test("idempotency: rounds chain back-to-back across restarts", async () => {
 	assert.ok(round1?.observeAt);
 
 	// Round 1's checkpoint arrives; a fresh process starts round 2 at it.
+	// Someone traded at minute 8 of round 1, so the stream still has interest
+	// inside the window when the checkpoint comes.
 	const tickAt = new Date(round1.observeAt.getTime() + 4_000);
-	await runRoundsTick(tickDeps(fake, new Set()), tickAt);
-	await runRoundsTick(tickDeps(fake, new Set()), tickAt);
+	const tradedDuringRound1 = [
+		{ streamId: "s1", lastInterestAt: new Date(T0.getTime() + 8 * MIN) },
+	];
+	await runRoundsTick(tickDeps(fake, new Set(), tradedDuringRound1), tickAt);
+	await runRoundsTick(tickDeps(fake, new Set(), tradedDuringRound1), tickAt);
 
 	const round2 = fake.rows.get("s1:2");
 	assert.deepEqual(fake.claims, ["s1:1", "s1:2"]);
 	assert.equal(round2?.startsAt.getTime(), round1.observeAt.getTime());
+});
+
+test("interest window: a stream nobody touched for 5 minutes does not chain", async () => {
+	const fake = createFakeRounds();
+
+	await runRoundsTick(tickDeps(fake, new Set()), T0);
+
+	const round1 = fake.rows.get("s1:1");
+	assert.ok(round1?.observeAt);
+
+	// Last interest was 1 minute before round 1 started; at its checkpoint
+	// that is more than 5 minutes ago, so the slot is released instead.
+	const tickAt = new Date(round1.observeAt.getTime() + 4_000);
+	const result = await runRoundsTick(tickDeps(fake, new Set()), tickAt);
+
+	assert.deepEqual(result.started, []);
+	assert.deepEqual(fake.claims, ["s1:1"]);
 });
 
 test("in-flight guard: a stream with a round being started is skipped", async () => {
@@ -530,7 +542,7 @@ test('flag: on by default, only "false" turns it off', () => {
 test("startup: old streams without recent interest never start rounds", async () => {
 	const fake = createFakeRounds();
 	const stale = Array.from({ length: 50 }, (_, index) =>
-		candidate(`old-${index}`, 31 + index * 60),
+		candidate(`old-${index}`, 5.1 + index * 60),
 	);
 
 	const result = await runRoundsTick(tickDeps(fake, new Set(), stale), T0);
@@ -539,16 +551,19 @@ test("startup: old streams without recent interest never start rounds", async ()
 	assert.deepEqual(fake.claims, []);
 });
 
-test("startup: a burst of interested streams starts at most 5 rounds", async () => {
+test("startup: a burst of interested streams starts at most 10 rounds", async () => {
 	const fake = createFakeRounds();
-	const recent = Array.from({ length: 8 }, (_, index) =>
-		candidate(`s${index}`, index + 1),
+	const recent = Array.from({ length: 14 }, (_, index) =>
+		candidate(`s${index}`, (index + 1) * 0.3),
 	);
 
 	const result = await runRoundsTick(tickDeps(fake, new Set(), recent), T0);
 
 	assert.equal(result.started.length, ROUNDS_CONFIG.maxTrackedStreams);
-	assert.deepEqual(result.started, ["s0", "s1", "s2", "s3", "s4"]);
+	assert.deepEqual(
+		result.started,
+		Array.from({ length: 10 }, (_, index) => `s${index}`),
+	);
 });
 
 test("wallet guard: rounds being created reserve their worst-case spend", () => {
