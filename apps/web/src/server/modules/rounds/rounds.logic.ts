@@ -269,8 +269,9 @@ export const roundWorstCaseCost = (
 };
 
 /**
- * True when the wallet, minus what rounds already being created may still
- * spend, is at or above both minimums.
+ * True when the wallet can pay for one more round: the balance, minus what
+ * rounds already being created may still spend and minus this round's own
+ * worst-case spend, stays at or above both minimums.
  */
 export const isWalletFunded = (
 	balance: { sol: number; mockUSDC: number },
@@ -286,10 +287,12 @@ export const isWalletFunded = (
 ) => {
 	const cost = roundWorstCaseCost(config);
 
+	// Reserved rounds plus the one being admitted.
+	const rounds = reservedRounds + 1;
+
 	return (
-		balance.sol - reservedRounds * cost.sol >= config.minWalletSol &&
-		balance.mockUSDC - reservedRounds * cost.mockUSDC >=
-			config.minWalletMockUsdc
+		balance.sol - rounds * cost.sol >= config.minWalletSol &&
+		balance.mockUSDC - rounds * cost.mockUSDC >= config.minWalletMockUsdc
 	);
 };
 

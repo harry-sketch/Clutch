@@ -8,8 +8,8 @@ const globalForScheduler = globalThis as typeof globalThis & {
 };
 
 /**
- * Automatic back-to-back checkpoint market rounds. On by default; set
- * PHIX_AUTO_ROUNDS_ENABLED="false" to turn it off (then nothing is scheduled).
+ * Automatic back-to-back checkpoint market rounds. Off by default; set
+ * PHIX_AUTO_ROUNDS_ENABLED="true" to turn it on (otherwise nothing is scheduled).
  *
  * On startup nothing happens for streams without recent interest: each tick
  * only considers streams with an interest signal inside the 30-minute window
@@ -20,7 +20,9 @@ const MIGRATION_MISSING =
 
 export const startRoundsScheduler = () => {
 	if (!isAutoRoundsEnabled()) {
-		console.info("[rounds] Disabled (PHIX_AUTO_ROUNDS_ENABLED=false)");
+		console.info(
+			'[rounds] Disabled (set PHIX_AUTO_ROUNDS_ENABLED="true" to enable)',
+		);
 
 		// The schema change is needed by this build regardless of the flag;
 		// say so plainly instead of leaving only failing market queries.

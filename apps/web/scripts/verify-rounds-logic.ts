@@ -55,7 +55,7 @@ const round = (overrides: Partial<TRoundSummary> = {}): TRoundSummary => ({
 
 test("defaults match the approved brief", () => {
 	assert.equal(ROUNDS_CONFIG.viewerGrowthThresholdBps, 500);
-	assert.equal(ROUNDS_CONFIG.maxVisualMarketsPerRound, 2);
+	assert.equal(ROUNDS_CONFIG.maxVisualMarketsPerRound, 1);
 	assert.equal(ROUNDS_CONFIG.maxTrackedStreams, 5);
 	assert.equal(ROUNDS_CONFIG.interestWindowMs, 30 * MIN);
 	assert.equal(ROUNDS_CONFIG.emptyVisualRoundsBeforeBackoff, 2);
@@ -330,7 +330,7 @@ test("back-off: after 2 empty rounds, retry only every 30 minutes", () => {
 	);
 });
 
-test("visual drafts: at most 2 per round, no repeats of recent or each other", () => {
+test("visual drafts: one per round by default, no repeats of recent or each other", () => {
 	const draft = (question: string) => ({ question });
 	const drafts = [
 		draft("At the 10-minute mark, will SW have 120 or more runs?"),
@@ -339,8 +339,14 @@ test("visual drafts: at most 2 per round, no repeats of recent or each other", (
 		draft("At the 10-minute mark, will the over count show 16.0 or more?"),
 	];
 
+	// Default: one visual market per round (plus the one viewer market).
 	assert.deepEqual(
 		pickRoundVisualDrafts(drafts, []).map((d) => d.question),
+		[drafts[0]?.question],
+	);
+	// A higher cap still never repeats a question within the round.
+	assert.deepEqual(
+		pickRoundVisualDrafts(drafts, [], 2).map((d) => d.question),
 		[drafts[0]?.question, drafts[2]?.question],
 	);
 
@@ -350,16 +356,30 @@ test("visual drafts: at most 2 per round, no repeats of recent or each other", (
 	];
 	assert.deepEqual(
 		pickRoundVisualDrafts(drafts, recent).map((d) => d.question),
+		[drafts[2]?.question],
+	);
+	assert.deepEqual(
+		pickRoundVisualDrafts(drafts, recent, 2).map((d) => d.question),
 		[drafts[2]?.question, drafts[3]?.question],
 	);
 	assert.deepEqual(pickRoundVisualDrafts(drafts.slice(0, 2), recent), []);
 });
 
-test("wallet guard: below either minimum skips creation", () => {
+test("wallet guard: a round must leave both minimums after its own spend", () => {
+	const cost = roundWorstCaseCost();
 	const ok = {
-		sol: ROUNDS_CONFIG.minWalletSol,
-		mockUSDC: ROUNDS_CONFIG.minWalletMockUsdc,
+		sol: ROUNDS_CONFIG.minWalletSol + cost.sol,
+		mockUSDC: ROUNDS_CONFIG.minWalletMockUsdc + cost.mockUSDC,
 	};
+
+	// Exactly at the minimums is not enough: the round itself still spends.
+	assert.equal(
+		isWalletFunded({
+			sol: ROUNDS_CONFIG.minWalletSol,
+			mockUSDC: ROUNDS_CONFIG.minWalletMockUsdc,
+		}),
+		false,
+	);
 
 	assert.equal(isWalletFunded(ok), true);
 	assert.equal(isWalletFunded({ ...ok, sol: ok.sol - 0.01 }), false);
@@ -485,10 +505,11 @@ test("in-flight guard: a stream with a round being started is skipped", async ()
 	assert.deepEqual(fake.claims, []);
 });
 
-test('flag: on by default, only "false" turns it off', () => {
-	assert.equal(isAutoRoundsFlagOn(undefined), true);
-	assert.equal(isAutoRoundsFlagOn("true"), true);
+test('flag: off by default, only "true" turns it on', () => {
+	assert.equal(isAutoRoundsFlagOn(undefined), false);
+	assert.equal(isAutoRoundsFlagOn(""), false);
 	assert.equal(isAutoRoundsFlagOn("false"), false);
+	assert.equal(isAutoRoundsFlagOn("true"), true);
 
 	const envSource = readFileSync(
 		new URL("../src/env.js", import.meta.url),
@@ -496,8 +517,14 @@ test('flag: on by default, only "false" turns it off', () => {
 	);
 	assert.match(
 		envSource,
-		/PHIX_AUTO_ROUNDS_ENABLED: z\.enum\(\["true", "false"\]\)\.default\("true"\)/,
+		/PHIX_AUTO_ROUNDS_ENABLED: z\.enum\(\["true", "false"\]\)\.default\("false"\)/,
 	);
+
+	const example = readFileSync(
+		new URL("../.env.example", import.meta.url),
+		"utf8",
+	);
+	assert.match(example, /^PHIX_AUTO_ROUNDS_ENABLED="false"$/m);
 });
 
 test("startup: old streams without recent interest never start rounds", async () => {
@@ -525,17 +552,24 @@ test("startup: a burst of interested streams starts at most 5 rounds", async () 
 });
 
 test("wallet guard: rounds being created reserve their worst-case spend", () => {
+	// One viewer market + one visual market.
 	const cost = roundWorstCaseCost();
-	assert.equal(cost.mockUSDC, 30);
+	assert.equal(cost.mockUSDC, 20);
+	assert.equal(cost.sol, 0.06);
 
 	const balance = { sol: 2, mockUSDC: 100 };
 
-	// 100 - 30n >= 40: at most 2 rounds already in flight, so 3 at once.
+	// 100 - 20 × (n + 1) >= 40: n rounds in flight plus the one being
+	// admitted, so at most 3 rounds at once.
 	assert.equal(isWalletFunded(balance, 0), true);
 	assert.equal(isWalletFunded(balance, 1), true);
 	assert.equal(isWalletFunded(balance, 2), true);
 	assert.equal(isWalletFunded(balance, 3), false);
-	assert.equal(isWalletFunded({ sol: 0.25, mockUSDC: 1_000 }, 1), false);
+	// 59.99 mock USDC cannot pay for a round and keep the 40 minimum.
+	assert.equal(isWalletFunded({ sol: 2, mockUSDC: 59.99 }, 0), false);
+	assert.equal(isWalletFunded({ sol: 2, mockUSDC: 60 }, 0), true);
+	// 0.30 - 0.06 × 2 < 0.2.
+	assert.equal(isWalletFunded({ sol: 0.3, mockUSDC: 1_000 }, 1), false);
 });
 
 test("checkpoint hand-off: viewer and frame ownership are separate", () => {

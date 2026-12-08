@@ -15,8 +15,11 @@ export const ROUNDS_CONFIG = {
 	/** Viewer market target: baseline × (1 + 5%), rounded up. */
 	viewerGrowthThresholdBps: VIEWER_GROWTH_THRESHOLD_BPS,
 
-	/** Visual (scoreboard/HUD) markets created per round, at most. */
-	maxVisualMarketsPerRound: 2,
+	/**
+	 * Visual (scoreboard/HUD) markets created per round, at most. With the one
+	 * viewer market, a round creates at most two markets.
+	 */
+	maxVisualMarketsPerRound: 1,
 
 	/** Streams that get rounds at the same time. */
 	maxTrackedStreams: 5,
@@ -35,10 +38,10 @@ export const ROUNDS_CONFIG = {
 	visualRetryMs: 30 * 60 * 1000,
 
 	/**
-	 * Server wallet minimums; below either, no round markets are created.
-	 * Checked against the balance minus the worst-case spend of rounds already
-	 * being created, so a burst of rounds (e.g. right after a deploy) cannot
-	 * overdraw the wallet.
+	 * Server wallet minimums a round must leave behind. A round starts only if
+	 * the balance, minus the worst-case spend of rounds already being created
+	 * and of the round itself, stays at or above both, so neither one round
+	 * nor a burst of them can take the wallet below the minimums.
 	 */
 	minWalletSol: 0.2,
 	minWalletMockUsdc: 40,
@@ -96,12 +99,12 @@ export const ROUNDS_CONFIG = {
 export type TRoundsConfig = typeof ROUNDS_CONFIG;
 
 /**
- * PHIX_AUTO_ROUNDS_ENABLED is on by default: only the explicit string "false"
- * turns it off. Comparing against "false" (not "true") keeps the default even
+ * PHIX_AUTO_ROUNDS_ENABLED is off by default: only the explicit string "true"
+ * turns automatic rounds on. Comparing against "true" keeps the default even
  * when env validation, and so the zod default, is skipped.
  */
 export const isAutoRoundsFlagOn = (value: string | undefined) =>
-	value !== "false";
+	value === "true";
 
 /** Nominal round length: trading window + gap to the checkpoint (10 minutes). */
 export const NOMINAL_ROUND_MS =

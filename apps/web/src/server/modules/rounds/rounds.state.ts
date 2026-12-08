@@ -2,7 +2,7 @@ import { env } from "../../../env";
 import { isAutoRoundsFlagOn } from "./rounds.config";
 import type { TCheckpointEvidenceKind } from "./rounds.logic";
 
-/** On unless PHIX_AUTO_ROUNDS_ENABLED is "false" (see isAutoRoundsFlagOn). */
+/** On only when PHIX_AUTO_ROUNDS_ENABLED is "true" (see isAutoRoundsFlagOn). */
 export const isAutoRoundsEnabled = () =>
 	isAutoRoundsFlagOn(env.PHIX_AUTO_ROUNDS_ENABLED);
 
