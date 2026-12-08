@@ -4,7 +4,9 @@ import { MarketCountdown } from "@phix/shared";
 import { useClaimWinnings } from "@web/app/_hooks/useClaimWinnings";
 import { usePhixWallet } from "@web/app/_hooks/usePhixWallet";
 import { usePortfolioPositions } from "@web/app/_hooks/usePortfolioPositions";
+import Link from "next/link";
 import { useEffect } from "react";
+import { FiArrowRight, FiFileText } from "react-icons/fi";
 import PortfolioClaimAction from "./PortfolioClaimAction";
 
 const STATUS_CONFIG = {
@@ -374,6 +376,20 @@ const PortfolioPositions = () => {
 											outcome={position.market.outcome}
 										/>
 									)}
+
+								{(position.isClaimable ||
+									position.market.status === "resolved") && (
+									<Link
+										className="mt-5 flex w-full items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-3 text-sm font-medium text-zinc-300 transition hover:border-emerald-500/30 hover:text-emerald-400"
+										href={`/markets/${position.market.marketPda}/resolution`}
+									>
+										<FiFileText size={16} />
+
+										<span className="flex-1">View Resolution Evidence</span>
+
+										<FiArrowRight size={16} />
+									</Link>
+								)}
 							</article>
 						);
 					})}

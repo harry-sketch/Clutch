@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getMarketByPda } from "../../../server/modules/market/market.repository";
+import { getMarketResolution } from "../../../server/modules/market/resolution.repository";
 // import MarketAssistant from "./MarketAssistant";
 import { MarketChart } from "./MarketChart";
 import MarketHeader from "./MarketHeader";
@@ -14,6 +15,10 @@ const TradingPage: React.FC<Props> = async ({ marketPda }) => {
 	const marketData = await getMarketByPda(marketPda);
 
 	if (!marketData) notFound();
+
+	const hasResolutionInfo =
+		marketData.status === "resolved" ||
+		Boolean(await getMarketResolution(marketData.id));
 
 	return (
 		<div className="mx-auto flex w-full max-w-360 flex-col px-4 py-4 text-zinc-100 sm:px-6 lg:h-[calc(100dvh-64px)] lg:overflow-hidden">
@@ -33,6 +38,11 @@ const TradingPage: React.FC<Props> = async ({ marketPda }) => {
 
 					<ResolutionDetails
 						resolutionCriteria={marketData.resolutionCriteria}
+						resolutionHref={
+							hasResolutionInfo
+								? `/markets/${marketData.marketPda}/resolution`
+								: null
+						}
 						resolutionSource={marketData.resolutionSource}
 					/>
 				</section>

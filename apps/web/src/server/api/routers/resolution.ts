@@ -2,11 +2,24 @@ import z from "zod";
 import {
 	approveResolution,
 	generateMarketResolution,
+	getResolutionDetails,
 } from "../../modules/market/resolution.service";
 import { settleMarket } from "../../modules/market/settlement.service";
 import { adminProcedure, createTRPCRouter, publicProcedure } from "../trpc";
 
 export const resolutionRouter = createTRPCRouter({
+	getDetails: publicProcedure
+		.input(
+			z.object({
+				marketPda: z
+					.string()
+					.regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, "Invalid market address"),
+			}),
+		)
+		.query(async ({ input }) => {
+			return await getResolutionDetails(input.marketPda);
+		}),
+
 	generate: publicProcedure
 		.input(z.object({ marketId: z.string().uuid() }))
 		.mutation(async ({ input }) => {

@@ -8,6 +8,7 @@ import {
 } from "../observation/observation.repository";
 import {
 	getMarketById,
+	getMarketByPda,
 	getMarketsPendingResolution,
 	getMarketsPendingSettlement,
 	RESOLUTION_GRACE_PERIOD_MS,
@@ -276,4 +277,105 @@ export const autoApproveResolution = async (marketId: string) => {
 		resolution.outcome,
 		`Automatic approval: ${validatedResolution.reasoning}`,
 	);
+};
+
+/**
+ * Public, read-only view of how a market was (or is being) resolved.
+ * Never triggers LLM calls, resolution attempts or on-chain transactions.
+ */
+export const getResolutionDetails = async (marketPda: string) => {
+	const market = await getMarketByPda(marketPda);
+
+	if (!market) {
+		throw new TRPCError({
+			code: "NOT_FOUND",
+			message: "Market not found",
+		});
+	}
+
+	const resolution = await getMarketResolution(market.id);
+
+	const isSettled = market.status === "resolved" && market.outcome !== null;
+
+	const stage = isSettled
+		? ("settled" as const)
+		: resolution?.status === "approved"
+			? ("approved" as const)
+			: resolution?.status === "rejected"
+				? ("rejected" as const)
+				: resolution?.outcome === "NEEDS_REVIEW"
+					? ("needs_review" as const)
+					: resolution
+						? ("recommended" as const)
+						: market.expiresAt.getTime() > Date.now()
+							? ("active" as const)
+							: ("awaiting_resolution" as const);
+
+	const evidenceIds = new Set(resolution?.evidenceIds ?? []);
+
+	// getMarketObservations is scoped to this market, so a referenced id that
+	// belongs to another market (or no longer exists) is reported as unavailable.
+	const observations =
+		evidenceIds.size > 0
+			? (await getMarketObservations(market.id)).filter((observation) =>
+					evidenceIds.has(observation.id),
+				)
+			: [];
+
+	return {
+		stage,
+		market: {
+			marketPda: market.marketPda,
+			question: market.question,
+			resolutionCriteria: market.resolutionCriteria,
+			resolutionSource: market.resolutionSource,
+			createdAt: market.createdAt,
+			expiresAt: market.expiresAt,
+		},
+		recommendation: resolution
+			? {
+					outcome: resolution.outcome,
+					reasoning: resolution.reasoning,
+					uncertainty: resolution.uncertainty,
+					createdAt: resolution.createdAt,
+				}
+			: null,
+		approval: resolution
+			? {
+					status: resolution.status,
+					outcome: resolution.approvedOutcome,
+					reason: resolution.approvalReason,
+					approvedBy: !resolution.approvedBy
+						? null
+						: resolution.approvedBy === "SYSTEM"
+							? ("SYSTEM" as const)
+							: ("MANUAL_REVIEWER" as const),
+					approvedAt: resolution.approvedAt,
+				}
+			: null,
+		settlement: isSettled
+			? {
+					outcome: market.outcome,
+					signature: market.settlementSignature,
+					resolvedAt: market.resolvedAt,
+				}
+			: null,
+		evidence: {
+			referencedCount: evidenceIds.size,
+			unavailableCount: evidenceIds.size - observations.length,
+			// TODO: Add visual evidence (retained frame images from object storage) after the hackathon.
+			observations: observations.map((observation) => ({
+				id: observation.id,
+				status: observation.status,
+				supportedOutcome: observation.supportedOutcome,
+				eventAt: observation.eventAt,
+				windowStart: observation.windowStart,
+				windowEnd: observation.windowEnd,
+				evidence: observation.evidence,
+				reasoning: observation.reasoning,
+				uncertainty: observation.uncertainty,
+				frameRefs: observation.frameRefs,
+			})),
+		},
+	};
 };

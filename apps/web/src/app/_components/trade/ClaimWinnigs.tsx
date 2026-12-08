@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FiAward, FiCheckCircle } from "react-icons/fi";
 import { useClaimHistory } from "../../_hooks/useClaimHistory";
@@ -186,6 +187,13 @@ const ClaimWinnings = ({
 					<FiCheckCircle />
 					Settled on Solana
 				</div>
+
+				<Link
+					className="block w-full rounded-xl border border-zinc-700 py-3 text-center text-sm text-zinc-200 transition hover:bg-zinc-800"
+					href={`/markets/${marketPda}/resolution`}
+				>
+					View Resolution Details →
+				</Link>
 			</div>
 		</aside>
 	);
