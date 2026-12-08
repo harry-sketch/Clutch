@@ -3,6 +3,35 @@ import { db } from "../../db";
 import { markets, streamRounds, streams } from "../../db/schema";
 import type { TRoundSummary } from "./rounds.logic";
 
+const STREAM_STARTS_RECHECK_MS = 60_000;
+
+let streamStartsCheck: { ready: boolean; checkedAt: number } | null = null;
+
+/**
+ * False until migration 0014 (web_stream_starts) has been applied. Until then
+ * rounds keep working from the other interest signals; re-checked every
+ * minute so applying the migration needs no restart.
+ */
+export const isStreamStartsReady = async () => {
+	const now = Date.now();
+
+	if (
+		streamStartsCheck?.ready ||
+		(streamStartsCheck &&
+			now - streamStartsCheck.checkedAt < STREAM_STARTS_RECHECK_MS)
+	) {
+		return streamStartsCheck.ready;
+	}
+
+	const rows = await db.execute<{ ready: boolean }>(
+		sql`select to_regclass('public.web_stream_starts') is not null as ready`,
+	);
+
+	streamStartsCheck = { ready: rows[0]?.ready === true, checkedAt: now };
+
+	return streamStartsCheck.ready;
+};
+
 export type TRoundCandidate = {
 	streamId: string;
 	platform: "youtube" | "twitch" | "kick";
@@ -13,14 +42,23 @@ export type TRoundCandidate = {
 /**
  * Streams with interest since `since`, from existing signals only:
  * extension chat ingestion (`chat_messages`), extension video ingestion
- * (`observation_windows`), trades on the stream's markets (`web_trades`) and
- * manually generated markets (markets without a round).
+ * (`observation_windows`), trades on the stream's markets (`web_trades`),
+ * manually generated markets (markets without a round) and "Start markets"
+ * presses on the website (`web_stream_starts`).
  */
 export const getRoundCandidates = async (
 	since: Date,
 ): Promise<TRoundCandidate[]> => {
 	// Raw SQL parameters are not type-mapped by postgres-js: send ISO text.
 	const sinceIso = since.toISOString();
+
+	const webStarts = (await isStreamStartsReady())
+		? sql`
+			union all
+			select stream_id, max(created_at) as at
+			from web_stream_starts where created_at >= ${sinceIso}::timestamptz
+			group by stream_id`
+		: sql``;
 
 	const rows = await db.execute<{
 		stream_id: string;
@@ -45,6 +83,7 @@ export const getRoundCandidates = async (
 			select stream_id, max(created_at) as at
 			from markets where round_id is null and created_at >= ${sinceIso}::timestamptz
 			group by stream_id
+			${webStarts}
 		)
 		select s.id as stream_id, s.platform, s.identifier, max(i.at) as last_interest_at
 		from interest i inner join streams s on s.id = i.stream_id
@@ -240,6 +279,7 @@ export const getStreamRounds = async (
 			visualAttempted: streamRounds.visualAttempted,
 			visualMarketCount: streamRounds.visualMarketCount,
 			viewerMarketCount: streamRounds.viewerMarketCount,
+			note: streamRounds.note,
 			createdAt: streamRounds.createdAt,
 		})
 		.from(streamRounds)

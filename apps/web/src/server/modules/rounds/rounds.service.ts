@@ -34,6 +34,7 @@ import {
 	isStreamLive,
 	isWalletFunded,
 	pickRoundVisualDrafts,
+	planNextRound,
 	remainingAlignedDurationSecs,
 	roundTradingEndSecs,
 	shouldAttemptVisual,
@@ -60,7 +61,8 @@ const state = roundsState;
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
-const isWalletReady = async (streamId: string) => {
+/** Server wallet balance, re-read at most every `walletCheckIntervalMs` (null when the read failed). */
+const readWalletBalance = async () => {
 	const now = Date.now();
 
 	if (
@@ -88,7 +90,25 @@ const isWalletReady = async (streamId: string) => {
 		}
 	}
 
-	const { balance } = state.wallet;
+	return state.wallet.balance;
+};
+
+/**
+ * Whether a new round can be paid for right now, for callers that must say
+ * why not (the website's "Start markets"). Does not reserve anything.
+ */
+export const getRoundsWalletStatus = async () => {
+	const balance = await readWalletBalance();
+
+	if (!balance) return "unknown" as const;
+
+	return isWalletFunded(balance, state.reservedRounds)
+		? ("funded" as const)
+		: ("low" as const);
+};
+
+const isWalletReady = async (streamId: string) => {
+	const balance = await readWalletBalance();
 
 	if (balance && isWalletFunded(balance, state.reservedRounds)) {
 		// Reserved until the round finishes (released in runRound).
@@ -308,6 +328,9 @@ const generateVisualDrafts = async (
 	};
 };
 
+/** Round note when no frame could be captured (server capture blocked, no extension frames). */
+export const VISUAL_CAPTURE_UNAVAILABLE_NOTE = "visual capture unavailable";
+
 const runRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 	if (!(await isWalletReady(stream.streamId))) return;
 
@@ -436,6 +459,8 @@ const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 			}
 		} else if (baselineFrames.length > 0) {
 			note = "visual generation backed off";
+		} else {
+			note = VISUAL_CAPTURE_UNAVAILABLE_NOTE;
 		}
 
 		const notes = note ? [note] : [];
@@ -591,6 +616,52 @@ const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 				}),
 			);
 		}
+	}
+};
+
+/**
+ * Starts the stream's next round now, outside the scheduler tick (the
+ * website's "Start markets"): same plan, wallet guard and creation as a tick,
+ * in the background. Returns "wait" while the latest round's checkpoint has
+ * not passed, and "in_flight" while a round is already being started.
+ *
+ * Works whether or not PHIX_AUTO_ROUNDS_ENABLED is on: when it is off nothing
+ * chains, so this creates a single round.
+ */
+export const startRoundNow = async (stream: TRoundCandidate) => {
+	if (state.inFlight.has(stream.streamId))
+		return { kind: "in_flight" } as const;
+
+	// Taken before any await so a concurrent tick skips this stream.
+	state.inFlight.add(stream.streamId);
+
+	let handedOff = false;
+
+	try {
+		const latest =
+			(await getLatestRounds([stream.streamId])).get(stream.streamId) ?? null;
+
+		const plan = planNextRound(latest, new Date());
+
+		if (plan.kind === "wait") {
+			return { kind: "wait", until: plan.until } as const;
+		}
+
+		handedOff = true;
+
+		void runRound(stream, plan)
+			.catch((error: unknown) =>
+				console.error("[rounds] Round failed", {
+					streamId: stream.streamId,
+					roundNumber: plan.roundNumber,
+					error,
+				}),
+			)
+			.finally(() => state.inFlight.delete(stream.streamId));
+
+		return { kind: "started", roundNumber: plan.roundNumber } as const;
+	} finally {
+		if (!handedOff) state.inFlight.delete(stream.streamId);
 	}
 };
 

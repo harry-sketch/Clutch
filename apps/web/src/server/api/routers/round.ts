@@ -1,7 +1,20 @@
-import { createTRPCRouter, publicProcedure } from "@web/server/api/trpc";
+import {
+	createTRPCRouter,
+	protectedProcedure,
+	publicProcedure,
+} from "@web/server/api/trpc";
 import z from "zod";
+import { isYoutubeVideoId } from "../../../lib/youtube";
 import { roundCheckpoint } from "../../modules/rounds/rounds.logic";
 import { getStreamRounds } from "../../modules/rounds/rounds.repository";
+import {
+	getWebStartStatus,
+	startMarketsFromWeb,
+} from "../../modules/web-start/stream-start.service";
+
+const youtubeVideoIdSchema = z
+	.string()
+	.refine(isYoutubeVideoId, "Invalid YouTube video id");
 
 export const roundRouter = createTRPCRouter({
 	/**
@@ -47,4 +60,21 @@ export const roundRouter = createTRPCRouter({
 				rounds,
 			};
 		}),
+
+	/**
+	 * "Start markets" from the website (signed-in users only): creates round 1
+	 * of checkpoint markets on a live YouTube stream in the background, or
+	 * reports why it can't. Idempotent: a stream with a current round or open
+	 * markets gets nothing new. Poll `getByStream` / `webStatus` afterwards.
+	 */
+	start: protectedProcedure
+		.input(z.object({ videoId: youtubeVideoIdSchema }))
+		.mutation(({ ctx, input }) =>
+			startMarketsFromWeb({ userId: ctx.userId, videoId: input.videoId }),
+		),
+
+	/** Round-creation progress of a YouTube stream, for the stream page. */
+	webStatus: publicProcedure
+		.input(z.object({ videoId: youtubeVideoIdSchema }))
+		.query(({ input }) => getWebStartStatus(input.videoId)),
 });
