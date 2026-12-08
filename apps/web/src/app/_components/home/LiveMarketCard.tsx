@@ -5,7 +5,7 @@ import MarketCard from "@web/app/_components/market/MarketCard";
 import Link from "next/link";
 import { FiChevronRight } from "react-icons/fi";
 
-const platformLabels: Record<TPlatform, string> = {
+export const platformLabels: Record<TPlatform, string> = {
 	youtube: "YouTube",
 	twitch: "Twitch",
 	kick: "Kick",

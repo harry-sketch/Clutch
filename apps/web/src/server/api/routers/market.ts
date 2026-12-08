@@ -6,9 +6,11 @@ import {
 	getMarketByPda,
 	getMarketPriceHistory,
 	getMarketsByStreamId,
+	getPastMarkets,
 	saveMarketPriceSnapshot,
 } from "../../modules/market/market.repository";
 import { getMarketResolution } from "../../modules/market/resolution.repository";
+import { estimateResultDueAt } from "../../modules/market/result-timing";
 import { findStream } from "../../modules/stream/stream.repository";
 import { getOnChainMarketData } from "../../solana/market-data";
 import { getTradeQuote } from "../../solana/quote";
@@ -39,6 +41,34 @@ export const marketRouter = createTRPCRouter({
 	getLive: publicProcedure.query(async () => {
 		return await getLiveMarkets();
 	}),
+
+	/**
+	 * Markets that are no longer live, newest first, for the home page's
+	 * "Past markets" section. DB-only (no on-chain reads or snapshot writes).
+	 */
+	getPast: publicProcedure
+		.input(
+			z
+				.object({
+					cursor: z
+						.object({ expiresAt: z.date(), id: z.string().uuid() })
+						.nullish(),
+				})
+				.optional(),
+		)
+		.query(async ({ input }) => {
+			const { items, nextCursor } = await getPastMarkets({
+				cursor: input?.cursor ?? null,
+			});
+
+			return {
+				items: items.map((market) => ({
+					...market,
+					resultDueAt: estimateResultDueAt(market),
+				})),
+				nextCursor,
+			};
+		}),
 
 	getOnChainMarket: publicProcedure
 		.input(z.object({ marketPda: z.string() }))

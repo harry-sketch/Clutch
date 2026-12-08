@@ -188,7 +188,7 @@ const PortfolioPositions = () => {
 
 								{!isClosed && (
 									<p className="text-muted mt-2 text-xs">
-										{isActive ? "Expires on" : "Expired on"}{" "}
+										{isActive ? "Trading closes" : "Trading closed"}{" "}
 										{new Date(position.market.expiresAt).toLocaleString(
 											"en-IN",
 											{

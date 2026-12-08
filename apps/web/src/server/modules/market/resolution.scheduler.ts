@@ -3,7 +3,7 @@ import {
 	processPendingSettlements,
 } from "./resolution.service";
 
-const RESOLUTION_INTERVAL_MS = 60_000;
+export const RESOLUTION_INTERVAL_MS = 60_000;
 
 const globalForScheduler = globalThis as typeof globalThis & {
 	resolutionScheduler?: ReturnType<typeof setInterval>;

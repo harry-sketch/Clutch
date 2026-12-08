@@ -1,8 +1,9 @@
 import LiveMarketsFeed from "./_components/home/LiveMarketsFeed";
+import PastMarketsFeed from "./_components/home/PastMarketsFeed";
 
 export default function HomePage() {
 	return (
-		<main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 text-white sm:px-6 sm:py-10 lg:px-8">
+		<main className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-8 text-white sm:px-6 sm:py-10 lg:px-8">
 			<header className="border-live flex flex-col gap-2 border-l-4 pl-4 sm:pl-5">
 				<span className="text-muted text-sm font-semibold tracking-[0.2em] uppercase">
 					Live prediction markets
@@ -19,6 +20,8 @@ export default function HomePage() {
 			</header>
 
 			<LiveMarketsFeed />
+
+			<PastMarketsFeed />
 		</main>
 	);
 }
