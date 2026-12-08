@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getMarketByPda } from "../../../server/modules/market/market.repository";
+import MarketAssistant from "./MarketAssistant";
 import { MarketChart } from "./MarketChart";
 import MarketHeader from "./MarketHeader";
 import ResolutionDetails from "./ResolutionDetails";
@@ -26,6 +27,8 @@ const TradingPage: React.FC<Props> = async ({ marketPda }) => {
 			<div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:overflow-hidden">
 				<section className="flex min-h-0 min-w-0 flex-col gap-4 lg:overflow-y-auto">
 					<MarketChart marketPda={marketPda} />
+
+					<MarketAssistant key={marketData.id} marketId={marketData.id} />
 
 					<ResolutionDetails
 						resolutionCriteria={marketData.resolutionCriteria}

@@ -11,5 +11,9 @@ export const shouldContinue = (state: TPhixState) => {
 		return "resolution";
 	}
 
+	if (mode === "assistant") {
+		return "assistant";
+	}
+
 	return "analysis";
 };

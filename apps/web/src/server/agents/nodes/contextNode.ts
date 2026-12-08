@@ -1,4 +1,5 @@
 import { getRecentChatMessages } from "../../modules/chat/chat.repository";
+import { getStreamInsights } from "../../modules/insights/stream-insights.repository";
 import {
 	getMarketById,
 	getMarketsForObservationWindow,
@@ -43,6 +44,40 @@ export const contextNode = async (state: TPhixState) => {
 			resolutionMarket: market,
 			marketObservations: observations,
 			evidenceCoverage,
+		};
+	}
+
+	if (mode === "assistant") {
+		if (!marketId) {
+			throw new Error("Market ID is required");
+		}
+
+		const market = await getMarketById(marketId);
+
+		if (!market) {
+			throw new Error("Market not found");
+		}
+
+		const isOpen =
+			market.status === "active" && market.expiresAt.getTime() > Date.now();
+
+		const [streamInsights, observations, messages] = await Promise.all([
+			getStreamInsights({ streamId: market.streamId }),
+			getMarketObservations(market.id),
+			isOpen ? getRecentChatMessages(market.streamId, 60) : [],
+		]);
+
+		return {
+			streamId: market.streamId,
+			resolutionMarket: market,
+			marketObservations: observations,
+			evidenceCoverage: calculateEvidenceCoverage(
+				market.createdAt,
+				market.expiresAt,
+				observations,
+			),
+			streamInsights,
+			messages,
 		};
 	}
 

@@ -1,12 +1,23 @@
 import { TRPCError } from "@trpc/server";
-import { createTRPCRouter, publicProcedure } from "@web/server/api/trpc";
+import {
+	createTRPCRouter,
+	protectedProcedure,
+	publicProcedure,
+} from "@web/server/api/trpc";
 import z from "zod";
 import { autoGenerateInsights, generateInsights } from "../../agents";
+import { analyzeMarket } from "../../modules/assistant/assistant.service";
 import { getStreamInsights } from "../../modules/insights/stream-insights.repository";
 import { findStream } from "../../modules/stream/stream.repository";
 import { streamKeySchema } from "./market";
 
 export const aiRouter = createTRPCRouter({
+	analyzeMarket: protectedProcedure
+		.input(z.object({ marketId: z.string().uuid() }))
+		.mutation(async ({ input }) => {
+			return analyzeMarket(input.marketId);
+		}),
+
 	generateInsights: publicProcedure
 		.input(streamKeySchema)
 		.mutation(async ({ input }) => {

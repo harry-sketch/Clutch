@@ -4,6 +4,7 @@ import type {
 	IVideoObservationBatch,
 	TAiStreamType,
 } from "@phix/shared";
+import type { getStreamInsights } from "../modules/insights/stream-insights.repository";
 import type {
 	getMarketById,
 	getMarketsForObservationWindow,
@@ -11,6 +12,7 @@ import type {
 import type { getMarketObservations } from "../modules/observation/observation.repository";
 import type {
 	TAnalysis,
+	TAssistantAnalysis,
 	TMarket,
 	TObservationResult,
 	TResolution,
@@ -24,7 +26,7 @@ export const phixState = Annotation.Root({
 	stream: Annotation<TAiStreamType>(),
 	messages: Annotation<IChatMessage[]>(),
 	existingMarkets: Annotation<TMarket["markets"]>(),
-	mode: Annotation<"vision" | "analysis" | "resolution">(),
+	mode: Annotation<"vision" | "analysis" | "resolution" | "assistant">(),
 	videoBatch: Annotation<IVideoObservationBatch>(),
 	windowId: Annotation<string>(),
 	observations: Annotation<TObservationResult["observations"]>(),
@@ -37,6 +39,8 @@ export const phixState = Annotation.Root({
 	evidenceCoverage: Annotation<ReturnType<typeof calculateEvidenceCoverage>>(),
 	resolutionMarket:
 		Annotation<NonNullable<Awaited<ReturnType<typeof getMarketById>>>>(),
+	streamInsights: Annotation<Awaited<ReturnType<typeof getStreamInsights>>>(),
+	assistant: Annotation<TAssistantAnalysis>(),
 });
 
 export type TPhixState = typeof phixState.State;

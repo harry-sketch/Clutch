@@ -60,3 +60,42 @@ export const createResolutionSchema = z.object({
 });
 
 export type TResolution = z.infer<typeof createResolutionSchema>;
+
+const assistantFactorSchema = z.object({
+	text: z.string(),
+	source: z.enum(["chat", "stream_insights", "video_observation"]),
+	observationId: z.string().nullable(),
+});
+
+export const createAssistantSchema = z.object({
+	summary: z.string(),
+	supportingYes: z.array(assistantFactorSchema).max(3),
+	supportingNo: z.array(assistantFactorSchema).max(3),
+	uncertainties: z.array(z.string()).max(4),
+	evidenceQuality: z.enum(["low", "moderate", "high"]),
+	evidenceQualityReason: z.string(),
+	insufficientEvidence: z.boolean(),
+});
+
+export type TAssistantSource = z.infer<typeof assistantFactorSchema>["source"];
+
+type TAssistantFactor = {
+	text: string;
+	source: TAssistantSource;
+	timestamp: Date | null;
+};
+
+export type TAssistantAnalysis = Omit<
+	z.infer<typeof createAssistantSchema>,
+	"supportingYes" | "supportingNo"
+> & {
+	supportingYes: TAssistantFactor[];
+	supportingNo: TAssistantFactor[];
+	sources: {
+		type: TAssistantSource;
+		label: string;
+		detail: string;
+		timestamp: Date | null;
+	}[];
+	analyzedAt: Date;
+};
