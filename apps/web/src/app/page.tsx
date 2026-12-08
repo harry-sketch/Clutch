@@ -1,3 +1,4 @@
+import InResolutionFeed from "./_components/home/InResolutionFeed";
 import LiveMarketsFeed from "./_components/home/LiveMarketsFeed";
 import PastMarketsFeed from "./_components/home/PastMarketsFeed";
 
@@ -20,6 +21,8 @@ export default function HomePage() {
 			</header>
 
 			<LiveMarketsFeed />
+
+			<InResolutionFeed />
 
 			<PastMarketsFeed />
 		</main>

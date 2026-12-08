@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, publicProcedure } from "@web/server/api/trpc";
 import z from "zod";
 import {
+	getInResolutionMarkets,
 	getLiveMarkets,
 	getMarketByPda,
 	getMarketPriceHistory,
@@ -43,7 +44,41 @@ export const marketRouter = createTRPCRouter({
 	}),
 
 	/**
-	 * Markets that are no longer live, newest first, for the home page's
+	 * Markets whose trading has closed but that are not resolved yet, for the
+	 * home page's "In resolution" section. DB-only (no on-chain reads).
+	 *
+	 * Ordered so the next results to land come first: markets still on
+	 * schedule by soonest expected result, then markets under review or past
+	 * their expected time, most recently closed first.
+	 */
+	getInResolution: publicProcedure.query(async () => {
+		const now = Date.now();
+		const rows = await getInResolutionMarkets();
+
+		const items = rows.map((market) => ({
+			...market,
+			resultDueAt: estimateResultDueAt(market),
+		}));
+
+		const isOnSchedule = (market: (typeof items)[number]) =>
+			market.resolution?.outcome !== "NEEDS_REVIEW" &&
+			market.resolution?.status !== "rejected" &&
+			market.resultDueAt.getTime() > now;
+
+		return items.sort((a, b) => {
+			const aOnSchedule = isOnSchedule(a);
+			const bOnSchedule = isOnSchedule(b);
+
+			if (aOnSchedule !== bOnSchedule) return aOnSchedule ? -1 : 1;
+
+			return aOnSchedule
+				? a.resultDueAt.getTime() - b.resultDueAt.getTime()
+				: b.expiresAt.getTime() - a.expiresAt.getTime();
+		});
+	}),
+
+	/**
+	 * Resolved markets, newest first, for the home page's
 	 * "Past markets" section. DB-only (no on-chain reads or snapshot writes).
 	 */
 	getPast: publicProcedure

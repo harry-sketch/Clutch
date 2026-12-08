@@ -109,13 +109,55 @@ export const getLiveMarkets = async (limit = LIVE_MARKETS_LIMIT) => {
 		.limit(limit);
 };
 
+export const IN_RESOLUTION_MARKETS_LIMIT = 50;
+
+/**
+ * Markets whose trading has closed but that are not resolved yet, across all
+ * streams: waiting for their checkpoint, for the resolution scheduler, for
+ * approval/settlement, or for an admin review. Most recently closed first,
+ * bounded to `limit`. Reads the DB only: no on-chain calls.
+ */
+export const getInResolutionMarkets = async (
+	limit = IN_RESOLUTION_MARKETS_LIMIT,
+) => {
+	return db
+		.select({
+			id: markets.id,
+			question: markets.question,
+			marketPda: markets.marketPda,
+			status: markets.status,
+			marketType: markets.marketType,
+			expiresAt: markets.expiresAt,
+			observeAt: markets.observeAt,
+			resolution: {
+				outcome: marketResolutions.outcome,
+				status: marketResolutions.status,
+			},
+			stream: {
+				platform: streams.platform,
+				identifier: streams.identifier,
+				title: streams.title,
+				channelName: streams.channelName,
+			},
+		})
+		.from(markets)
+		.innerJoin(streams, eq(markets.streamId, streams.id))
+		.leftJoin(marketResolutions, eq(markets.id, marketResolutions.marketId))
+		.where(
+			and(lte(markets.expiresAt, new Date()), ne(markets.status, "resolved")),
+		)
+		.orderBy(desc(markets.expiresAt), desc(markets.id))
+		.limit(limit);
+};
+
 export const PAST_MARKETS_PAGE_SIZE = 24;
 
 export type TPastMarketsCursor = { expiresAt: Date; id: string };
 
 /**
- * Markets that are no longer live (trading closed or resolved), across all
- * streams, most recently closed first. Keyset-paginated on (expiresAt, id).
+ * Resolved markets across all streams, most recently closed first.
+ * Keyset-paginated on (expiresAt, id). Markets still awaiting their result
+ * are served by `getInResolutionMarkets` instead.
  * Reads the DB only: no on-chain calls.
  */
 export const getPastMarkets = async ({
@@ -152,7 +194,7 @@ export const getPastMarkets = async ({
 		.leftJoin(marketResolutions, eq(markets.id, marketResolutions.marketId))
 		.where(
 			and(
-				or(lte(markets.expiresAt, new Date()), eq(markets.status, "resolved")),
+				eq(markets.status, "resolved"),
 				cursor
 					? or(
 							lt(markets.expiresAt, cursor.expiresAt),
