@@ -12,8 +12,13 @@ export async function register() {
 			"./server/modules/insights/insights.scheduler"
 		);
 
+		const { startRoundsScheduler } = await import(
+			"./server/modules/rounds/rounds.scheduler"
+		);
+
 		startResolutionScheduler();
 		startCheckpointScheduler();
 		startInsightsScheduler();
+		startRoundsScheduler();
 	}
 }

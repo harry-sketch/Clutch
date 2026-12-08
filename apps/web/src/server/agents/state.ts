@@ -29,6 +29,8 @@ export const phixState = Annotation.Root({
 	checkpointMarkets: Annotation<TCheckpointMarketDraft[]>(),
 	stream: Annotation<TAiStreamType>(),
 	messages: Annotation<IChatMessage[]>(),
+	// Automatic rounds generate from title/channel + frames when there is no chat.
+	allowEmptyChat: Annotation<boolean>(),
 	existingMarkets: Annotation<TMarket["markets"]>(),
 	mode: Annotation<"vision" | "analysis" | "resolution" | "assistant">(),
 	videoBatch: Annotation<IVideoObservationBatch>(),

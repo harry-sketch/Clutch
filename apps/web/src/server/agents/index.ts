@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { env } from "../../env";
 import {
 	insertMarketFrames,
 	type TInsertMarketFrame,
@@ -28,13 +29,13 @@ import { createMarket, getMarket, prepareMarketParams } from "../solana/market";
 import type { TMarket } from "./schemas";
 import { app } from "./workflow";
 
-type TCreatedMarket = TMarket["markets"][number] &
+export type TCreatedMarket = TMarket["markets"][number] &
 	Awaited<ReturnType<typeof createMarket>> & {
 		marketType: "visual_checkpoint" | "viewer_count";
 		observeAt: string;
 	};
 
-type TBaselineFrame = {
+export type TBaselineFrame = {
 	dataUrl: string;
 	capturedAt: Date;
 	source: "server" | "extension";
@@ -43,7 +44,7 @@ type TBaselineFrame = {
 /** Recent visual questions the generator must not repeat. */
 const RECENT_VISUAL_HISTORY = 6;
 const BASELINE_FRAME_COUNT = 2;
-const VISUAL_RESOLUTION_SOURCE =
+export const VISUAL_RESOLUTION_SOURCE =
 	"Livestream screenshot captured inside the evidence window that starts at the scheduled observation time";
 
 // On globalThis: the insights scheduler (instrumentation) and the tRPC route
@@ -59,7 +60,7 @@ const generatingStreams: Set<string> =
 
 globalForGeneration.generatingStreams = generatingStreams;
 
-const JPEG_DATA_URL_PREFIX = "data:image/jpeg;base64,";
+export const JPEG_DATA_URL_PREFIX = "data:image/jpeg;base64,";
 
 /** Current screen for the market agent: server capture, else recent extension frames. */
 const captureBaselineFrames = async (
@@ -105,13 +106,15 @@ const toStoredFrame = (
 	};
 };
 
-const createCheckpointMarket = async ({
+export const createCheckpointMarket = async ({
 	streamId,
 	market,
 	marketType,
 	baselineFrames = [],
 	baselineViewers = null,
 	targetViewers = null,
+	durationSecs = CHECKPOINT_TRADING_DURATION_SECS,
+	roundId = null,
 }: {
 	streamId: string;
 	market: Omit<TMarket["markets"][number], "expiresAt">;
@@ -120,8 +123,12 @@ const createCheckpointMarket = async ({
 	baselineFrames?: TBaselineFrame[];
 	baselineViewers?: number | null;
 	targetViewers?: number | null;
+	/** On-chain trading duration; rounds stretch it so a round's markets end together. */
+	durationSecs?: number;
+	/** Automatic round that owns the market (PHIX_AUTO_ROUNDS_ENABLED). */
+	roundId?: string | null;
 }): Promise<TCreatedMarket | null> => {
-	const params = prepareMarketParams(market, CHECKPOINT_TRADING_DURATION_SECS);
+	const params = prepareMarketParams(market, durationSecs);
 
 	const onChainMarket = await createMarket(
 		params.name,
@@ -164,6 +171,7 @@ const createCheckpointMarket = async ({
 		observeAt,
 		baselineViewers,
 		targetViewers,
+		roundId,
 	});
 
 	if (!insertedMarket) return null;
@@ -357,6 +365,12 @@ const lastAutoGeneration: Map<string, number> =
 globalForGeneration.lastAutoGeneration = lastAutoGeneration;
 
 export const autoGenerateInsights = async (streamId: string) => {
+	// Automatic rounds own automatic generation; never stack a second,
+	// chat-triggered market on a stream (no double creation).
+	if (env.PHIX_AUTO_ROUNDS_ENABLED === "true") {
+		return null;
+	}
+
 	if (generatingStreams.has(streamId)) {
 		return null;
 	}

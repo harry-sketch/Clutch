@@ -1,6 +1,7 @@
 import type { IVideoGap } from "@phix/shared";
 import {
 	bigint,
+	boolean,
 	doublePrecision,
 	index,
 	integer,
@@ -70,6 +71,12 @@ export const marketFrameKindEnum = pgEnum("market_frame_kind", [
 export const marketFrameSourceEnum = pgEnum("market_frame_source", [
 	"server",
 	"extension",
+]);
+
+export const streamRoundStatusEnum = pgEnum("stream_round_status", [
+	"creating",
+	"open",
+	"empty",
 ]);
 
 export const sideEnum = pgEnum("side_enum", ["YES", "NO"]);
@@ -157,6 +164,11 @@ export const markets = pgTable(
 		observedViewersAt: timestamp("observed_viewers_at", {
 			withTimezone: true,
 		}),
+		// Automatic rounds (PHIX_AUTO_ROUNDS_ENABLED): the round that created
+		// this market. Null for manual / chat-triggered markets.
+		roundId: uuid("round_id").references(() => streamRounds.id, {
+			onDelete: "set null",
+		}),
 		settlementSignature: text("settlement_signature"),
 		outcome: marketOutcomeEnum("outcome"),
 		expiresAt: timestamp("expires_at", {
@@ -181,6 +193,51 @@ export const markets = pgTable(
 		index("markets_stream_created_at_idx").on(table.streamId, table.createdAt),
 		index("markets_status_expires_at_idx").on(table.status, table.expiresAt),
 		index("markets_type_observe_at_idx").on(table.marketType, table.observeAt),
+		index("markets_round_idx").on(table.roundId),
+	],
+);
+
+/**
+ * Automatic back-to-back checkpoint market rounds per stream. Round N+1 starts
+ * at round N's checkpoint and reuses that checkpoint capture as its baseline.
+ * The (stream, round number) uniqueness is the guard against creating the
+ * same round twice (restarts, overlapping ticks or instances).
+ */
+export const streamRounds = pgTable(
+	"stream_rounds",
+	{
+		id: uuid("id").defaultRandom().primaryKey(),
+		streamId: uuid("stream_id")
+			.notNull()
+			.references(() => streams.id, { onDelete: "cascade" }),
+		roundNumber: integer("round_number").notNull(),
+		status: streamRoundStatusEnum("status").notNull().default("creating"),
+		// Slot start: the previous round's checkpoint when chained, else the
+		// moment the round was started.
+		startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+		// The previous round whose checkpoint capture is this round's baseline.
+		chainedFromRoundId: uuid("chained_from_round_id"),
+		baselineAt: timestamp("baseline_at", { withTimezone: true }),
+		baselineViewers: integer("baseline_viewers"),
+		// Latest checkpoint among the round's markets (they are aligned to the
+		// same on-chain end time, so this is the round's single checkpoint).
+		observeAt: timestamp("observe_at", { withTimezone: true }),
+		visualAttempted: boolean("visual_attempted").notNull().default(false),
+		visualMarketCount: integer("visual_market_count").notNull().default(0),
+		viewerMarketCount: integer("viewer_market_count").notNull().default(0),
+		note: text("note"),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		updatedAt: timestamp("updated_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+	},
+	(table) => [
+		unique("stream_rounds_stream_round_unique").on(
+			table.streamId,
+			table.roundNumber,
+		),
 	],
 );
 

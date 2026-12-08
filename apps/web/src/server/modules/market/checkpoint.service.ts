@@ -9,6 +9,11 @@ import {
 } from "../capture/frame.repository";
 import { captureLiveFrames, toDataUrl } from "../capture/frame-capture";
 import { getConcurrentViewers } from "../capture/youtube-viewers";
+import { ROUNDS_CONFIG } from "../rounds/rounds.config";
+import {
+	isAutoRoundsEnabled,
+	isRoundCheckpointBeingCaptured,
+} from "../rounds/rounds.state";
 import {
 	isVisualEvidenceAutoApprovable,
 	isWithinCheckpointWindow,
@@ -106,8 +111,32 @@ type TDue = Awaited<ReturnType<typeof getDueCheckpointMarkets>>[number];
  * open. Idempotent: work is derived from the database each tick, captures
  * retry on the next tick until a frame/reading exists or the window closes.
  */
+/**
+ * With automatic rounds, the next round's start captures a round's checkpoint
+ * (one capture: evidence for this round, baseline for the next). This
+ * scheduler steps in only as a fallback: when that capture is not under way
+ * `checkpointHandoffMs` after the checkpoint (stream no longer tracked,
+ * wallet low, ...).
+ */
+const isLeftToRounds = (
+	market: { roundId: string | null; observeAt: Date | null },
+	now: Date,
+) => {
+	if (!market.roundId || !market.observeAt || !isAutoRoundsEnabled()) {
+		return false;
+	}
+
+	return (
+		isRoundCheckpointBeingCaptured(market.roundId) ||
+		now.getTime() <
+			market.observeAt.getTime() + ROUNDS_CONFIG.checkpointHandoffMs
+	);
+};
+
 export const processDueCheckpoints = async (now = new Date()) => {
-	const due = await getDueCheckpointMarkets(now);
+	const due = (await getDueCheckpointMarkets(now)).filter(
+		(market) => !isLeftToRounds(market, now),
+	);
 
 	if (due.length === 0) return;
 

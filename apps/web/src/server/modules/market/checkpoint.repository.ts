@@ -15,6 +15,7 @@ export const getDueCheckpointMarkets = (now: Date) =>
 			marketType: markets.marketType,
 			observeAt: markets.observeAt,
 			observedViewers: markets.observedViewers,
+			roundId: markets.roundId,
 			platform: streams.platform,
 			identifier: streams.identifier,
 		})

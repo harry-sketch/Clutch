@@ -5,6 +5,7 @@ import { claimRouter } from "./routers/claim";
 import { marketRouter } from "./routers/market";
 import { portfolioRouter } from "./routers/portfolio";
 import { resolutionRouter } from "./routers/resolution";
+import { roundRouter } from "./routers/round";
 import { tradeRouter } from "./routers/trade";
 import { videoRouter } from "./routers/video";
 import { walletRouter } from "./routers/wallet";
@@ -19,6 +20,7 @@ export const appRouter = createTRPCRouter({
 	video: videoRouter,
 	resolution: resolutionRouter,
 	claim: claimRouter,
+	round: roundRouter,
 });
 
 export type AppRouter = typeof appRouter;
