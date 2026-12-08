@@ -329,7 +329,7 @@ test("visual drafts: at most 2 per round, no repeats of recent or each other", (
 		pickRoundVisualDrafts(drafts, recent).map((d) => d.question),
 		[drafts[2]?.question, drafts[3]?.question],
 	);
-	assert.deepEqual(pickRoundVisualDrafts([drafts[0]], recent), []);
+	assert.deepEqual(pickRoundVisualDrafts(drafts.slice(0, 2), recent), []);
 });
 
 test("wallet guard: below either minimum skips creation", () => {
