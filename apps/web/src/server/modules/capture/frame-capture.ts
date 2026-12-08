@@ -115,6 +115,11 @@ const resolveHlsUrl = async (pageUrl: string, forceRefresh: boolean) => {
 		[
 			"--no-warnings",
 			"--no-playlist",
+			// Only ever capture the live edge. A finished stream (VOD) would
+			// otherwise yield frames from the start of the recording, stamped
+			// with the current time. Non-live videos print no URL and fail.
+			"--match-filter",
+			"is_live",
 			"-f",
 			// YouTube live often only offers video-only HLS renditions (no
 			// muxed "best"), so prefer a video-only stream; audio is unused.
@@ -131,7 +136,7 @@ const resolveHlsUrl = async (pageUrl: string, forceRefresh: boolean) => {
 		.find((line) => line.startsWith("http"));
 
 	if (!url) {
-		throw new Error("yt-dlp returned no stream URL");
+		throw new Error("yt-dlp returned no stream URL (stream not live?)");
 	}
 
 	hlsUrlCache.set(pageUrl, { url, resolvedAt: Date.now() });
