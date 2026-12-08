@@ -234,7 +234,11 @@ function App() {
           )}
         </>
       ) : (
-        <PredictionMarket />
+        <PredictionMarket
+          state={
+            errorMessage ? "failed" : activeStreamInsights ? "empty" : "idle"
+          }
+        />
       )}
 
       <footer className="mt-auto border-t border-zinc-800 pt-4 text-center">

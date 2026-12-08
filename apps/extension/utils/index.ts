@@ -581,6 +581,23 @@ export const getDisplayStatus = ({ status, expiresAt }: TMarketView) =>
     ? "expired"
     : status;
 
+const isOpenMarket = ({ status, expiresAt }: TMarketView, now: number) =>
+  status === "active" && Date.parse(expiresAt) > now;
+
+export const sortMarkets = (markets: TMarketView[], now = Date.now()) =>
+  [...markets].sort(
+    (a, b) => Number(isOpenMarket(b, now)) - Number(isOpenMarket(a, now)),
+  );
+
+export const getNextMarketExpiry = (markets: TMarketView[], now = Date.now()) =>
+  markets.reduce<number | null>((next, market) => {
+    if (!isOpenMarket(market, now)) return next;
+
+    const expiry = Date.parse(market.expiresAt);
+
+    return next === null || expiry < next ? expiry : next;
+  }, null);
+
 export const mergeStreamContext = (
   prev: IStreamContext | null,
   next: IStreamContext | null,
@@ -635,10 +652,7 @@ export const sendVideoBatch = async (batch: IVideoObservationBatch) => {
       error: response.error,
     });
 
-    return;
   }
-
-  console.info("[Phix] Video batch analyzed", response.data);
 };
 
 export const hasActiveMarkets = async (

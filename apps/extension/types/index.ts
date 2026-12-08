@@ -7,10 +7,11 @@ export const GET_MARKETS = "GET_MARKETS";
 export const GENERATE_INSIGHTS = "GENERATE_INSIGHTS";
 export const CHAT_BATCH_SIZE = 50;
 export const CHAT_FLUSH_INTERVAL = 30_000;
-export const BASE_URL = "https://phix.up.railway.app";
 export const NEW_VIDEO_BATCH = "NEW_VIDEO_BATCH";
 export const GET_STREAM_INSIGHTS = "GET_STREAM_INSIGHTS";
-// export const BASE_URL = "http://localhost:3000";
+export const BASE_URL = import.meta.env.DEV
+  ? "http://localhost:3000"
+  : "https://phix.up.railway.app";
 
 export type TStreamKey = Pick<IStreamContext, "platform" | "identifier">;
 

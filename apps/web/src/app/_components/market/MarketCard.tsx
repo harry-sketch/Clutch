@@ -55,8 +55,8 @@ const MarketCard: React.FC<Props> = ({ market, now }) => {
 					{status}
 				</span>
 
-				<span className="flex items-center gap-1.5 text-xs text-zinc-300">
-					<FiClock size={13} />
+				<span className="flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-zinc-300 tabular-nums">
+					<FiClock className="shrink-0" size={13} />
 
 					{isResolved ? "Resolved" : isExpired ? "Ended" : remainingTime}
 				</span>

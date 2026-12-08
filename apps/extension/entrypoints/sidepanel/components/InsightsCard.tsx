@@ -46,13 +46,6 @@ export const InsightsCard: React.FC<Props> = ({ currentInsights }) => {
           {currentInsights?.analysis.summary}
         </p>
       </div>
-
-      {currentInsights?.markets.length === 0 && (
-        <p className="border-t border-zinc-800 pt-3 text-xs text-zinc-400">
-          No new prediction markets this round. Try again as more livestream
-          context becomes available.
-        </p>
-      )}
     </section>
   );
 };

@@ -46,8 +46,8 @@ const MarketCountdown = ({ expiresAt, className }: Props) => {
   ).padStart(2, "0")}`;
 
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 text-xs font-medium tabular-nums ${
+    <div
+      className={`flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap tabular-nums ${
         isExpired
           ? "text-zinc-500"
           : isUrgent
@@ -55,10 +55,10 @@ const MarketCountdown = ({ expiresAt, className }: Props) => {
             : "text-zinc-300"
       } ${className ?? ""}`}
     >
-      <FiClock size={14} />
+      <FiClock className="shrink-0" size={14} />
 
       {isExpired ? "Trading closed" : `${countdown} remaining`}
-    </span>
+    </div>
   );
 };
 

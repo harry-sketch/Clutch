@@ -3,6 +3,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -12,7 +13,13 @@ import {
   type TStreamData,
   type TStreamKey,
 } from "@/types";
-import { getStreamKey, sendBackgroundRequest, toMarkets } from "@/utils";
+import {
+  getNextMarketExpiry,
+  getStreamKey,
+  sendBackgroundRequest,
+  sortMarkets,
+  toMarkets,
+} from "@/utils";
 
 const MARKET_REFRESH_INTERVAL = 30_000;
 
@@ -139,8 +146,28 @@ export const useMarkets = (
 
   const streamKey = getStreamKey(activeStream);
 
-  const activeStreamMarkets =
-    streamMarkets?.streamKey === streamKey ? streamMarkets.data : [];
+  const [now, setNow] = useState(() => Date.now());
+
+  const activeStreamMarkets = useMemo(
+    () =>
+      streamMarkets?.streamKey === streamKey
+        ? sortMarkets(streamMarkets.data, now)
+        : [],
+    [streamMarkets, streamKey, now],
+  );
+
+  useEffect(() => {
+    const nextExpiry = getNextMarketExpiry(activeStreamMarkets);
+
+    if (nextExpiry === null) return;
+
+    const timeout = setTimeout(
+      () => setNow(Date.now()),
+      Math.max(0, nextExpiry - Date.now()) + 50,
+    );
+
+    return () => clearTimeout(timeout);
+  }, [activeStreamMarkets]);
 
   const marketsError =
     streamError?.streamKey === streamKey ? streamError.data : null;

@@ -9,5 +9,5 @@ export const MOCK_USDC_MINT = new PublicKey(
 );
 
 export const USDC_DECIMALS = 6;
-export const MIN_MARKET_DURATION = 300;
+export const MIN_MARKET_DURATION = 600;
 export const MAX_MARKET_NAME_BYTES = 64;

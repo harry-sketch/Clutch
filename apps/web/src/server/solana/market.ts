@@ -17,7 +17,9 @@ export const createMarket = async (
 	}
 
 	if (!Number.isInteger(durationSecs) || durationSecs < MIN_MARKET_DURATION) {
-		throw new Error("Market duration must be at least 300 seconds");
+		throw new Error(
+			`Market duration must be at least ${MIN_MARKET_DURATION} seconds`,
+		);
 	}
 
 	if (
