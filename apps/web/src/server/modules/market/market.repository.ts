@@ -18,6 +18,7 @@ import {
 	marketPriceHistory,
 	marketResolutions,
 	markets,
+	streams,
 } from "../../db/schema";
 
 export type TInsertMarket = {
@@ -64,6 +65,40 @@ export const getMarketsByStreamId = async (streamId: string) => {
 		.orderBy(desc(markets.createdAt));
 
 	return marketsData;
+};
+
+export const LIVE_MARKETS_LIMIT = 100;
+
+/**
+ * Markets that are currently open for trading across all streams.
+ * A market's DB status stays `active` after expiry until it is resolved,
+ * so the `expiresAt > now` check is what makes it "live".
+ * Ordered soonest-expiring first.
+ */
+export const getLiveMarkets = async (limit = LIVE_MARKETS_LIMIT) => {
+	return db
+		.select({
+			id: markets.id,
+			streamId: markets.streamId,
+			question: markets.question,
+			marketPda: markets.marketPda,
+			resolutionCriteria: markets.resolutionCriteria,
+			resolutionSource: markets.resolutionSource,
+			status: markets.status,
+			outcome: markets.outcome,
+			expiresAt: markets.expiresAt,
+			stream: {
+				platform: streams.platform,
+				identifier: streams.identifier,
+				title: streams.title,
+				channelName: streams.channelName,
+			},
+		})
+		.from(markets)
+		.innerJoin(streams, eq(markets.streamId, streams.id))
+		.where(and(eq(markets.status, "active"), gt(markets.expiresAt, new Date())))
+		.orderBy(asc(markets.expiresAt), desc(markets.createdAt))
+		.limit(limit);
 };
 
 export const getMarketsForObservationWindow = async ({
