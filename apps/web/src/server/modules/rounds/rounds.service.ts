@@ -369,6 +369,8 @@ const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 	let note: string | null = null;
 	let released = false;
 
+	state.creationPhase.set(stream.streamId, "reading");
+
 	try {
 		const capture = await captureRoundMoment(stream, previousRoundId);
 		const baselineFrames = toBaselineFrames(stream, capture);
@@ -449,6 +451,8 @@ const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 		let draftCount = 0;
 
 		if (baselineFrames.length > 0 && shouldAttemptVisual(history, new Date())) {
+			state.creationPhase.set(stream.streamId, "writing");
+
 			try {
 				({ drafts, draftCount } = await generateVisualDrafts(
 					stream.streamId,
@@ -579,6 +583,8 @@ const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 			return true;
 		};
 
+		state.creationPhase.set(stream.streamId, "opening");
+
 		if (!(await withGenerationLock(stream.streamId, createMarkets))) {
 			notes.push("manual generation in progress");
 		}
@@ -599,6 +605,8 @@ const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 			viewerMarkets: counts.viewer,
 		});
 	} finally {
+		state.creationPhase.delete(stream.streamId);
+
 		if (previousRoundId) {
 			state.settling.viewer.delete(previousRoundId);
 			state.settling.frames.delete(previousRoundId);

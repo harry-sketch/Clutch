@@ -26,7 +26,12 @@ export type TRoundsState = {
 	/** Rounds that passed the wallet check and may still be spending. */
 	reservedRounds: number;
 	tracked: Set<string>;
+	/** What a round being created is doing right now, per stream (for the website). */
+	creationPhase: Map<string, TRoundCreationPhase>;
 };
+
+/** Steps of round creation, in order. */
+export type TRoundCreationPhase = "reading" | "writing" | "opening";
 
 const globalForRounds = globalThis as typeof globalThis & {
 	roundsState?: TRoundsState;
@@ -41,11 +46,13 @@ export const roundsState: TRoundsState = globalForRounds.roundsState ?? {
 	wallet: null,
 	reservedRounds: 0,
 	tracked: new Set(),
+	creationPhase: new Map(),
 };
 
 // A state object from before a hot reload may predate newer fields.
 roundsState.reservedRounds ??= 0;
 roundsState.settling ??= { viewer: new Set(), frames: new Set() };
+roundsState.creationPhase ??= new Map();
 
 globalForRounds.roundsState = roundsState;
 
