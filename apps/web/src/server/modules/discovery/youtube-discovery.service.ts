@@ -12,22 +12,24 @@ import {
  * "Live on YouTube" discovery for the home page, cached in memory so the
  * search quota stays bounded no matter how many people load the page.
  *
- * Each refresh runs 2 search.list calls (200 units: the general most-watched
- * list plus one category, alternating Gaming / Sports) and 1 videos.list
- * call (1 unit). With a 30-minute cache that is at most 48 refreshes, about
- * 9,650 units a day, and only when the home page is actually being loaded.
+ * Each refresh runs 1 search.list call (100 units; the query rotates between
+ * the general most-watched list, Gaming and Sports) and 1 videos.list call
+ * (1 unit). Refreshes are at least an hour apart whatever the outcome (full,
+ * empty or failed), so discovery spends at most 24 refreshes, about 2,400
+ * units a day, and only when the home page is actually being loaded. The
+ * calls also draw on the daily non-critical budget (youtube-quota.ts), which
+ * leaves the rest of the quota to checkpoint viewer readings.
  */
 
-const DISCOVERY_TTL_MS = 30 * 60 * 1000;
-/** After a failed refresh (quota, network), wait this long before retrying. */
-const DISCOVERY_ERROR_BACKOFF_MS = 10 * 60 * 1000;
+/** Minimum time between two refreshes, whatever the previous one returned. */
+const DISCOVERY_TTL_MS = 60 * 60 * 1000;
 /** Quota errors only reset at midnight Pacific; don't hammer the API. */
-const DISCOVERY_QUOTA_BACKOFF_MS = 60 * 60 * 1000;
-/** An empty (but successful) refresh is retried sooner than a full one. */
-const DISCOVERY_EMPTY_TTL_MS = 5 * 60 * 1000;
+const DISCOVERY_QUOTA_BACKOFF_MS = 6 * 60 * 60 * 1000;
 const DISCOVERY_MAX_STREAMS = 12;
 
-const CATEGORY_ROTATION = [
+/** One search per refresh, in turn. */
+const SEARCH_ROTATION = [
+	{ id: undefined, label: "Most watched" },
 	{ id: "20", label: "Gaming" },
 	{ id: "17", label: "Sports" },
 ] as const;
@@ -88,33 +90,19 @@ globalForDiscovery.youtubeDiscovery = cache;
 
 const refreshDiscovery = async () => {
 	const category =
-		CATEGORY_ROTATION[cache.rotation % CATEGORY_ROTATION.length] ??
-		CATEGORY_ROTATION[0];
+		SEARCH_ROTATION[cache.rotation % SEARCH_ROTATION.length] ??
+		SEARCH_ROTATION[0];
 
 	cache.rotation += 1;
 
+	// Set before any request: however this refresh ends, the next one is at
+	// least a full interval away.
+	cache.refreshAfter = Date.now() + DISCOVERY_TTL_MS;
+
 	try {
-		const results = await Promise.allSettled([
-			searchLiveVideoIds({}),
-			searchLiveVideoIds({ videoCategoryId: category.id }),
-		]);
-
 		const ids = [
-			...new Set(
-				results.flatMap((result) =>
-					result.status === "fulfilled" ? result.value : [],
-				),
-			),
+			...new Set(await searchLiveVideoIds({ videoCategoryId: category.id })),
 		];
-
-		const failures = results.filter(
-			(result): result is PromiseRejectedResult => result.status === "rejected",
-		);
-
-		// Both searches failed: keep what we had and back off.
-		if (ids.length === 0 && failures.length > 0) {
-			throw failures[0]?.reason;
-		}
 
 		const videos = await getVideos(ids);
 
@@ -140,24 +128,21 @@ const refreshDiscovery = async () => {
 			}));
 
 		cache.fetchedAt = Date.now();
-		cache.refreshAfter =
-			cache.fetchedAt +
-			(cache.streams.length > 0 ? DISCOVERY_TTL_MS : DISCOVERY_EMPTY_TTL_MS);
 		cache.lastError = null;
 
 		console.info("[discovery] Refreshed live YouTube streams", {
 			searched: ids.length,
 			kept: cache.streams.length,
 			category: category.label,
-			partialFailure: failures.length > 0,
 		});
 	} catch (error) {
 		const quota = error instanceof YoutubeApiError && error.isQuotaExceeded;
 
 		cache.lastError = error instanceof Error ? error.message : String(error);
-		cache.refreshAfter =
-			Date.now() +
-			(quota ? DISCOVERY_QUOTA_BACKOFF_MS : DISCOVERY_ERROR_BACKOFF_MS);
+
+		// A failed refresh may already have spent its search: it waits the full
+		// interval like any other, and longer once the quota is used up.
+		if (quota) cache.refreshAfter = Date.now() + DISCOVERY_QUOTA_BACKOFF_MS;
 
 		console.error("[discovery] Live YouTube refresh failed", {
 			error: cache.lastError,

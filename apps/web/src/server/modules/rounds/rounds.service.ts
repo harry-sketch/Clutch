@@ -331,14 +331,19 @@ const generateVisualDrafts = async (
 /** Round note when no frame could be captured (server capture blocked, no extension frames). */
 export const VISUAL_CAPTURE_UNAVAILABLE_NOTE = "visual capture unavailable";
 
-const runRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
-	if (!(await isWalletReady(stream.streamId))) return;
-
+/** Creates a round whose spend `isWalletReady` already reserved, then releases it. */
+const runReservedRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
 	try {
 		await createRound(stream, plan);
 	} finally {
 		state.reservedRounds = Math.max(0, state.reservedRounds - 1);
 	}
+};
+
+const runRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
+	if (!(await isWalletReady(stream.streamId))) return;
+
+	await runReservedRound(stream, plan);
 };
 
 const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
@@ -623,7 +628,10 @@ const createRound = async (stream: TRoundCandidate, plan: TStartPlan) => {
  * Starts the stream's next round now, outside the scheduler tick (the
  * website's "Start markets"): same plan, wallet guard and creation as a tick,
  * in the background. Returns "wait" while the latest round's checkpoint has
- * not passed, and "in_flight" while a round is already being started.
+ * not passed, "in_flight" while a round is already being started, and
+ * "wallet_low" when the wallet cannot pay for it. The round's spend is
+ * reserved before "started" is returned, so concurrent starts can never be
+ * acknowledged for more rounds than the wallet covers.
  *
  * Works whether or not PHIX_AUTO_ROUNDS_ENABLED is on: when it is off nothing
  * chains, so this creates a single round.
@@ -647,9 +655,13 @@ export const startRoundNow = async (stream: TRoundCandidate) => {
 			return { kind: "wait", until: plan.until } as const;
 		}
 
+		if (!(await isWalletReady(stream.streamId))) {
+			return { kind: "wallet_low" } as const;
+		}
+
 		handedOff = true;
 
-		void runRound(stream, plan)
+		void runReservedRound(stream, plan)
 			.catch((error: unknown) =>
 				console.error("[rounds] Round failed", {
 					streamId: stream.streamId,

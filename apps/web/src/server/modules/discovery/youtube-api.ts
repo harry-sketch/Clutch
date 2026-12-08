@@ -1,13 +1,34 @@
 import { env } from "../../../env";
+import { type TQuotaBudget, trySpendQuota } from "./youtube-quota";
 
 /**
  * Small YouTube Data API v3 client for the website's discovery and stream
  * pages. Quota (default 10,000 units/day): search.list costs 100 units,
  * videos.list 1 unit per call (up to 50 ids).
+ *
+ * Every call here is non-critical and spends from a small daily budget
+ * (see youtube-quota.ts), so the rest of the quota stays available to
+ * checkpoint viewer readings, which use their own client and are never
+ * budgeted.
  */
 
 const API_BASE = "https://www.googleapis.com/youtube/v3";
 const TIMEOUT_MS = 10_000;
+const SEARCH_COST_UNITS = 100;
+const VIDEOS_COST_UNITS = 1;
+const BUDGET_EXHAUSTED = "nonCriticalBudgetExhausted";
+
+// On globalThis so route handlers bundled separately share one budget.
+const globalForQuota = globalThis as typeof globalThis & {
+	youtubeNonCriticalQuota?: TQuotaBudget;
+};
+
+const quotaBudget: TQuotaBudget = globalForQuota.youtubeNonCriticalQuota ?? {
+	day: "",
+	used: 0,
+};
+
+globalForQuota.youtubeNonCriticalQuota = quotaBudget;
 
 export class YoutubeApiError extends Error {
 	constructor(
@@ -21,7 +42,9 @@ export class YoutubeApiError extends Error {
 
 	get isQuotaExceeded() {
 		return (
-			this.reason === "quotaExceeded" || this.reason === "dailyLimitExceeded"
+			this.reason === "quotaExceeded" ||
+			this.reason === "dailyLimitExceeded" ||
+			this.reason === BUDGET_EXHAUSTED
 		);
 	}
 }
@@ -29,11 +52,21 @@ export class YoutubeApiError extends Error {
 const callApi = async <T>(
 	path: string,
 	params: Record<string, string>,
+	costUnits: number,
 ): Promise<T> => {
 	const apiKey = env.YOUTUBE_API_KEY;
 
 	if (!apiKey) {
 		throw new YoutubeApiError("YOUTUBE_API_KEY is not set", null, null);
+	}
+
+	// Counted before the request, so failed calls and retries spend it too.
+	if (!trySpendQuota(quotaBudget, costUnits, new Date())) {
+		throw new YoutubeApiError(
+			`YouTube Data API ${path} skipped: today's discovery budget is used up`,
+			null,
+			BUDGET_EXHAUSTED,
+		);
 	}
 
 	const url = new URL(`${API_BASE}/${path}`);
@@ -83,17 +116,21 @@ export const searchLiveVideoIds = async ({
 	videoCategoryId?: string;
 	maxResults?: number;
 }) => {
-	const data = await callApi<TSearchResponse>("search", {
-		part: "id",
-		type: "video",
-		eventType: "live",
-		order: "viewCount",
-		// Only streams the stream page can embed. (safeSearch "strict" returns
-		// no live results at all, so the default "moderate" applies.)
-		videoEmbeddable: "true",
-		maxResults: String(maxResults),
-		...(videoCategoryId ? { videoCategoryId } : {}),
-	});
+	const data = await callApi<TSearchResponse>(
+		"search",
+		{
+			part: "id",
+			type: "video",
+			eventType: "live",
+			order: "viewCount",
+			// Only streams the stream page can embed. (safeSearch "strict" returns
+			// no live results at all, so the default "moderate" applies.)
+			videoEmbeddable: "true",
+			maxResults: String(maxResults),
+			...(videoCategoryId ? { videoCategoryId } : {}),
+		},
+		SEARCH_COST_UNITS,
+	);
 
 	return (data.items ?? [])
 		.map((item) => item.id?.videoId)
@@ -140,11 +177,15 @@ const fallbackThumbnail = (videoId: string) =>
 export const getVideos = async (videoIds: string[]) => {
 	if (videoIds.length === 0) return [];
 
-	const data = await callApi<TVideosResponse>("videos", {
-		part: "snippet,liveStreamingDetails",
-		id: videoIds.slice(0, 50).join(","),
-		maxResults: "50",
-	});
+	// No maxResults: videos.list does not support it together with `id`.
+	const data = await callApi<TVideosResponse>(
+		"videos",
+		{
+			part: "snippet,liveStreamingDetails",
+			id: videoIds.slice(0, 50).join(","),
+		},
+		VIDEOS_COST_UNITS,
+	);
 
 	return (data.items ?? []).flatMap((item): TYoutubeVideo[] => {
 		if (!item.id || !item.snippet) return [];

@@ -204,14 +204,14 @@ const startForUser = async (
 		);
 	}
 
+	const walletLow = blocked(
+		"wallet_low",
+		"Server wallet low — new markets are paused until it's topped up.",
+	);
+
 	const wallet = await getRoundsWalletStatus();
 
-	if (wallet === "low") {
-		return blocked(
-			"wallet_low",
-			"Server wallet low — new markets are paused until it's topped up.",
-		);
-	}
+	if (wallet === "low") return walletLow;
 
 	if (wallet === "unknown") {
 		return blocked(
@@ -229,6 +229,8 @@ const startForUser = async (
 
 	if (result.kind === "in_flight") return { status: "generating" };
 	if (result.kind === "wait") return { status: "existing" };
+	// Another start reserved the remaining funds in the meantime.
+	if (result.kind === "wallet_low") return walletLow;
 
 	// Recorded once the round is under way: it is the interest signal that
 	// keeps rounds coming (auto rounds) and the user's cooldown.

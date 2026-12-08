@@ -89,7 +89,7 @@ const LiveOnYoutubeFeed = () => {
 	const { data, isLoading, isError } = api.discover.liveYoutube.useQuery(
 		undefined,
 		{
-			// The server caches for 30 minutes; refetching often buys nothing.
+			// The server caches for 60 minutes; refetching often buys nothing.
 			staleTime: 5 * 60 * 1000,
 			refetchOnWindowFocus: false,
 			retry: 1,
