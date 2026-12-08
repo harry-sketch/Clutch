@@ -1,4 +1,4 @@
-# Clutch — Agentic AI for Prediction Markets
+# Clutch — Agentic AI for Prediction Markets 
 
 **Watch. Predict. Resolve.**
 
